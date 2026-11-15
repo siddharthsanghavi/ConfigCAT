@@ -516,6 +516,21 @@ photos or logo artwork go into the app (see CLAUDE.md conventions).
   system: type scale, spacing, colour tokens with a dark theme, icon set,
   focus and hover states, and a narrow-window layout. Keep the screenshots
   in docs/images (npm run shots) in step.
+- **Topology on React Flow, built from the real cables.** *Added
+  2026-11-15.* Today `TopologyModal` (App.jsx) is hand-placed SVG: one
+  column under the master, and it does not read the wires: free-placed
+  EtherCAT devices hang off the last junction (or the master) whatever the
+  cabling. Two steps:
+  1. Walk the RJ45 / EtherCAT cable graph from the master through X1 / X2,
+     IN / OUT and junction ports, so slave order and branches follow the
+     drawn cables (works in the current SVG).
+  2. Move the view to React Flow (`@xyflow/react`, MIT, about 150 kB
+     minified, bundled so the single file stays offline) with a dagre or
+     elkjs layout: pan / zoom / minimap, draggable nodes, branches off
+     junction ports, click a node to select its device on the canvas. Port
+     the PNG export (nodes become HTML; html-to-image or an SVG re-render)
+     and update the topology shot scene. Pairs with the fieldbus networks
+     item below (PROFINET / EtherNet/IP / Modbus lines in the same view).
 - **Fieldbus coupler networks.** The EK9000 / EK9020 (Modbus TCP), EK9300 /
   EK9320 (PROFINET), EK9500 / EK9520 (EtherNet/IP), EK9160 (IoT) and EK3100
   (PROFIBUS) are in the catalog with their faces (board 08). They head a
