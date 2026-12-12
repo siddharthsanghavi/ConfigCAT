@@ -197,6 +197,17 @@ brand's color) on its right side. Note: these are name-in-color badges,
   wire, cycle time, bus load, ring delay and expected working counter.
   Exports PNG.
 
+- **Panel view** (toolbar "Panel"): the rails drawn to scale on the
+  mounting plate of a real enclosure: Rittal AX (9 sizes), KX (3), VX25
+  (3), and SCE NEMA 1 "N" and NEMA 4/12/4X "EL" (5, in mm and inches) with
+  their subpanels. Every size was read on the maker's product page. 40 mm
+  slotted ducts above and below each rail and down the left, field wires
+  dropping into the ducts, one cable gland per field device along the
+  bottom. A fit check gives the plate size needed and flags rails that
+  are too long; "Smallest Rittal / SCE" picks the smallest that fits. The
+  choice is saved with the project; Export SVG. KX boxes have no mounting
+  plate: their usable area (base less 20 mm a side) is an assumption, and
+  gland sizes are not chosen yet.
 - **Wire routing** (toolbar): *panel ducts* (default) drops each field
   wire straight off its clamp into a slotted wiring duct under its rail,
   runs it in a lane, and reaches other rails through a side duct on the

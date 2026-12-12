@@ -167,6 +167,19 @@ export const SCENES = [
     ],
   },
   {
+    name: "panel",
+    doc: CELL,
+    viewport: { width: 1400, height: 1000 },
+    steps: [
+      { wires: CELL_WIRES },
+      { wireMode: false },
+      { press: "Panel" },
+      { expect: { text: "✓ Fits" } },
+      { shot: { name: "panel", region: "modal",
+        caption: "Panel view: the rails to scale on a Rittal AX mounting plate, with wiring ducts, field wires into the ducts and a gland per field device" } },
+    ],
+  },
+  {
     name: "diagram",
     doc: CELL,
     viewport: { width: 2400, height: 1000 },            // wide: the whole diagram, no scrolling

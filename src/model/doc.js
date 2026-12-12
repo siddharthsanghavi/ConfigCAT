@@ -57,7 +57,9 @@ export function sanitizeDoc(raw) {
     runtime: typeof raw.plc.runtime === "string" ? raw.plc.runtime : undefined,
   } : undefined;
   const sim = sanitizeSim(raw.sim, uids, new Set(wires.map((w) => w.id)));
-  return { v: DOC_V, name: cleanName(raw.name) || DEF_NAME, rails, wires, free, ...(plc ? { plc } : {}), ...(sim ? { sim } : {}) };
+  // panel: the enclosure chosen in the Panel view (an id string only)
+  const panel = raw.panel && typeof raw.panel.encl === "string" ? { encl: raw.panel.encl.slice(0, 40) } : null;
+  return { v: DOC_V, name: cleanName(raw.name) || DEF_NAME, rails, wires, free, ...(plc ? { plc } : {}), ...(sim ? { sim } : {}), ...(panel ? { panel } : {}) };
 }
 
 // counts what sanitizeDoc threw away, so an import can say so out loud

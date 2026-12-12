@@ -14,6 +14,7 @@ import { buildStation } from "./sim/station.js";
 import { frameStats, dcDelays } from "./plcsim/ecat/model.js";
 import { cableSchedule, scheduleCsv } from "./model/schedule.js";
 import { spareCapacity, spareText } from "./model/spare.js";
+import PanelView from "./PanelView.jsx";
 import { resolveId, bomRows as bomRowsOf, cableRows as cableRowsOf, bomText } from "./model/bom.js";
 import {
   C24, ED, EKM_PTS, EKM_X3, EL12, FEED12, FEED_GROUPS, FUSED, HD16, PIN_LEDS, PIN_TABS, PX_PER_MM, RAIL_GAP, RAIL_PAD_X, RAIL_TOP, RAIL_Y, TH, TS_MODS, cxLayout, edPointY, feedGroupsFor, fk, freeGeom, plugY, pointGeom, portCount,
@@ -426,6 +427,7 @@ export default function BeckhoffConfigurator() {
   };
   const [hover, setHover] = useState(null);
   const [showWires, setShowWires] = useState(true);
+  const [panelOpen, setPanelOpen] = useState(false);
   // field-wire routing style, kept per browser: panel ducts / short runs / direct
   const [routing, setRouting] = useState(() => { try { return localStorage.getItem("sec.routing") || "duct"; } catch { return "duct"; } });
   useEffect(() => { try { localStorage.setItem("sec.routing", routing); } catch {} }, [routing]);
@@ -1315,6 +1317,7 @@ export default function BeckhoffConfigurator() {
           <button style={S.btnGhost} onClick={exportXlsx} title="Export the BOM as an Excel spreadsheet">Excel</button>
           <button style={S.btnGhost} onClick={exportXml} title="Export a TwinCAT-style device list (compare against EtherCAT > Scan)">XML</button>
           <button style={S.btnGhost} onClick={() => setDiagOpen(true)} title="Generate a compact electrical connection diagram">Diagram</button>
+          <button style={S.btnGhost} onClick={() => setPanelOpen(true)} title="Lay the rails out to scale in a Rittal or SCE enclosure">Panel</button>
           <button style={S.btnGhost} onClick={() => setTopoOpen(true)} title="Show the EtherCAT network topology (master → couplers → terminals → next station)">Topology</button>
           <button style={S.btnGhost} onClick={() => { update(() => ({ name: DEF_NAME, rails: [{ id: "r1", items: [] }], wires: [], free: [] })); setSelected(null); setPending(null); setSelWire(null); setActiveRail(0); }}>Clear all</button>
           <button style={S.btnGhost} onClick={() => setAboutOpen(true)}
@@ -1993,6 +1996,11 @@ export default function BeckhoffConfigurator() {
       </div>
 
       {diagOpen && <DiagramModal rails={rails} free={free} wires={wires} layout={layout} onClose={() => setDiagOpen(false)} />}
+      {panelOpen && (
+        <PanelView rails={rails} wires={wires} pos={layout.pos} byId={byId} fnColor={(d) => FN[d?.fn]?.c || "#7A828A"}
+          enclId={doc.panel?.encl} setEncl={(id) => update((d) => ({ ...d, panel: { ...(d.panel || {}), encl: id } }))}
+          onClose={() => setPanelOpen(false)} C={C} S={S} download={download} />
+      )}
       {topoOpen && <TopologyModal rails={rails} free={free} wires={wires} pos={layout.pos} onClose={() => setTopoOpen(false)} />}
       {aboutOpen && <AboutModal onClose={() => setAboutOpen(false)} />}
       {projOpen && (

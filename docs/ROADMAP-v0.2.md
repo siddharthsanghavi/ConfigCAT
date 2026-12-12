@@ -277,6 +277,13 @@ CodePLC-style practice built on M1–M4.
 ---
 
 ### M6 · Enclosures, panel layout and glands — v0.2 scope
+
+*Started 2026-12-12:* Panel view (`src/PanelView.jsx`,
+`src/model/enclosures.js`) with verified Rittal AX / KX / VX25 and SCE N /
+EL sizes and subpanels, ducts, fit check, smallest-fit pick, one gland per
+field device, saved as `doc.panel.encl`. Still to do: door face and
+operators, devices placed on the plate or door by the user, gland sizes,
+terminal blocks, depth check, panel states.
 Build the cabinet the station lives in. Devices go **inside** a Rittal or
 SCE enclosure, on the mounting plate or on the door, and every cable that
 leaves the enclosure goes through a gland.
