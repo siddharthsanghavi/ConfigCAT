@@ -561,7 +561,11 @@ photos or logo artwork go into the app (see CLAUDE.md conventions).
   cabling. Two steps:
   1. Walk the RJ45 / EtherCAT cable graph from the master through X1 / X2,
      IN / OUT and junction ports, so slave order and branches follow the
-     drawn cables (works in the current SVG).
+     drawn cables (works in the current SVG). *Done 2026-12-12:* depth-first
+     walk over the simulator's station graph; field devices sit in the chain
+     where they are cabled, a device off a port other than the previous
+     one is drawn as a branch, and uncabled stations / devices are listed
+     apart. With no cables the old rail-order view remains.
   2. Move the view to React Flow (`@xyflow/react`, MIT, about 150 kB
      minified, bundled so the single file stays offline) with a dagre or
      elkjs layout: pan / zoom / minimap, draggable nodes, branches off

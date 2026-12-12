@@ -10,6 +10,7 @@ import { validateStation, classifyPoint } from "./validate";
 import { WIRES, wireById } from "./model/wires.js";
 import { sanitizeDoc, droppedBy, cleanName, DEF_NAME, DOC_V } from "./model/doc.js";
 import { ebusLayout, ebusBudget } from "./model/ebus.js";
+import { buildStation } from "./sim/station.js";
 import { resolveId, bomRows as bomRowsOf, cableRows as cableRowsOf, bomText } from "./model/bom.js";
 import {
   C24, ED, EKM_PTS, EKM_X3, EL12, FEED12, FEED_GROUPS, FUSED, HD16, PIN_LEDS, PIN_TABS, PX_PER_MM, RAIL_GAP, RAIL_PAD_X, RAIL_TOP, RAIL_Y, TH, TS_MODS, cxLayout, edPointY, feedGroupsFor, fk, freeGeom, plugY, pointGeom, portCount,
@@ -1907,7 +1908,7 @@ export default function BeckhoffConfigurator() {
       </div>
 
       {diagOpen && <DiagramModal rails={rails} free={free} wires={wires} layout={layout} onClose={() => setDiagOpen(false)} />}
-      {topoOpen && <TopologyModal rails={rails} free={free} onClose={() => setTopoOpen(false)} />}
+      {topoOpen && <TopologyModal rails={rails} free={free} wires={wires} pos={layout.pos} onClose={() => setTopoOpen(false)} />}
       {aboutOpen && <AboutModal onClose={() => setAboutOpen(false)} />}
       {projOpen && (
         <ProjectsModal library={library} current={projName} doc={doc}
@@ -4428,7 +4429,7 @@ function ProjectsModal({ library, current, doc, onSave, onOpen, onDelete, onRena
 /* --- EtherCAT topology view: the logical slave order (master → coupler →
  * terminals over the E-bus → extension → next station). Each coupler-headed
  * segment on a rail is a station row; field devices attach via cabling. ----- */
-function TopologyModal({ rails, free, onClose }) {
+function TopologyModal({ rails, free, wires = [], pos, onClose }) {
   const tref = useRef(null);
 
   // Stations and strays from the shared E-bus rules (src/model/ebus.js), the
@@ -4457,6 +4458,21 @@ function TopologyModal({ rails, free, onClose }) {
     return { stations: out, strays: stray };
   }, [rails]);
 
+  // Built from the real cables when the network is cabled: walk outward from
+  // the master over EtherCAT cables (the simulator's station graph), depth
+  // first, so a line runs down the page and a branch hangs off its port.
+  const net = useMemo(() => {
+    if (!pos || !wires.some((w) => wireById[w.type]?.net)) return null;
+    let S;
+    try { S = buildStation({ name: "", rails, free: free || [], wires }, byId, pos, wireById); } catch { return null; }
+    if (!S.master) return null;
+    const order = [], parent = {}, seen = new Set();
+    const dfs = (u) => { seen.add(u); order.push(u); for (const v of S.adj[u] || []) if (!seen.has(v)) { parent[v] = u; dfs(v); } };
+    dfs(S.master.unit);
+    if (order.length < 2) return null;
+    return { S, order, parent };
+  }, [rails, free, wires, pos]);
+
   // free-placed devices that sit on the EtherCAT network: the kinds that are
   // EtherCAT by construction, plus anything from the ETG directory — every
   // product in it is an EtherCAT device, whatever face it borrows to draw
@@ -4471,7 +4487,7 @@ function TopologyModal({ rails, free, onClose }) {
   const MASTER_W = 214, MASTER_H = 46, PORTX = 24, COLGAP = 78, LABEL_H = 20, SGAP = 50;
 
   // --- lay out the trunk: master → station → station, one node per slave ---
-  const nodes = [], bands = [];
+  let nodes = [], bands = [];
   let y = TOPY + MASTER_H + 40 + LABEL_H, slaveNo = 0;
   stations.forEach((st, si) => {
     const y0 = y;
@@ -4482,25 +4498,71 @@ function TopologyModal({ rails, free, onClose }) {
     bands.push({ si, ri: st.ri, part: st.part, multi: st.multi, y0, y1: y - VGAP, n: si + 1 });
     y += SGAP - VGAP;
   });
-  const trunkBottom = nodes.length ? nodes[nodes.length - 1].y + NH : TOPY + MASTER_H;
+  let trunkBottom = nodes.length ? nodes[nodes.length - 1].y + NH : TOPY + MASTER_H;
 
   // links between consecutive slaves: inside a station it is the E-bus, across
   // stations it is a real Ethernet hop out of the extension / coupler port
-  const links = nodes.map((n, k) => {
+  let links = nodes.map((n, k) => {
     const prev = k ? nodes[k - 1] : null;
     return { k, from: prev, to: n, type: !prev ? "master" : prev.si === n.si ? "ebus" : "rj45" };
   });
+  const netStrays = [];
+  if (net) {
+    const { S, order, parent } = net;
+    nodes = []; bands = []; links = [];
+    y = TOPY + MASTER_H + 40 + LABEL_H; slaveNo = 0;
+    const firstOf = {}, lastOf = {};
+    const railCount = {};
+    order.forEach((u, ui) => {
+      let its;
+      if (u[0] === "s") {
+        const sg = S.segs[+u.slice(1)];
+        its = sg.items.map((uid) => ({ uid, d: pos[uid]?.d })).filter((x) => x.d && !x.d.endcap && !x.d.blank && !(x.d.cx && !x.d.io));
+        railCount[sg.ri] = (railCount[sg.ri] || 0) + 1;
+        bands.push({ si: ui, ri: sg.ri, part: railCount[sg.ri], y0: y, n: bands.length + 1, kind: "station" });
+      } else {
+        const uid = u.slice(1), d = pos[uid]?.d;
+        if (!d || u === S.master.unit) { firstOf[u] = lastOf[u] = null; return; }
+        its = [{ uid, d }];
+        bands.push({ si: ui, y0: y, n: bands.length + 1, kind: "device" });
+      }
+      const y0 = y;
+      its.forEach((it, k) => {
+        nodes.push({ ...it, x: X0, y, no: ++slaveNo, si: ui });
+        if (k) links.push({ k: links.length, from: nodes[nodes.length - 2], to: nodes[nodes.length - 1], type: "ebus" });
+        y += NH + VGAP;
+      });
+      firstOf[u] = its.length ? nodes[nodes.length - its.length] : null;
+      lastOf[u] = its.length ? nodes[nodes.length - 1] : null;
+      bands[bands.length - 1].y1 = its.length ? y - VGAP : y0;
+      y += SGAP - VGAP;
+      // the cable into this unit, from the last slave of the unit it hangs off
+      const to = firstOf[u]; if (!to) return;
+      const from = parent[u] !== undefined ? lastOf[parent[u]] : null;
+      const prevNode = nodes[nodes.length - its.length - 1] || null;
+      links.push({ k: links.length, from, to, type: from ? "rj45" : "master", branch: !!from && from !== prevNode });
+    });
+    bands.forEach((b) => { b.multi = b.kind === "station" && railCount[b.ri] > 1; });
+    trunkBottom = nodes.length ? nodes[nodes.length - 1].y + NH : TOPY + MASTER_H;
+    // on the drawing but not reached over a cable
+    const reached = new Set(order);
+    S.segs.forEach((sg, i) => {
+      if (sg.head && !reached.has(`s${i}`) && !sg.headD?.fbc)
+        sg.items.map((uid) => ({ uid, d: pos[uid]?.d })).filter((x) => x.d && !x.d.endcap).forEach((x) => netStrays.push({ ...x, ri: sg.ri, why: "station not cabled to the master" }));
+    });
+    ecFree.forEach(({ f, d }) => { if (!reached.has(`f${f.uid}`)) netStrays.push({ uid: f.uid, d, ri: -1, why: "not cabled to the master" }); });
+  }
 
   // field devices hang off the last junction if there is one, else off the master
   const anchor = [...nodes].reverse().find((n) => n.d.junction) || null;
   const bx = X0 + NW + COLGAP;
   const branchY0 = anchor ? anchor.y : TOPY + MASTER_H + 40 + LABEL_H;
-  const freeNodes = ecFree.map((x, k) => ({ ...x, x: bx, y: branchY0 + k * (NH + VGAP) }));
+  const freeNodes = (net ? [] : ecFree).map((x, k) => ({ ...x, x: bx, y: branchY0 + k * (NH + VGAP) }));
   const branchBottom = freeNodes.length ? freeNodes[freeNodes.length - 1].y + NH : 0;
 
   // on the rail but off the network — drawn unlinked so nothing implies a bus
   const strayY0 = (nodes.length ? trunkBottom + SGAP : TOPY + MASTER_H + 40) + LABEL_H;
-  const strayNodes = strays.map((s, k) => ({ ...s, x: X0, y: strayY0 + k * (NH + 12) }));
+  const strayNodes = [...strays, ...netStrays].map((s, k) => ({ ...s, x: X0, y: strayY0 + k * (NH + 12) }));
   const strayBottom = strayNodes.length ? strayNodes[strayNodes.length - 1].y + NH : 0;
 
   const width = Math.max(700, X0 * 2 + NW + (freeNodes.length ? COLGAP + NW : 0));
@@ -4528,7 +4590,7 @@ function TopologyModal({ rails, free, onClose }) {
     // port letters only where the device really has RJ45 sockets (A in / B out)
     const rj = d.coupler || d.cx || d.ext || d.junction;
     const sub = off
-      ? `Rail ${n.ri + 1} · ${n.why}`
+      ? `${n.ri >= 0 ? `Rail ${n.ri + 1} · ` : ""}${n.why}`
       : [FN[d.fn]?.label, d.ch ? `${d.ch} ch` : null, d.ebus ? `${d.ebus > 0 ? "+" : ""}${d.ebus} mA` : null]
         .filter(Boolean).join("  ·  ");
     return (
@@ -4583,7 +4645,8 @@ function TopologyModal({ rails, free, onClose }) {
             <p style={{ color: C.muted, fontSize: 12, margin: "0 0 8px" }}>
               Logical slave order, as the TwinCAT online topology shows it — the frame runs master → coupler → terminals (over the E-bus) → extension → next station.
               <b> Term n</b> is the auto-increment position; ports <b>A</b> in / <b>B</b> out / <b>C</b> branch.
-              A link is only drawn where the devices really touch: an end cover, a gap, a PSU or the next coupler breaks the E-bus, and stations are assumed to be cabled in the order shown.
+              A link is only drawn where the devices really touch: an end cover, a gap, a PSU or the next coupler breaks the E-bus.
+              {net ? " The order follows the EtherCAT cables you drew, from the master outward; anything not cabled is listed below." : " Nothing is cabled yet, so stations are shown in rail order."}
             </p>
             <div className="scroll" style={{ overflow: "auto", maxHeight: "74vh" }}>
               <svg ref={tref} width={width} height={height} viewBox={`0 0 ${width} ${height}`} style={{ background: "#FBFCFD", borderRadius: 8 }}>
@@ -4600,7 +4663,7 @@ function TopologyModal({ rails, free, onClose }) {
                     <rect x={X0 - 14} y={b.y0 - LABEL_H + 4} width={NW + 28} height={b.y1 - b.y0 + LABEL_H + 4}
                       rx="6" fill="#FFFFFF" stroke="#DCE2E8" strokeWidth="1" strokeDasharray="4 3" />
                     <text x={X0 - 6} y={b.y0 - 8} fontSize="9" fontWeight="700" fill={C.muted}>
-                      Station {b.n} · Rail {b.ri + 1}{b.multi ? ` (part ${b.part})` : ""}
+                      {b.kind === "device" ? "EtherCAT field device" : `Station ${b.n} · Rail ${b.ri + 1}${b.multi ? ` (part ${b.part})` : ""}`}
                     </text>
                   </g>
                 ))}
@@ -4608,7 +4671,9 @@ function TopologyModal({ rails, free, onClose }) {
                 {/* master */}
                 <rect x={X0} y={TOPY} width={MASTER_W} height={MASTER_H} rx="5" fill="#1C2A3A" />
                 <text x={masterCx} y={TOPY + 20} fontSize="11" fontWeight="700" textAnchor="middle" fill="#fff">EtherCAT Master</text>
-                <text x={masterCx} y={TOPY + 34} fontSize="8.5" textAnchor="middle" fill="#9FB0C2">TwinCAT on IPC / Embedded PC</text>
+                <text x={masterCx} y={TOPY + 34} fontSize="8.5" textAnchor="middle" fill="#9FB0C2">
+                  {net ? (net.S.master.virtual ? "TwinCAT on the engineering PC" : `${net.S.master.part} · ${net.S.runtime.name.split(" · ")[0]}`.slice(0, 44)) : "TwinCAT on IPC / Embedded PC"}
+                </text>
                 <Port px={masterPortX} py={masterBot} />
 
                 {/* the chain: E-bus inside a station, RJ45 hop between stations */}
@@ -4616,12 +4681,22 @@ function TopologyModal({ rails, free, onClose }) {
                   const [fx, fy] = l.from ? outP(l.from) : [masterPortX, masterBot];
                   const [tx, ty] = inP(l.to);
                   const ebus = l.type === "ebus";
+                  if (l.branch) {
+                    // a branch: out of the port it hangs off, down the left margin, into the device
+                    const lx = X0 - 24;
+                    return (
+                      <g key={"L" + l.k}>
+                        <path d={`M ${fx} ${fy} V ${fy + 8} H ${lx} V ${ty - 10} H ${tx} V ${ty}`} fill="none" stroke={L.rj45} strokeWidth="2.5" strokeLinejoin="round" />
+                        <text x={tx + 10} y={ty - 13} fontSize="8" fill="#1F9D4D">branch from {l.from.d.id}</text>
+                      </g>
+                    );
+                  }
                   return (
                     <g key={"L" + l.k}>
                       <line x1={fx} y1={fy} x2={tx} y2={ty} stroke={L[l.type]} strokeWidth={ebus ? 2 : 2.5} />
                       {!ebus && (
                         <text x={tx + 10} y={(fy + ty) / 2 + 3} fontSize="8" fill="#1F9D4D">
-                          {l.type === "master" ? "Ethernet / EtherCAT" : "RJ45 to next station"}
+                          {l.type === "master" ? "Ethernet / EtherCAT" : net ? "cable" : "RJ45 to next station"}
                         </text>
                       )}
                     </g>

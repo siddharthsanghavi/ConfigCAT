@@ -153,6 +153,19 @@ export const SCENES = [
     ],
   },
   {
+    name: "topology-cabled",
+    doc: CELL,
+    viewport: { width: 900, height: 1500 },
+    steps: [
+      { wires: CELL_WIRES },
+      { wireMode: false },
+      { press: "Topology" },
+      { expect: { text: "follows the EtherCAT cables" } },
+      { shot: { name: "topology-cabled", region: "modal",
+        caption: "Topology built from the drawn cables: station 1, station 2, then the servo drive, IP67 box and valve terminal in cable order" } },
+    ],
+  },
+  {
     name: "diagram",
     doc: CELL,
     viewport: { width: 2400, height: 1000 },            // wide: the whole diagram, no scrolling
