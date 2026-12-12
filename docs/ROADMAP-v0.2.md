@@ -290,7 +290,9 @@ operators (btn / estop / disconnect kinds), saved as `doc.panel.door` /
 `off`. Cabinet devices (supplies, relays, contactors, breakers, fuse boxes,
 busbars, drives, switches, IPCs) now go on a panel's plate, drag to place,
 saved in `panels[].plate`; drawn at a schematic size since the catalog has
-no mm outlines for them. Still to do: gland sizes,
+no mm outlines for them. Gland sizes are picked per gland (M12–M40, M20 by
+default, flagged as unchecked; saved in `panels[].glands`); they are not in the
+BOM yet. Still to do:
 terminal blocks, depth check, panel states.
 Build the cabinet the station lives in. Devices go **inside** a Rittal or
 SCE enclosure, on the mounting plate or on the door, and every cable that

@@ -6,7 +6,7 @@
 
 import React, { useMemo, useRef, useState } from "react";
 import { ENCLOSURES, enclosureById, panelLayout, smallestFit, P } from "./model/enclosures.js";
-import { DOOR_KINDS, PLATE_KINDS } from "./model/panels.js";
+import { DOOR_KINDS, PLATE_KINDS, GLAND_SIZES } from "./model/panels.js";
 import { RITTAL_ACC } from "./model/accessories.js";
 export { DOOR_KINDS };
 
@@ -204,7 +204,7 @@ export default function PanelView({ rails, wires, free = [], pos, byId, fnColor,
                   <g key={g.uid}>
                     <path d={`M ${T(g.x)} ${T(ductY(rails.length) + P.DUCT_H - 6)} L ${T(g.x)} ${T(e.H) + 14}`} stroke="#3B4148" strokeWidth="2" fill="none" />
                     <rect x={T(g.x) - 7} y={T(e.H) - 1} width="14" height="9" rx="2" fill="#4A5158" />
-                    <text x={T(g.x)} y={T(e.H) + 24 + (gk % 2) * 11} fontSize="7.5" textAnchor="middle" fill="#4A5158">{g.d?.id?.slice(0, 14)}</text>
+                    <text x={T(g.x)} y={T(e.H) + 24 + (gk % 2) * 11} fontSize="7.5" textAnchor="middle" fill="#4A5158">{g.d?.id?.slice(0, 14)} · {panel.glands?.[g.uid] || "M20"}</text>
                   </g>
                 ))}
                 {/* cabinet devices on the plate (schematic size), drag to place */}
@@ -318,6 +318,21 @@ export default function PanelView({ rails, wires, free = [], pos, byId, fnColor,
                     ))}
                   </details>
                 ))}
+              </div>
+            )}
+            {glands.length > 0 && (
+              <div style={{ marginTop: 12 }} data-testid="gland-list">
+                <div style={{ fontSize: 11, color: C.muted, marginBottom: 4 }}>Cable glands ({glands.length}), metric size per gland</div>
+                {glands.map((g) => (
+                  <label key={g.uid} style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 12, padding: "1px 0" }}>
+                    <select aria-label={`Gland for ${g.d?.id}`} value={panel.glands?.[g.uid] || "M20"} style={{ fontSize: 11.5, padding: "1px 2px" }}
+                      onChange={(ev) => setPanel((p) => ({ ...p, glands: { ...(p.glands || {}), [g.uid]: ev.target.value } }))}>
+                      {GLAND_SIZES.map((z) => <option key={z}>{z}</option>)}
+                    </select>
+                    <span>{g.d?.id}</span>
+                  </label>
+                ))}
+                <div style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>M20 is a default, not a fit: check each cable's outer diameter against the gland's clamping range.</div>
               </div>
             )}
             {plateOf && cab.length > 0 && (

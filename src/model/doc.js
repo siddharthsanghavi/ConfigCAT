@@ -90,7 +90,9 @@ export function sanitizeDoc(raw) {
       id: p.id.slice(0, 40), name: (typeof p.name === "string" && p.name.trim() ? p.name : "CP").slice(0, 24),
       ...(typeof p.encl === "string" ? { encl: p.encl.slice(0, 40) } : {}),
       rails: (Array.isArray(p.rails) ? p.rails : []).filter((r) => railIdSet.has(r)),
-      door, ...(Object.keys(plate).length ? { plate } : {}), off: (Array.isArray(p.off) ? p.off : []).filter((u) => fu.has(u)),
+      door, ...(Object.keys(plate).length ? { plate } : {}),
+      ...(p.glands && typeof p.glands === "object" ? { glands: Object.fromEntries(Object.entries(p.glands)
+        .filter(([k, v]) => typeof k === "string" && k.length < 80 && /^M(12|16|20|25|32|40)$/.test(v)).slice(0, 500)) } : {}), off: (Array.isArray(p.off) ? p.off : []).filter((u) => fu.has(u)),
       ...(p.acc && typeof p.acc === "object" ? { acc: Object.fromEntries(Object.entries(p.acc)
         .filter(([k, n]) => /^\d{7}$/.test(k) && Number.isInteger(n) && n > 0 && n < 1000)) } : {}),
     };

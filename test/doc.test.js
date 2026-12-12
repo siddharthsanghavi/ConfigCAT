@@ -46,3 +46,10 @@ describe("lockout state", () => {
     expect(d.sim.locks).toEqual(["q1"]);
   });
 });
+
+describe("gland sizes", () => {
+  it("keeps metric sizes only", () => {
+    const d = sanitizeDoc({ rails: [], free: [], wires: [], panels: [{ id: "p1", name: "CP-1", rails: [], glands: { s1: "M25", s2: "M99", s3: 4 } }] });
+    expect(d.panels[0].glands).toEqual({ s1: "M25" });
+  });
+});

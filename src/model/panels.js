@@ -8,6 +8,9 @@
  * The v0.2 single doc.panel { encl, door, off } becomes the first panel. */
 
 export const DOOR_KINDS = new Set(["btn", "estop", "disconnect"]);
+/* Metric cable-gland threads (EN 62444); the size is picked per gland,
+ * stored in a panel's `glands` ({ gland key: "M20" }), M20 when unset. */
+export const GLAND_SIZES = ["M12", "M16", "M20", "M25", "M32", "M40"];
 /* Cabinet devices that mount on the plate: supplies, relays, contactors,
  * breakers, fuse boxes, busbars, drives, switches, IPCs, converters. Kept in
  * a panel's `plate` ({ uid: {x,y} } in enclosure mm) like operators on its
