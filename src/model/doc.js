@@ -27,7 +27,8 @@ function sanitizeSim(raw, uids, wireIds) {
     .map((f) => ({ kind: f.kind.slice(0, 24), ...(f.wire ? { wire: f.wire, ...(f.wire2 && wireIds.has(f.wire2) ? { wire2: f.wire2 } : {}) } : { uid: f.uid }) }));
   const probes = list(raw.probes).filter((p) => p && uids.has(p.uid) && Number.isFinite(p.pt))
     .map((p) => ({ uid: p.uid, pt: p.pt, lead: p.lead === "com" ? "com" : "v" }));
-  return faults.length || probes.length ? { faults, probes } : undefined;
+  const locks = [...new Set(list(raw.locks).filter((u) => typeof u === "string" && uids.has(u)))];
+  return faults.length || probes.length || locks.length ? { faults, probes, ...(locks.length ? { locks } : {}) } : undefined;
 }
 
 // accept only known parts / resolvable wire endpoints from stored or loaded JSON

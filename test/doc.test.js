@@ -38,3 +38,11 @@ describe("sanitizeDoc", () => {
     expect(sanitizeDoc({ rails: "x" })).toBe(null);
   });
 });
+
+describe("lockout state", () => {
+  it("keeps locks on existing devices only, without repeats", () => {
+    const d = sanitizeDoc({ rails: [], free: [{ uid: "q1", catId: "EATON-M22-ESTOP", x: 0, y: 0 }], wires: [],
+      sim: { locks: ["q1", "q1", "gone", 5] } });
+    expect(d.sim.locks).toEqual(["q1"]);
+  });
+});

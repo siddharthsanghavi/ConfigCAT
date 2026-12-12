@@ -85,9 +85,18 @@ export function useSim({ enabled, doc, byId, pos, wireById, runtimeId, code, met
     if (!enabled) { plc.current = null; setView(null); act.current = {}; coil.current = {}; setEsm("OP"); setPlcRun(true); }
   }, [enabled]);
 
+  // lockout/tagout: a locked disconnect is held open and ignores clicks
+  const locks = doc.sim?.locks || [];
+  useEffect(() => {
+    if (!locks.length) return;
+    const a = { ...act.current };
+    for (const u of locks) a[u] = true;
+    act.current = a;
+  }, [locks.join(",")]); // eslint-disable-line react-hooks/exhaustive-deps
   const actuate = (uid, d, down) => {
     const k = actuatorKind(d);
     if (!k) return false;
+    if (locks.includes(uid)) return true;
     if (k === "momentary") act.current = { ...act.current, [uid]: down };
     else if (down) act.current = { ...act.current, [uid]: !act.current[uid] };
     return true;

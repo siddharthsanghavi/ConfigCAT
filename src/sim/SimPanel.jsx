@@ -11,7 +11,7 @@ const btn = { border: `1px solid ${C.line}`, background: C.panel, color: C.ink, 
 const on = { background: C.ink, color: "#fff", border: `1px solid ${C.ink}` };
 const head = { fontSize: 10.5, fontWeight: 700, color: C.muted, letterSpacing: 0.4, margin: "0 0 6px" };
 
-export default function SimPanel({ sim, code, setCode, runtimeId, setRuntime, onReset, faults = [], setFaults, faultTargets, meterOn, toggleMeter, scopeOn, toggleScope }) {
+export default function SimPanel({ sim, code, setCode, runtimeId, setRuntime, onReset, faults = [], setFaults, faultTargets, locks = [], setLocks, disconnects = [], meterOn, toggleMeter, scopeOn, toggleScope }) {
   const [tab, setTab] = useState("io");
   const { station, view, errors } = sim;
   if (!station) return null;
@@ -95,6 +95,22 @@ export default function SimPanel({ sim, code, setCode, runtimeId, setRuntime, on
           </div>
         )}
         {tab === "flt" && setFaults && <FaultTab faults={faults} setFaults={setFaults} targets={faultTargets} />}
+        {tab === "flt" && setLocks && disconnects.length > 0 && (
+          <div style={{ padding: "6px 10px", borderTop: "1px solid #ddd", fontSize: 12 }} data-testid="loto">
+            <b>Lockout / tagout</b> — a locked disconnect is held off and can't be switched on from the canvas.
+            {disconnects.map((x) => {
+              const on = locks.includes(x.uid);
+              return (
+                <div key={x.uid} style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 4 }}>
+                  <span style={{ minWidth: 120 }}>{x.label}</span>
+                  <span style={{ color: on ? "#b42318" : "#667085" }}>{on ? "🔒 Locked off" : "Unlocked"}</span>
+                  <button style={{ ...btn, padding: "2px 8px" }} data-testid={`loto-${x.uid}`}
+                    onClick={() => setLocks(on ? locks.filter((u) => u !== x.uid) : [...locks, x.uid])}>{on ? "Remove lock" : "Lock off"}</button>
+                </div>
+              );
+            })}
+          </div>
+        )}
         {tab === "msg" && (
           <div style={{ padding: 10, fontSize: 12.5 }}>
             {!issues.length && !errors.length && <div style={{ color: C.ok }}>Nothing to report — the station is running.</div>}

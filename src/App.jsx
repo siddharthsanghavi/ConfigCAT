@@ -952,7 +952,22 @@ export default function BeckhoffConfigurator() {
     return m.next === "red" ? { ...m, red: { uid, pt }, next: "black" } : { ...m, black: { uid, pt }, next: "red" };
   });
   const setPlc = (patch) => setDoc((d) => ({ ...d, plc: { ...(d.plc || {}), ...patch } })); // not undoable
+  // meter probes are saved with the project (doc.sim.probes) and clip back on when Simulate starts
+  useEffect(() => {
+    if (!simOn) return;
+    const ps = doc.sim?.probes || [];
+    const red = ps.find((p) => p.lead === "v"), black = ps.find((p) => p.lead === "com");
+    if (red || black) setMeter((m) => (m.red || m.black ? m : { ...m, red: red ? { uid: red.uid, pt: red.pt } : null, black: black ? { uid: black.uid, pt: black.pt } : null }));
+  }, [simOn]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!simOn) return;
+    const probes = [meter.red && { ...meter.red, lead: "v" }, meter.black && { ...meter.black, lead: "com" }].filter(Boolean);
+    const cur = JSON.stringify(doc.sim?.probes || []);
+    if (JSON.stringify(probes) !== cur) setDoc((d) => ({ ...d, sim: { ...(d.sim || {}), probes } }));
+  }, [meter.red, meter.black]); // eslint-disable-line react-hooks/exhaustive-deps
   const setFaults = (faults) => setDoc((d) => ({ ...d, sim: { ...(d.sim || {}), faults } })); // not undoable
+  const setLocks = (locks) => setDoc((d) => ({ ...d, sim: { ...(d.sim || {}), locks } }));
+  const disconnects = useMemo(() => (doc.free || []).filter((f) => byId[f.catId]?.kind === "disconnect").map((f) => ({ uid: f.uid, label: f.tag || byId[f.catId].id })), [doc.free]);
   // what can take a fault: every field wire, and the devices by kind
   const faultTargets = useMemo(() => {
     if (!simOn) return null;
@@ -1824,6 +1839,7 @@ export default function BeckhoffConfigurator() {
             runtimeId={doc.plc?.runtime} setRuntime={(runtime) => setPlc({ runtime: runtime || undefined })}
             onReset={() => setPlc({ code: undefined })}
             faults={doc.sim?.faults || []} setFaults={setFaults} faultTargets={faultTargets}
+            locks={doc.sim?.locks || []} setLocks={setLocks} disconnects={disconnects}
             meterOn={meter.on} toggleMeter={() => setMeter((m) => ({ ...m, on: !m.on }))}
             scopeOn={scope.on} toggleScope={() => setScope((s) => ({ ...s, on: !s.on, pick: null }))} />
         )}

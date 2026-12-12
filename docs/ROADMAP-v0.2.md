@@ -111,13 +111,17 @@ catalog has no per-load currents, so it uses typical values per load type,
 labelled as estimates. E-bus break (the terminal and
 everything after it drop off; the frame goes no further down that line) and
 slave stuck in SAFEOP (outputs held off) are in too. The sim clock and its
-sample ring buffer are in `src/sim/clock.js`.
+sample ring buffer are in `src/sim/clock.js`. Lockout/tagout is in: a main disconnect can be
+locked off from the Faults tab (saved in `doc.sim.locks`); while locked it
+is held open and ignores clicks. **M1 done.**
 
 ### M2 · Instruments — v0.2 scope
 *Progress 2026-12-12:* the multimeter is in (`src/sim/meter.js`,
 `MeterPanel.jsx`, tested): V DC / V AC / Ω / continuity / mA, floating-net
 drift, live-Ω warning, series-only mA with a blowable fuse, prove-dead log.
-Diode mode and saving probes with the project are not done. The
+Probes are saved with the project (`doc.sim.probes`) and clip back on
+when Simulate starts. Diode mode is left out: the catalog has no diode
+parts to measure, so it would have nothing real to read. The
 oscilloscope is in too (`ScopePanel.jsx`, sampling in `src/sim/clock.js`):
 4 channels, each a point (vs 0 V) or a PLC tag; 10 ms – 1 s/div; trigger
 auto / normal / single on rise or fall at a level; Δt cursors; run/stop;
