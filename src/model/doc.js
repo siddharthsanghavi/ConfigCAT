@@ -1,0 +1,76 @@
+/* The project document: { v, name, rails, wires, free, plc?, sim? }.
+ *
+ * sanitizeDoc accepts anything read from storage or a file and returns a
+ * clean current-version doc (or null): unknown parts and dangling wires are
+ * dropped, renamed parts follow their new id, and older versions migrate.
+ *
+ * Versions
+ *   1 (v0.1, no `v` field): name, rails, wires, free, plc
+ *   2 (v0.2): adds `v` and an optional `sim` block for saved simulation
+ *     state (faults, meter probes); unknown keys inside it are dropped. */
+
+import { CATALOG } from "../catalog";
+import { wireById } from "./wires.js";
+
+const byId = Object.fromEntries(CATALOG.map((d) => [d.id, d]));
+export const DOC_V = 2;
+export const DEF_NAME = "Untitled station";
+export const cleanName = (s) => (typeof s === "string" ? s.trim().slice(0, 60) : "");
+
+// saved simulation state: plain records only, capped so a corrupt file
+// can't blow up memory
+function sanitizeSim(raw, uids, wireIds) {
+  if (!raw || typeof raw !== "object") return undefined;
+  const list = (a) => (Array.isArray(a) ? a.slice(0, 500) : []);
+  const faults = list(raw.faults).filter((f) => f && typeof f.kind === "string" &&
+    ((f.wire && wireIds.has(f.wire)) || (f.uid && uids.has(f.uid))))
+    .map((f) => ({ kind: f.kind.slice(0, 24), ...(f.wire ? { wire: f.wire } : { uid: f.uid, pt: Number(f.pt) || 0 }) }));
+  const probes = list(raw.probes).filter((p) => p && uids.has(p.uid) && Number.isFinite(p.pt))
+    .map((p) => ({ uid: p.uid, pt: p.pt, lead: p.lead === "com" ? "com" : "v" }));
+  return faults.length || probes.length ? { faults, probes } : undefined;
+}
+
+// accept only known parts / resolvable wire endpoints from stored or loaded JSON
+// parts renamed after a catalog check (board 06): old id -> current id
+const RENAMED = { EL7222: "EL7211-0010" };
+export function sanitizeDoc(raw) {
+  // a file from a newer version still loads; what this version does not
+  // know about is dropped below
+  if (!raw || !Array.isArray(raw.rails)) return null;
+  const rails = raw.rails.map((r, i) => ({
+    id: r?.id || `r${i + 1}`,
+    items: (Array.isArray(r?.items) ? r.items : [])
+      .map((it) => (it && RENAMED[it.catId] ? { ...it, catId: RENAMED[it.catId] } : it))
+      .filter((it) => it && it.uid && byId[it.catId]),
+  }));
+  const free = (Array.isArray(raw.free) ? raw.free : []).filter(
+    (f) => f && f.uid && byId[f.catId]?.free && Number.isFinite(f.x) && Number.isFinite(f.y)
+  );
+  const uids = new Set();
+  rails.forEach((r) => r.items.forEach((it) => uids.add(it.uid)));
+  free.forEach((f) => uids.add(f.uid));
+  const wires = (Array.isArray(raw.wires) ? raw.wires : []).filter(
+    (w) => w && w.id && w.a && w.b && wireById[w.type] && uids.has(w.a.uid) && uids.has(w.b.uid)
+  );
+  const plc = raw.plc && typeof raw.plc === "object" ? {
+    code: typeof raw.plc.code === "string" ? raw.plc.code.slice(0, 200000) : undefined,
+    runtime: typeof raw.plc.runtime === "string" ? raw.plc.runtime : undefined,
+  } : undefined;
+  const sim = sanitizeSim(raw.sim, uids, new Set(wires.map((w) => w.id)));
+  return { v: DOC_V, name: cleanName(raw.name) || DEF_NAME, rails, wires, free, ...(plc ? { plc } : {}), ...(sim ? { sim } : {}) };
+}
+
+// counts what sanitizeDoc threw away, so an import can say so out loud
+export function droppedBy(raw, clean) {
+  if (!raw || !clean) return null;
+  const rawItems = (Array.isArray(raw.rails) ? raw.rails : []).reduce((n, r) => n + (Array.isArray(r?.items) ? r.items.length : 0), 0);
+  const items = clean.rails.reduce((n, r) => n + r.items.length, 0);
+  const free = (Array.isArray(raw.free) ? raw.free : []).length - clean.free.length;
+  const wires = (Array.isArray(raw.wires) ? raw.wires : []).length - clean.wires.length;
+  const unknown = [...new Set([
+    ...(Array.isArray(raw.rails) ? raw.rails : []).flatMap((r) => (Array.isArray(r?.items) ? r.items : [])),
+    ...(Array.isArray(raw.free) ? raw.free : []),
+  ].filter((x) => x?.catId && !byId[x.catId] && !RENAMED[x.catId]).map((x) => x.catId))];
+  const n = (rawItems - items) + Math.max(0, free) + Math.max(0, wires);
+  return n > 0 ? { n, unknown } : null;
+}

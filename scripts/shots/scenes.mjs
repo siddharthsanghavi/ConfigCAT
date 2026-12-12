@@ -76,7 +76,7 @@ const TOPO = {
 
 // ---- validation: three distinct problems whose messages all fit the panel's ---------
 // 190 px issue list (the stranded-terminal and TwinSAFE messages run ~6 lines each)
-const BROKEN = {
+export const BROKEN = {
   name: "Station with problems",
   rails: [
     // a terminal placed after the EK1110 extension

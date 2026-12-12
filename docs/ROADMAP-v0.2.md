@@ -58,6 +58,15 @@ what". Build that once, test it, and fix known disagreements first.
   `src/instruments/`, `src/plc/`, `src/twincat/` rather than growing the
   monolith.
 
+*Progress 2026-12-12:* Vitest is in (`npm test`, `test/`). `src/model/ebus.js`
+holds the one E-bus segment rule set; validation, topology and Simulate all
+use it, and tests cover it plus the BROKEN scene. Wire types and the doc
+code moved to `src/model/wires.js` / `src/model/doc.js`; docs carry
+`v: 2` with an optional `sim` block, and v0.1 files migrate on load. Still to
+do: `nets.js` with the hero-scene net test (needs `pointGeom` out of
+`App.jsx` first), tests for `pointGeom` / E-bus maths / BOM, and the
+remaining `App.jsx` split.
+
 *Done when* every wire in the hero scene resolves to the expected net in a
 unit test, and validation and topology agree on all three BROKEN-scene
 stations.

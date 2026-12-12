@@ -1,9 +1,8 @@
 /* EtherCAT side of the simulation: which devices the master can reach, in
  * what order, and the process image their channels pack into.
  *
- * E-bus segments follow the topology view's rules: a segment starts at a
- * coupler or embedded PC and ends at an end cover, a gap, a rail PSU or the
- * next coupler. Terminals before any coupler are strays — never on the bus.
+ * E-bus segments come from src/model/ebus.js, the rule set validation and
+ * the topology view share. Terminals before any coupler are never on the bus.
  *
  * Reachability is a walk from the master along EtherCAT cabling: a CX masters
  * its own segment; an IPC masters whatever its Ethernet ports are cabled to.
@@ -15,25 +14,8 @@ import { masterForPart, getMaster } from "../plcsim/masters.js";
 
 const NET_KINDS = new Set(["eth", "fo"]);
 
-export function ebusSegments(rails, byId) {
-  const segs = [];
-  rails.forEach((rail, ri) => {
-    let cur = null;
-    const close = () => { if (cur) segs.push(cur); cur = null; };
-    for (const inst of rail.items) {
-      const d = byId[inst.catId]; if (!d) continue;
-      if (inst.gap > 0) close();
-      if (d.psu) { close(); continue; }
-      if (d.cxk === "mod") continue; // CX2500 modules sit on the CPU's system bus, not the E-bus
-      if (d.coupler || d.cx) { close(); cur = { ri, head: inst.uid, headD: d, items: [] }; }
-      if (!cur) cur = { ri, head: null, headD: null, items: [] };
-      cur.items.push(inst.uid);
-      if (d.endcap) close();
-    }
-    close();
-  });
-  return segs;
-}
+export { ebusSegments } from "../model/ebus.js";
+import { ebusSegments } from "../model/ebus.js";
 
 /* Channel number (1-based) and role behind a rail terminal's clamp point,
  * from the verified pinout where there is one. */

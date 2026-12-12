@@ -1,3 +1,4 @@
+import { ebusSegments } from "./model/ebus.js";
 /* Station validation — MX-System-Designer-style consistency checks.
  * Sources: infosys EtherCAT system documentation (E-bus supply, power
  * contacts ≤ 10 A, potential groups via EL9100/EL9110/EL9150/EL9410,
@@ -133,6 +134,7 @@ const PC_LIMIT_A = 10; // power contacts rated ≤ 10 A (infosys)
 
 export function validateRails(rails, byId) {
   const issues = [];
+  const segsAll = ebusSegments(rails, byId);
   const err = (rail, msg) => issues.push({ level: "error", rail, msg });
   const warn = (rail, msg) => issues.push({ level: "warn", rail, msg });
 
@@ -150,25 +152,33 @@ export function validateRails(rails, byId) {
         warn(ri, `${x.d.id} mounts directly left of a CX20xx, CX52x0, CX53x0 or CX56x0 CPU (or another CX2500 module)`);
     });
 
-    // A rail may carry several separate stations, split by an end cover and a
-    // visible gap. Validate each segment as its own station.
-    const segments = [];
-    let cur = [];
-    for (const x of items) { cur.push(x); if (x.d.endcap) { segments.push(cur); cur = []; } }
-    if (cur.length) segments.push(cur);
+    // A rail may carry several stations. The E-bus segments come from the
+    // same rules the topology view and the simulator use (src/model/ebus.js):
+    // a segment ends at an end cover, a gap, a rail PSU or the next coupler.
+    const byUid = Object.fromEntries(items.map((x) => [x.inst.uid, x]));
+    const segments = segsAll.filter((sg) => sg.ri === ri);
     const multi = segments.length > 1;
 
-    segments.forEach((segAll, si) => {
+    segments.forEach((seg, si) => {
       const gp = (msg) => (multi ? `group ${si + 1}: ${msg}` : msg);
       const gerr = (msg) => err(ri, gp(msg));
       const gwarn = (msg) => warn(ri, gp(msg));
+      const name = (uid) => byUid[uid]?.d.id || "?";
 
       // ---- rail structure -----------------------------------------------
-      const ebusItems = segAll.filter((x) => !x.d.psu && x.d.cxk !== "mod");
+      const ebusItems = seg.items.map((uid) => byUid[uid]).filter(Boolean);
       if (!ebusItems.length) return;
       const firstEbus = ebusItems[0];
-      if (firstEbus && !(firstEbus.d.coupler || firstEbus.d.cx)) {
-        gerr(`must start with a coupler or embedded PC — first device is ${firstEbus.d.id}. Devices stranded past an end cover are disconnected; move them into a station or start a new group with its own coupler.`);
+      if (!seg.head) {
+        const why = seg.startAfter === "psu"
+          ? "the E-bus stops at the power supply unit before it (no E-bus contacts)"
+          : seg.startAfter === "gap" ? "the gap before it breaks the E-bus"
+          : seg.startAfter === "endcap" ? "it sits past an end cover"
+          : "nothing ahead of it feeds the E-bus";
+        gerr(`must start with a coupler or embedded PC — first device is ${firstEbus.d.id}: ${why}. Move it into a station or start a new group with its own coupler.`);
+      }
+      if (seg.endBy === "coupler") {
+        gwarn(`${name(seg.endUid)} starts a new station directly after ${ebusItems[ebusItems.length - 1].d.id} — end this one with an end cover and leave a gap before the next coupler`);
       }
       // CX20xx: the CX2100 to its right powers the CPU and the E-bus
       if (firstEbus?.d.cxk === "c20" && ebusItems[1]?.d.cxk !== "psu")
@@ -176,14 +186,10 @@ export function validateRails(rails, byId) {
       ebusItems.forEach((x, i) => {
         if (x.d.cxk === "psu" && ebusItems[i - 1]?.d.cxk !== "c20") gwarn(`${x.d.id} belongs directly right of a CX20xx CPU`);
       });
-      const extraCouplers = ebusItems.slice(1).filter((x) => x.d.coupler || x.d.cx);
-      if (extraCouplers.length) {
-        gwarn(`${extraCouplers.map((x) => x.d.id).join(", ")} mid-group — a coupler/embedded PC begins one station; separate stations with an end cover + gap`);
-      }
 
       // end cover: last E-bus device should be EL9011/EL9012
       const lastEbus = ebusItems[ebusItems.length - 1];
-      if (lastEbus && !lastEbus.d.endcap && ebusItems.length > 1) {
+      if (seg.head && seg.endBy !== "coupler" && lastEbus && !lastEbus.d.endcap && ebusItems.length > 1) {
         gwarn("terminate the station with an end cover — EL9011 (E-bus) or EL9012 (power + E-bus contacts)");
       }
 

@@ -1,0 +1,34 @@
+import { describe, it, expect } from "vitest";
+import { sanitizeDoc, droppedBy, DOC_V } from "../src/model/doc.js";
+
+const v1 = {
+  name: "Old project",
+  rails: [{ id: "r1", items: [{ uid: "n1", catId: "EK1100" }, { uid: "n2", catId: "EL7222" }, { uid: "n3", catId: "NOPE" }] }],
+  wires: [{ id: "w1", type: "rd", a: { uid: "n1", pt: 0 }, b: { uid: "n2", pt: 0 } }, { id: "w2", type: "rd", a: { uid: "n1", pt: 0 }, b: { uid: "n3", pt: 0 } }],
+  free: [],
+};
+
+describe("sanitizeDoc", () => {
+  it("migrates a v0.1 file to the current version", () => {
+    const d = sanitizeDoc(v1);
+    expect(d.v).toBe(DOC_V);
+    expect(d.rails[0].items.map((x) => x.catId)).toEqual(["EK1100", "EL7211-0010"]);
+    expect(d.wires.map((w) => w.id)).toEqual(["w1"]);
+    expect(droppedBy(v1, d)).toEqual({ n: 2, unknown: ["NOPE"] });
+  });
+  it("keeps valid sim state and drops the rest", () => {
+    const d = sanitizeDoc({ ...v1, v: 2, sim: {
+      faults: [{ kind: "open", wire: "w1" }, { kind: "open", wire: "gone" }],
+      probes: [{ uid: "n1", pt: 0, lead: "com" }, { uid: "zz", pt: 0 }],
+      junk: 1,
+    } });
+    expect(d.sim).toEqual({ faults: [{ kind: "open", wire: "w1" }], probes: [{ uid: "n1", pt: 0, lead: "com" }] });
+  });
+  it("leaves sim out when there is none", () => {
+    expect("sim" in sanitizeDoc(v1)).toBe(false);
+  });
+  it("rejects non-projects", () => {
+    expect(sanitizeDoc(null)).toBe(null);
+    expect(sanitizeDoc({ rails: "x" })).toBe(null);
+  });
+});

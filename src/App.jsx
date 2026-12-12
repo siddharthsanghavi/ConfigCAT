@@ -5,6 +5,9 @@ import { jsPDF } from "jspdf";
 import { CATALOG, GROUPS } from "./catalog";
 import { ETG_BRANDS } from "./catalog-etg.js";
 import { validateStation, classifyPoint } from "./validate";
+import { WIRES, wireById } from "./model/wires.js";
+import { sanitizeDoc, droppedBy, cleanName, DEF_NAME, DOC_V } from "./model/doc.js";
+import { ebusLayout } from "./model/ebus.js";
 
 /* ------------------------------------------------------------------ *
  * Beckhoff EtherCAT Station Configurator
@@ -128,41 +131,6 @@ const CAT_ORDER = ["cplr", "epc", "pc", "pnl", "di", "do", "ai", "ao", "ed", "po
 // how many matched parts a search may auto-expand before the palette leaves the
 // company folders closed instead (1500-odd buttons per keystroke is not useful)
 const EXPAND_LIMIT = 250;
-// ec: EtherCAT-capable cable (gets a green glow; blinks yellow when the
-// station carries Safety over EtherCAT / FSoE — i.e. safe I/O + a TwinSAFE
-// Logic are both present, so the black-channel telegrams ride these cables)
-const WIRES = [
-  { id: "rd",   name: "Red 0.75 mm² — +24 V DC",        stroke: "#C4262E", w: 2.6 },
-  { id: "bk",   name: "Black 0.75 mm² — 0 V DC",        stroke: "#23262A", w: 2.6 },
-  { id: "bu",   name: "Blue 0.75 mm² — 24 V signal (DI/DO)", stroke: "#2456C4", w: 2.6 },
-  { id: "og",   name: "Orange 1.5 mm² — AC control",    stroke: "#E8781E", w: 2.8 },
-  { id: "bulg", name: "Lt-Blue 0.75 mm² — jumper/bridge", stroke: "#7FA8E0", w: 2.6 },
-  { id: "gnye", name: "GN/YE — protective earth",       stroke: "#1E8A3C", w: 3.2, gnye: true },
-  { id: "sh",   name: "Gray shielded — analog/encoder pair", stroke: "#8D939A", w: 3.2, shield: true },
-  // network / connector cabling (Beckhoff ZB/ZK pre-assembled cable families)
-  { id: "cat5e", name: "EtherCAT Cat.5e RJ45 (ZB9010)", stroke: "#1F9D4D", w: 3.6, net: "eth", conn: "rj45", ec: true },
-  { id: "cat6a", name: "Ethernet Cat.6A RJ45 (ZB9020)", stroke: "#E3C51E", w: 3.6, net: "eth", conn: "rj45" },
-  { id: "ecm12", name: "EtherCAT M12 D-coded (ZK1090-3131)", stroke: "#177A52", w: 3.6, net: "eth", conn: "m12", ec: true },
-  { id: "ecm12rj", name: "EtherCAT M12↔RJ45 cord (ZK1090-3191)", stroke: "#2C8A5E", w: 3.6, net: "eth", conn: "m12", ec: true },
-  { id: "ecm8", name: "EtherCAT M8 4-pin cable", stroke: "#147047", w: 3.4, net: "eth", conn: "m8", ec: true },
-  { id: "ecm8rj", name: "EtherCAT M8↔RJ45 cord", stroke: "#2A8257", w: 3.4, net: "eth", conn: "m8", ec: true },
-  { id: "ecp",  name: "EtherCAT P — power over EtherCAT, M8 (ZK700x)", stroke: "#0F7A3D", w: 4.0, net: "eth", conn: "m8", ec: true },
-  { id: "fog",  name: "Glass fiber duplex — SC (ZK109x)", stroke: "#12A5C6", w: 3.2, net: "fo", conn: "sc", ec: true },
-  { id: "pofd", name: "POF duplex — versatile link",    stroke: "#F07820", w: 3.2, net: "fo", conn: "vl", ec: true },
-  { id: "oct",  name: "OCT motor cable — One Cable Technology (ZK4704)", stroke: "#6B4FD8", w: 4.2, net: "oct", conn: "m12" },
-  { id: "m8s",  name: "M8 3-pin sensor cable (ZK2000-2xxx)", stroke: "#7A5CC4", w: 2.8, conn: "m8" },
-  { id: "m12s", name: "M12 A-coded sensor/IO-Link (ZK2000-5xxx)", stroke: "#3E8E8E", w: 3.0, conn: "m12" },
-  { id: "m12p", name: "M12 L-coded 24 V power (ZK2020)", stroke: "#6E3B3B", w: 3.6, conn: "m12" },
-  // PC / panel connections
-  { id: "usb",  name: "USB 3.0 cable",                  stroke: "#1273B8", w: 3.4, net: "usb",  conn: "plug" },
-  { id: "hdmi", name: "HDMI cable",                     stroke: "#3A3F47", w: 3.8, net: "hdmi", conn: "plug" },
-  { id: "dp",   name: "DisplayPort cable",              stroke: "#5A616C", w: 3.8, net: "dp",   conn: "plug" },
-  { id: "cpl4", name: "CP-Link 4 — panel link over Cat.6A (CU8803)", stroke: "#C9A227", w: 3.6, net: "dp", conn: "rj45" },
-  { id: "dvi",  name: "DVI-D cable",                    stroke: "#8A8F98", w: 3.8, net: "dvi",  conn: "plug" },
-  // fieldbus / serial cabling on the EL6xxx connectors (board 06)
-  { id: "fbus", name: "Fieldbus cable — D-sub 9 / DeviceNet plug (PROFIBUS, CAN, serial)", stroke: "#8E44AD", w: 3.4, net: "bus", conn: "dsub" },
-];
-const wireById = Object.fromEntries(WIRES.map((w) => [w.id, w]));
 // simulation: halo on a wire by the level its net sits at
 const SIM_GLOW = { p24: "#FF6B5E", L: "#FFA24A", short: "#E040FB" };
 const byId = Object.fromEntries(CATALOG.map((d) => [d.id, d]));
@@ -247,8 +215,6 @@ const APP_VERSION = "0.1";
 const STORE_KEY = "beckhoff-configurator-v1";        // the working doc (autosaved)
 const LIB_KEY = "beckhoff-configurator-library-v1";  // named in-browser saves
 const FILE_TAG = "sids-ethercat-configurator";
-const DEF_NAME = "Untitled station";
-const cleanName = (s) => (typeof s === "string" ? s.trim().slice(0, 60) : "");
 const slug = (s) => cleanName(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "station";
 
 // the library is a plain { id: {id, name, savedAt, doc} } map so a corrupt
@@ -269,20 +235,6 @@ function saveLibrary(lib) {
   try { localStorage.setItem(LIB_KEY, JSON.stringify(lib)); return true; }
   catch { return false; } // quota / private mode
 }
-// counts what sanitizeDoc threw away, so an import can say so out loud
-function droppedBy(raw, clean) {
-  if (!raw || !clean) return null;
-  const rawItems = (Array.isArray(raw.rails) ? raw.rails : []).reduce((n, r) => n + (Array.isArray(r?.items) ? r.items.length : 0), 0);
-  const items = clean.rails.reduce((n, r) => n + r.items.length, 0);
-  const free = (Array.isArray(raw.free) ? raw.free : []).length - clean.free.length;
-  const wires = (Array.isArray(raw.wires) ? raw.wires : []).length - clean.wires.length;
-  const unknown = [...new Set([
-    ...(Array.isArray(raw.rails) ? raw.rails : []).flatMap((r) => (Array.isArray(r?.items) ? r.items : [])),
-    ...(Array.isArray(raw.free) ? raw.free : []),
-  ].filter((x) => x?.catId && !byId[x.catId]).map((x) => x.catId))];
-  const n = (rawItems - items) + Math.max(0, free) + Math.max(0, wires);
-  return n > 0 ? { n, unknown } : null;
-}
 function reseedSeq(rails, free = []) {
   let m = 0;
   const bump = (uid) => { const n = Number(String(uid).slice(1)); if (n > m) m = n; };
@@ -290,33 +242,8 @@ function reseedSeq(rails, free = []) {
   free.forEach((f) => bump(f.uid));
   SEQ = m + 1;
 }
-// accept only known parts / resolvable wire endpoints from stored or loaded JSON
-// parts renamed after a catalog check (board 06): old id -> current id
-const RENAMED = { EL7222: "EL7211-0010" };
-function sanitizeDoc(raw) {
-  if (!raw || !Array.isArray(raw.rails)) return null;
-  const rails = raw.rails.map((r, i) => ({
-    id: r?.id || `r${i + 1}`,
-    items: (Array.isArray(r?.items) ? r.items : [])
-      .map((it) => (it && RENAMED[it.catId] ? { ...it, catId: RENAMED[it.catId] } : it))
-      .filter((it) => it && it.uid && byId[it.catId]),
-  }));
-  const free = (Array.isArray(raw.free) ? raw.free : []).filter(
-    (f) => f && f.uid && byId[f.catId]?.free && Number.isFinite(f.x) && Number.isFinite(f.y)
-  );
-  const uids = new Set();
-  rails.forEach((r) => r.items.forEach((it) => uids.add(it.uid)));
-  free.forEach((f) => uids.add(f.uid));
-  const wires = (Array.isArray(raw.wires) ? raw.wires : []).filter(
-    (w) => w && w.id && w.a && w.b && wireById[w.type] && uids.has(w.a.uid) && uids.has(w.b.uid)
-  );
-  const plc = raw.plc && typeof raw.plc === "object" ? {
-    code: typeof raw.plc.code === "string" ? raw.plc.code.slice(0, 200000) : undefined,
-    runtime: typeof raw.plc.runtime === "string" ? raw.plc.runtime : undefined,
-  } : undefined;
-  return { name: cleanName(raw.name) || DEF_NAME, rails, wires, free, ...(plc ? { plc } : {}) };
-}
 const demoDoc = () => ({
+  v: DOC_V,
   name: "Demo station",
   rails: [{ id: "r1", items: ["EK1100", "EL1008", "EL2008", "EL3004", "EL4004", "EL9410", "EL1904", "EK1110", "EL9011"].map(mkInst) }],
   wires: [],
@@ -5116,37 +5043,29 @@ function ProjectsModal({ library, current, doc, onSave, onOpen, onDelete, onRena
 function TopologyModal({ rails, free, onClose }) {
   const tref = useRef(null);
 
-  // The E-bus is a physical contact chain: it starts at a coupler / embedded PC
-  // and is broken by an end cover, by a gap on the rail, by the next coupler,
-  // and by anything with no E-bus contacts (a PSU brick). Devices outside a
-  // coupler-headed run sit on the rail but are NOT on the network — they are
-  // listed apart rather than drawn into the chain.
+  // Stations and strays from the shared E-bus rules (src/model/ebus.js), the
+  // same ones validation and Simulate use. Devices outside a coupler-headed
+  // segment sit on the rail but are NOT on the network: listed apart rather
+  // than drawn into the chain.
   const { stations, strays } = useMemo(() => {
     const out = [], stray = [];
+    const inst = {};
+    rails.forEach((r) => r.items.forEach((x) => { inst[x.uid] = x; }));
+    const { segs, psus } = ebusLayout(rails, byId);
     const railCount = {};
-    rails.forEach((rail, ri) => {
-      let seg = [], head = false;
-      const flush = () => {
-        if (head && seg.length) { railCount[ri] = (railCount[ri] || 0) + 1; out.push({ items: seg, ri, part: railCount[ri] }); }
-        else seg.forEach((x) => stray.push({ ...x, ri, why: "no coupler ahead of it" }));
-        seg = []; head = false;
-      };
-      for (const inst of rail.items) {
-        const d = byId[inst.catId]; if (!d) continue;
-        if (inst.gap > 0) flush();            // gapped away — the contacts do not touch
-        if (d.endcap) { flush(); continue; }  // the cover terminates the station
-        if (d.psu) {                          // mains PSU: sits on the rail, no E-bus
-          flush();
-          stray.push({ d, uid: inst.uid, ri, why: "no E-bus contacts" });
-          continue;
-        }
-        if (d.cxk === "mod") continue;      // CX2500 modules: system bus, left of the CPU
-        if (d.coupler || d.cx) { flush(); head = true; } // a coupler heads its own station
-        seg.push({ d, uid: inst.uid });
-      }
-      flush();
+    const items = (sg) => sg.items.map((uid) => ({ uid, d: byId[inst[uid].catId] })).filter((x) => !x.d.endcap);
+    segs.forEach((sg) => {
+      if (sg.head) {
+        railCount[sg.ri] = (railCount[sg.ri] || 0) + 1;
+        out.push({ items: items(sg), ri: sg.ri, part: railCount[sg.ri] });
+      } else items(sg).forEach((x) => stray.push({ ...x, ri: sg.ri, why: "no coupler ahead of it" }));
     });
-    out.forEach((s) => { s.multi = railCount[s.ri] > 1; });
+    psus.forEach((p) => stray.push({ d: p.d, uid: p.uid, ri: p.ri, why: "no E-bus contacts" }));
+    // list them in rail order
+    const pos = {};
+    rails.forEach((r, ri) => r.items.forEach((x, i) => { pos[x.uid] = ri * 1e4 + i; }));
+    stray.sort((a, b) => pos[a.uid] - pos[b.uid]);
+    out.forEach((st) => { st.multi = railCount[st.ri] > 1; });
     return { stations: out, strays: stray };
   }, [rails]);
 
