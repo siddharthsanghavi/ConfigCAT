@@ -12,6 +12,7 @@ import { buildCircuit, solveCircuit, readCircuit } from "./electrical.js";
 import { applyFaults, faultedDoc, aliveSlaves, safeopStuck } from "./faults.js";
 import { loadCurrents } from "./loads.js";
 import { readMeter, meterFuseBlows } from "./meter.js";
+import { createRing } from "./clock.js";
 import { createPlc, starterProgram } from "./plc.js";
 
 // actuators: momentary buttons follow the pointer; everything else toggles
@@ -25,7 +26,16 @@ export const actuatorKind = (d) => {
 const ESM_RANK = { INIT: 0, PREOP: 1, SAFEOP: 2, OP: 3 };
 const RUN_LED = { INIT: false, PREOP: "blink", SAFEOP: "flash", OP: true };
 
-export function useSim({ enabled, doc, byId, pos, wireById, runtimeId, code, meter }) {
+export function useSim({ enabled, doc, byId, pos, wireById, runtimeId, code, meter, scope }) {
+  // scope: [{ src: "pt", uid, pt } | { src: "tag", key }]; sampled every tick into the ring
+  const scopeRef = useRef(scope);
+  scopeRef.current = scope;
+  const ring = useRef(null);
+  if (!ring.current) ring.current = createRing(6000);
+  const simTime = useRef(0);
+  const [scopeRun, setScopeRun] = useState(true);
+  const scopeRunRef = useRef(scopeRun);
+  scopeRunRef.current = scopeRun;
   const meterRef = useRef(meter);
   meterRef.current = meter;
   const station = useMemo(
@@ -33,7 +43,10 @@ export function useSim({ enabled, doc, byId, pos, wireById, runtimeId, code, met
     [enabled, doc.rails, doc.free, doc.wires, pos, runtimeId] // eslint-disable-line react-hooks/exhaustive-deps
   );
   // injected faults (doc.sim.faults) sit on top of the clean design
-  const faults = doc.sim?.faults || [];
+  // keyed by content: a fresh [] every render must not rebuild the circuit
+  // (that restarts the sim loop and resets its state)
+  const faultsKey = JSON.stringify(doc.sim?.faults || []);
+  const faults = useMemo(() => JSON.parse(faultsKey), [faultsKey]);
   const faultsRef = useRef(faults);
   faultsRef.current = faults;
   const circuit = useMemo(
@@ -160,6 +173,26 @@ export function useSim({ enabled, doc, byId, pos, wireById, runtimeId, code, met
         ioVal[c.key] = f !== undefined ? f : cmd.get(c.key) ?? (c.r === "ao" ? 0 : false);
       }
 
+      // sim clock + scope sample (one per tick)
+      simTime.current += dt;
+      const sc = scopeRef.current;
+      if (sc && sc.length && scopeRunRef.current) {
+        const lvV = { p24: 24, gnd: 0, L: 230, N: 0, short: 0 };
+        ring.current.push(simTime.current, sc.map((ch) => {
+          if (!ch) return NaN;
+          if (ch.src === "pt") {
+            const n = `${ch.uid}:${ch.pt}`, l = sol.level(n);
+            if (l in lvV) return lvV[l];
+            // floating: a DI input or a load on the net pulls it to 0 V; else no trace
+            const r = sol.find(n);
+            const pulled = Object.values(Cc.diNode).some((x) => sol.find(x) === r) || Cc.loads.some((x) => sol.find(x.a) === r || sol.find(x.b) === r);
+            return pulled ? 0 : NaN;
+          }
+          const x = ioVal[ch.key];
+          return typeof x === "boolean" ? (x ? 1 : 0) : Number(x);
+        }));
+      }
+
       if (now - lastPub < 33) return;
       lastPub = now;
       const v = buildView({ S, Cc, sol, rd, alive, eff, ioVal, st, p, fault, pos, doc, wireById, act: act.current, plcRun: runRef.current });
@@ -180,6 +213,7 @@ export function useSim({ enabled, doc, byId, pos, wireById, runtimeId, code, met
     station, view, errors, download, code: effCode, dirty: loadedCode !== null && loadedCode !== effCode,
     plcRun, setPlcRun, esm, setEsm, actuate, releaseAll, forces: forceList, setForce,
     clearFault: () => { plc.current?.ctrl.clearFault(); },
+    scope: { ring: ring.current, now: () => simTime.current, run: scopeRun, setRun: setScopeRun, clear: () => ring.current.clear() },
   };
 }
 

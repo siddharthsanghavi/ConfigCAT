@@ -110,15 +110,20 @@ bench source is now a supply, so it can overload and blow. Live load current per
 catalog has no per-load currents, so it uses typical values per load type,
 labelled as estimates. E-bus break (the terminal and
 everything after it drop off; the frame goes no further down that line) and
-slave stuck in SAFEOP (outputs held off) are in too. Not yet: the sim clock
-and its sample ring buffer (needed by the scope, M2).
+slave stuck in SAFEOP (outputs held off) are in too. The sim clock and its
+sample ring buffer are in `src/sim/clock.js`.
 
 ### M2 · Instruments — v0.2 scope
 *Progress 2026-12-12:* the multimeter is in (`src/sim/meter.js`,
 `MeterPanel.jsx`, tested): V DC / V AC / Ω / continuity / mA, floating-net
 drift, live-Ω warning, series-only mA with a blowable fuse, prove-dead log.
 Diode mode and saving probes with the project are not done. The
-oscilloscope is not started.
+oscilloscope is in too (`ScopePanel.jsx`, sampling in `src/sim/clock.js`):
+4 channels, each a point (vs 0 V) or a PLC tag; 10 ms – 1 s/div; trigger
+auto / normal / single on rise or fall at a level; Δt cursors; run/stop;
+CSV export. It samples once per sim tick (PLC cycle, 4 ms at the
+shortest), so it is a logic scope and says so. Not done: Δv cursors, the
+EtherCAT frame / WKC view, PWM and encoder signals.
 
 Both instruments float over the canvas as panels. Their probes clip onto
 connection points with the same picking as wire mode, using the existing

@@ -224,6 +224,27 @@ export const SCENES = [
     ],
   },
   {
+    name: "scope",
+    doc: CELL,
+    viewport: { width: 1680, height: 1260 },
+    steps: [
+      { wires: CELL_WIRES },
+      { wire: [["f1", "+"], ["u20", "+"]] },
+      { wire: [["f1", M], ["u20", M]] },
+      { wire: [["f7", "C"], ["f1", M]] },
+      { wireMode: false },
+      { press: "▶ Simulate" },
+      { expect: { text: "PLC RUN" } },
+      { press: "Oscilloscope" },
+      { press: "Point" },
+      { probe: ["f4", "BK"] },
+      { wait: 300 }, { actuate: "f4" }, { wait: 250 }, { actuate: "f4" }, { wait: 300 },
+      { actuate: "f4" }, { wait: 200 }, { actuate: "f4" }, { wait: 250 },
+      { shot: { name: "scope", region: "viewport",
+        caption: "Oscilloscope: CH1 on the photo-eye's output while it sees, loses and sees its target" } },
+    ],
+  },
+  {
     name: "palette",
     doc: CELL,
     steps: [

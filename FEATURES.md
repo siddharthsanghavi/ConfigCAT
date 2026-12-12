@@ -284,6 +284,11 @@ disconnects on the canvas to operate them; the docked panel holds the rest.
   nonsense. mA is series-only: click the terminal where a wire lands to
   break the meter into it; probing across a supply in mA blows the meter
   fuse. A prove-dead log checks live, dead, live.
+- **Oscilloscope**: 4 channels, each a point (its voltage against 0 V; a
+  floating net with a DI or load on it reads 0 V) or a PLC tag. Timebase
+  10 ms – 1 s/div, trigger auto / normal / single, Δt cursors, run/stop, CSV
+  export. It samples once per PLC cycle, so it is a logic scope, not an
+  analogue one.
 - **Limits today**: TwinSAFE terminals act as plain DI/DO (no FSoE
   watchdog). Analog inputs come only from the force slider. Relay-output
   terminals (EL2622) and IO-Link process data are not modelled yet. Only

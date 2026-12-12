@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect, useRef } from "react";
 import { useSim, actuatorKind } from "./sim/useSim.js";
 import SimPanel from "./sim/SimPanel.jsx";
 import MeterPanel from "./sim/MeterPanel.jsx";
+import ScopePanel from "./sim/ScopePanel.jsx";
 import { jsPDF } from "jspdf";
 import { CATALOG, GROUPS } from "./catalog";
 import { ETG_BRANDS } from "./catalog-etg.js";
@@ -606,6 +607,10 @@ export default function BeckhoffConfigurator() {
   // returns true when the press was used (the caller then stops it bubbling
   // up to the device, so the device does not start dragging)
   const pointDown = (uid, pt, e) => {
+    if (simOn && scope.on && scope.pick !== null) {
+      setScope((s) => ({ ...s, chans: s.chans.map((c, k) => (k === s.pick ? { src: "pt", uid, pt, vdiv: c?.src === "pt" ? c.vdiv : undefined } : c)), pick: null }));
+      return true;
+    }
     if (simOn && meter.on) { meterPick(uid, pt); return true; }
     if (!wireMode) {
       if (simOn || !e) return false;
@@ -847,6 +852,8 @@ export default function BeckhoffConfigurator() {
   const [simOn, setSimOn] = useState(false);
   // multimeter (M2): probes clip onto connection points while Simulate is on
   const [meter, setMeter] = useState({ on: false, mode: "vdc", red: null, black: null, wire: null, next: "red", log: [], blown: false });
+  // oscilloscope (M2): 4 channels, a point or a tag each
+  const [scope, setScope] = useState({ on: false, chans: [null, null, null, null], pick: null, tb: 100, trig: { mode: "auto", ch: 0, edge: "rise", level: 12 } });
   const meterPick = (uid, pt) => setMeter((m) => {
     if (m.blown) return m;
     if (m.mode === "ma") {
@@ -877,10 +884,15 @@ export default function BeckhoffConfigurator() {
   }, [simOn, wires, layout]);
   const meterWire = meter.wire ? wires.find((w) => w.id === meter.wire) : null;
   const sim = useSim({ enabled: simOn, doc, byId, pos: layout.pos, wireById, runtimeId: doc.plc?.runtime, code: doc.plc?.code,
-    meter: meter.on ? { mode: meter.mode, red: meter.red, black: meter.black, wire: meterWire } : null });
+    meter: meter.on ? { mode: meter.mode, red: meter.red, black: meter.black, wire: meterWire } : null,
+    scope: scope.on ? scope.chans : null });
+  // new sources: start the trace over
+  const scopeSig = JSON.stringify(scope.chans.map((c) => c && [c.src, c.uid, c.pt, c.key]));
+  useEffect(() => { sim.scope.clear(); }, [scopeSig]); // eslint-disable-line react-hooks/exhaustive-deps
+  const scopeTags = useMemo(() => (sim.station ? sim.station.chans.filter((c) => c.address).map((c) => ({ key: c.key, label: `${c.address} ${c.name || c.key}` })) : []), [sim.station]);
   // a blown meter fuse stays blown until it is replaced
   useEffect(() => { if (sim.view?.meter?.blown && !meter.blown) setMeter((m) => ({ ...m, blown: true })); }, [sim.view?.meter?.blown]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (!simOn) setMeter((m) => ({ ...m, on: false })); }, [simOn]);
+  useEffect(() => { if (!simOn) { setMeter((m) => ({ ...m, on: false })); setScope((s) => ({ ...s, on: false, pick: null })); } }, [simOn]);
   const meterLabel = {
     pt: (p) => { const t = layout.pos[p.uid]; return t ? `${t.d.id} (${p.uid}) ${t.geom.pts[p.pt]?.label ?? p.pt}` : p.uid; },
     wire: (id) => { const w = wires.find((x) => x.id === id); if (!w) return id; const f = (e) => meterLabel.pt(e); return `${f(w.a)} → ${f(w.b)}`; },
@@ -1325,11 +1337,18 @@ export default function BeckhoffConfigurator() {
 
         <div style={{ display: "flex", flexDirection: "column", minWidth: 0, minHeight: 0 }}>
         <main style={{ ...S.stage, flex: 1, minHeight: 0 }} className="scroll">
-          {simOn && meter.on && (
+          {simOn && (meter.on || scope.on) && (
             <div style={{ position: "sticky", top: 0, height: 0, zIndex: 6 }}>
-              <div style={{ position: "absolute", right: 12, top: 10 }}>
-                <MeterPanel meter={meter} setMeter={setMeter} reading={sim.view?.meter} label={meterLabel} onClose={() => setMeter((m) => ({ ...m, on: false }))} />
-              </div>
+              {meter.on && (
+                <div style={{ position: "absolute", right: 12, top: 10 }}>
+                  <MeterPanel meter={meter} setMeter={setMeter} reading={sim.view?.meter} label={meterLabel} onClose={() => setMeter((m) => ({ ...m, on: false }))} />
+                </div>
+              )}
+              {scope.on && (
+                <div style={{ position: "absolute", right: meter.on ? 326 : 12, top: 10 }}>
+                  <ScopePanel scope={scope} setScope={setScope} sim={sim} label={meterLabel} tags={scopeTags} onClose={() => setScope((s) => ({ ...s, on: false, pick: null }))} />
+                </div>
+              )}
             </div>
           )}
           <svg ref={svgRef} xmlns="http://www.w3.org/2000/svg" width={layout.canvasW} height={layout.canvasH} style={{ display: "block" }}
@@ -1598,7 +1617,8 @@ export default function BeckhoffConfigurator() {
             runtimeId={doc.plc?.runtime} setRuntime={(runtime) => setPlc({ runtime: runtime || undefined })}
             onReset={() => setPlc({ code: undefined })}
             faults={doc.sim?.faults || []} setFaults={setFaults} faultTargets={faultTargets}
-            meterOn={meter.on} toggleMeter={() => setMeter((m) => ({ ...m, on: !m.on }))} />
+            meterOn={meter.on} toggleMeter={() => setMeter((m) => ({ ...m, on: !m.on }))}
+            scopeOn={scope.on} toggleScope={() => setScope((s) => ({ ...s, on: !s.on, pick: null }))} />
         )}
         </div>
 
