@@ -23,3 +23,15 @@ describe("enclosures", () => {
     expect(panelLayout(doc.rails, byId, best).fits).toBe(true);
   });
 });
+
+describe("enclosure list", () => {
+  it("ids are unique, every Rittal AX entry has a plate inside its housing", async () => {
+    const { ENCLOSURES } = await import("../src/model/enclosures.js");
+    const ids = ENCLOSURES.map((e) => e.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const e of ENCLOSURES.filter((x) => x.series.startsWith("AX"))) {
+      expect(e.plate.W).toBeLessThan(e.W);
+      expect(e.plate.H).toBeLessThan(e.H);
+    }
+  });
+});

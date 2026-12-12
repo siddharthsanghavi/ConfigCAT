@@ -1,3 +1,5 @@
+import { enclosureById } from "./enclosures.js";
+import { accById } from "./accessories.js";
 /* Bill of materials: one row per resolved part number (variant-aware),
  * plus one row per cable type. Used by the BOM panel and the Excel export. */
 
@@ -30,9 +32,25 @@ export function cableRows(wires) {
   return Object.entries(wc).map(([t, n]) => ({ qty: n, type: t, name: wireById[t].name }));
 }
 
+/* Enclosures (only panels whose enclosure was chosen) and their Rittal
+ * accessories, summed over the panels. */
+export function panelRows(doc) {
+  const ps = Array.isArray(doc.panels) && doc.panels.length ? doc.panels : doc.panel ? [doc.panel] : [];
+  const m = {};
+  const add = (id, brand, name, n) => { m[id] ||= { qty: 0, id, brand, name }; m[id].qty += n; };
+  for (const p of ps) {
+    const e = p.encl && enclosureById[p.encl];
+    if (e) add(e.id, e.brand.toUpperCase(), `Enclosure ${e.series} ${Math.round(e.W)}×${Math.round(e.H)}×${Math.round(e.D)} mm`, 1);
+    if (e?.plate?.id) add(e.plate.id, "SCE", "Subpanel", 1);
+    for (const [id, n] of Object.entries(p.acc || {})) if (n > 0 && accById[id]) add(id, "RITTAL", accById[id], n);
+  }
+  return Object.values(m);
+}
+
 export function bomText(doc, byId, brandName, catLabel) {
   return [
     ...bomRows(doc, byId, brandName, catLabel).map((r) => `${r.qty}×  ${r.id}  ${r.brand} · ${r.name}`),
+    ...panelRows(doc).map((r) => `${r.qty}×  ${r.id}  ${r.brand} · ${r.name}`),
     ...cableRows(doc.wires || []).map((c) => `${c.qty}×  wire — ${c.name}`),
   ].join("\n");
 }

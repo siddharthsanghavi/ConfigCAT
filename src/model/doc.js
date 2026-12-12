@@ -86,6 +86,8 @@ export function sanitizeDoc(raw) {
       ...(typeof p.encl === "string" ? { encl: p.encl.slice(0, 40) } : {}),
       rails: (Array.isArray(p.rails) ? p.rails : []).filter((r) => railIdSet.has(r)),
       door, off: (Array.isArray(p.off) ? p.off : []).filter((u) => fu.has(u)),
+      ...(p.acc && typeof p.acc === "object" ? { acc: Object.fromEntries(Object.entries(p.acc)
+        .filter(([k, n]) => /^\d{7}$/.test(k) && Number.isInteger(n) && n > 0 && n < 1000)) } : {}),
     };
   });
   if (panels.length) panel = null;

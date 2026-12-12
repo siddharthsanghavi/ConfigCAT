@@ -7,10 +7,11 @@
 import React, { useMemo, useRef, useState } from "react";
 import { ENCLOSURES, enclosureById, panelLayout, smallestFit, P } from "./model/enclosures.js";
 import { DOOR_KINDS } from "./model/panels.js";
+import { RITTAL_ACC } from "./model/accessories.js";
 export { DOOR_KINDS };
 
-const BRANDS = [["Rittal", ["AX", "KX", "VX25"]], ["SCE", ["N", "EL"]]];
-const SERIES = { AX: "AX compact", KX: "KX terminal box", VX25: "VX25 floor-standing", N: "NEMA 1 (N)", EL: "NEMA 4/12/4X (EL)" };
+const BRANDS = [["Rittal", ["AX", "AX stainless", "AX plastic", "KX", "VX25"]], ["SCE", ["N", "EL"]]];
+const SERIES = { AX: "AX compact, sheet steel", "AX stainless": "AX compact, stainless steel", "AX plastic": "AX plastic", KX: "KX terminal box", VX25: "VX25 floor-standing", N: "NEMA 1 (N)", EL: "NEMA 4/12/4X (EL)" };
 const mm = (v) => `${Math.round(v)} mm`;
 const inch = (v) => `${(+v).toFixed(v % 1 ? 2 : 0)}″`;
 
@@ -217,7 +218,7 @@ export default function PanelView({ rails, wires, free = [], pos, byId, fnColor,
             <select aria-label="Enclosure" value={e.id} onChange={(ev) => pick(ev.target.value)} style={{ ...S.btnGhost, width: "100%" }}>
               {BRANDS.map(([b, series]) => series.map((sr) => (
                 <optgroup key={b + sr} label={`${b} ${SERIES[sr]}`}>
-                  {ENCLOSURES.filter((x) => x.brand === b && x.series === sr).map((x) => {
+                  {ENCLOSURES.filter((x) => x.brand === b && x.series === sr).sort((p, q) => p.W * p.H - q.W * q.H || p.D - q.D).map((x) => {
                     const ok = panelLayout(rails, byId, x).fits;
                     return <option key={x.id} value={x.id}>{x.id} · {x.W.toFixed(0)}×{x.H.toFixed(0)}×{x.D.toFixed(0)} mm{ok ? "" : " (too small)"}</option>;
                   })}
@@ -258,6 +259,26 @@ export default function PanelView({ rails, wires, free = [], pos, byId, fnColor,
                 ))}
               </tbody>
             </table>
+            {RITTAL_ACC[e.series] && (
+              <div style={{ marginTop: 12 }} data-testid="panel-acc">
+                <div style={{ fontSize: 11, color: C.muted, marginBottom: 4 }}>
+                  Rittal accessories for {e.series} ({Object.values(panel.acc || {}).reduce((a, n) => a + n, 0)} added; they go in the BOM)
+                </div>
+                {RITTAL_ACC[e.series].map(([g, items]) => (
+                  <details key={g} style={{ fontSize: 12, marginBottom: 2 }}>
+                    <summary style={{ cursor: "pointer" }}>{g}</summary>
+                    {items.map(([id, name]) => (
+                      <label key={id} style={{ display: "flex", gap: 6, alignItems: "center", padding: "1px 0 1px 12px" }}>
+                        <input type="number" min="0" max="99" value={panel.acc?.[id] || 0} style={{ width: 40, fontSize: 11.5 }}
+                          onChange={(ev) => { const n = Math.max(0, Math.min(99, parseInt(ev.target.value, 10) || 0));
+                            setPanel((p) => { const acc = { ...(p.acc || {}) }; if (n) acc[id] = n; else delete acc[id]; return { ...p, acc }; }); }} />
+                        <span style={{ fontFamily: "ui-monospace,monospace" }}>{id}</span><span>{name}</span>
+                      </label>
+                    ))}
+                  </details>
+                ))}
+              </div>
+            )}
             {ops.length > 0 && (
               <div style={{ marginTop: 12 }}>
                 <div style={{ fontSize: 11, color: C.muted, marginBottom: 4 }}>Door operators (drag on the door to place)</div>

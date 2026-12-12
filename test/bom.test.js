@@ -57,3 +57,16 @@ describe("E-bus budget", () => {
     expect(ebusBudget(rails, byId)[0].supply).toBe(4000);
   });
 });
+
+import { panelRows } from "../src/model/bom.js";
+describe("panel BOM rows", () => {
+  it("chosen enclosures, SCE subpanels and Rittal accessories, summed", () => {
+    const rows = panelRows({ panels: [
+      { id: "p1", encl: "AX 1060.000", acc: { "2394210": 2, "2500100": 1 } },
+      { id: "p2", encl: "SCE-24EL2008LP", acc: { "2500100": 1 } },
+      { id: "p3" },
+    ] });
+    const q = Object.fromEntries(rows.map((r) => [r.id, r.qty]));
+    expect(q).toEqual({ "AX 1060.000": 1, "2394210": 2, "2500100": 2, "SCE-24EL2008LP": 1, "SCE-24P20": 1 });
+  });
+});

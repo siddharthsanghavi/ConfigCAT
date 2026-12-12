@@ -200,6 +200,16 @@ brand's color) on its right side. Note: these are name-in-color badges,
 - **Wiring / Panel tabs and zoom**: the main area switches between the
   wiring canvas and the panel. Each has its own zoom (−, +, Fit, or
   Ctrl + mouse wheel, 25–400 %); dragging and wiring work at any zoom.
+- **98 enclosures, each read from the maker's site**: Rittal AX compact in
+  sheet steel (39), stainless 1.4301 / 1.4404 (20) and plastic (14), KX (3),
+  VX25 (3); SCE NEMA 1 "N" (7) and NEMA 3R/4/12 "EL" (12) with their
+  subpanels. "Smallest" picks painted steel; stainless and plastic are
+  chosen by hand.
+- **Rittal accessories per panel**: the accessories rittal.com lists for the
+  AX (gland plates, support strips, interior rails, swing frames, LED light,
+  viewing windows, handles and lock inserts, hinges, roof, wall brackets,
+  wiring-plan pocket). Set a quantity and they go in the BOM with the
+  enclosure and any SCE subpanel. Listed for AX sheet steel only so far.
 - **Several panels per system**: on the Panel tab, "+ Add panel" makes
   CP-2, CP-3…; each panel has its own name, enclosure, rails (tick the
   rails it holds) and door. Every door operator is assigned to one
