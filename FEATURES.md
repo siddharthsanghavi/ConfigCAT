@@ -189,7 +189,10 @@ brand's color) on its right side. Note: these are name-in-color badges,
   drives) drop off a junction port. A link appears only where the devices
   really touch — an end cover, a gap, a PSU or the next coupler breaks the
   E-bus — and anything off the network is listed separately as **not on
-  the E-bus**. Exports PNG.
+  the E-bus**. Once EtherCAT cables are drawn, the order follows them
+  from the master outward: field devices sit in the chain where they are
+  cabled, a device off another port is drawn as a branch, and stations or
+  devices nobody cabled are listed apart. Exports PNG.
 
 ## 8b. Palette
 - **Company → category → part.** 281 company folders (Beckhoff first, the
