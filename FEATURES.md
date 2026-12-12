@@ -197,6 +197,13 @@ brand's color) on its right side. Note: these are name-in-color badges,
   wire, cycle time, bus load, ring delay and expected working counter.
   Exports PNG.
 
+- **Wire routing** (toolbar): *panel ducts* (default) drops each field
+  wire straight off its clamp into a slotted wiring duct under its rail,
+  runs it in a lane, and reaches other rails through a side duct on the
+  left and field devices from the nearest duct above them; *short runs*
+  is the earlier routing just below the lower end; *direct* draws straight
+  lines. Network cables keep their hanging plugs. The choice is kept per
+  browser.
 - **One-click power feed**: when a station is over its E-bus budget the
   rail header offers "＋ Insert EL9410 before …", which puts the feed in
   front of the terminal that tips it over.

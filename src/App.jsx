@@ -426,6 +426,9 @@ export default function BeckhoffConfigurator() {
   };
   const [hover, setHover] = useState(null);
   const [showWires, setShowWires] = useState(true);
+  // field-wire routing style, kept per browser: panel ducts / short runs / direct
+  const [routing, setRouting] = useState(() => { try { return localStorage.getItem("sec.routing") || "duct"; } catch { return "duct"; } });
+  useEffect(() => { try { localStorage.setItem("sec.routing", routing); } catch {} }, [routing]);
   const [copied, setCopied] = useState(false);
   const [q, setQ] = useState("");
   const [brandFilter, setBrandFilter] = useState("all");
@@ -873,6 +876,36 @@ export default function BeckhoffConfigurator() {
     return { pos, canvasW: maxW, canvasH: maxH + 60 };
   }, [rails, free]);
 
+  // Panel-style field wiring: off the clamp straight down into the wiring
+  // duct under its rail, along the duct in a lane, then up to a clamp on the
+  // same rail; to another rail via the vertical duct on the left; to a field
+  // device out of the bottom rail's duct. Free-to-free wires keep the short
+  // run just below the lower end.
+  const fieldRoute = (A, B, wi, ductY) => {
+    const lane = (wi % DUCT_LANES) * DUCT_LANE_W;
+    const laneY = (ri) => RAIL_TOP + ri * (TH + RAIL_GAP) + TH + DUCT_TOP + 5 + lane;
+    const trunkX = 6 + (wi % 4) * 3;
+    let pts;
+    if (A.ri < 0 && B.ri < 0) pts = [[A.x, A.y], [A.x, ductY], [B.x, ductY], [B.x, B.y]];
+    else if (A.ri >= 0 && B.ri >= 0) {
+      const ya = laneY(A.ri), yb = laneY(B.ri);
+      pts = A.ri === B.ri
+        ? [[A.x, A.y], [A.x, ya], [B.x, ya], [B.x, B.y]]
+        : [[A.x, A.y], [A.x, ya], [trunkX, ya], [trunkX, yb], [B.x, yb], [B.x, B.y]];
+    } else {
+      // one end on a rail, the other a field device: drop onto the device
+      // from the nearest duct above it, reached through the side duct
+      const [R, F, flip] = A.ri >= 0 ? [A, B, false] : [B, A, true];
+      let tr = R.ri;
+      for (let k = R.ri + 1; k < rails.length; k++) if (laneY(k) < F.y - 20) tr = k;
+      const yr = laneY(R.ri), yt = laneY(tr);
+      pts = tr === R.ri
+        ? [[R.x, R.y], [R.x, yr], [F.x, yr], [F.x, F.y]]
+        : [[R.x, R.y], [R.x, yr], [trunkX, yr], [trunkX, yt], [F.x, yt], [F.x, F.y]];
+      if (flip) pts.reverse();
+    }
+    return roundedPath(pts, 6);
+  };
   const absPoint = (uid, pt) => {
     const t = layout.pos[uid]; if (!t) return null;
     const p = t.geom.pts[pt]; if (!p) return null;
@@ -882,7 +915,7 @@ export default function BeckhoffConfigurator() {
     const by = dragging ? freeVis.y : t.y;
     // duct = the y level just below this device where its wires may travel
     const duct = t.free ? by + t.geom.H + 24 : RAIL_TOP + t.ri * (TH + RAIL_GAP) + TH + 30;
-    return { x: bx + p.x, y: by + p.y, duct, free: !!t.free, sock: p.ang ? "ang" : p.sock || "small", dir: p.ang || 0, sw: p.sw || 0, ps: p.ps || 1 };
+    return { x: bx + p.x, y: by + p.y, duct, free: !!t.free, ri: t.free ? -1 : t.ri, sock: p.ang ? "ang" : p.sock || "small", dir: p.ang || 0, sw: p.sw || 0, ps: p.ps || 1 };
   };
   const wiredPts = useMemo(() => {
     const s = new Set();
@@ -1263,6 +1296,12 @@ export default function BeckhoffConfigurator() {
           <button style={{ ...S.btnGhost, ...(showWires ? null : S.btnOn) }} onClick={() => setShowWires((v) => !v)}>
             {showWires ? "Hide wires" : `Show wires (${wires.length})`}
           </button>
+          <select aria-label="Wire routing" title="How field wires are routed" value={routing} onChange={(e) => setRouting(e.target.value)}
+            style={{ ...S.btnGhost, paddingRight: 6 }}>
+            <option value="duct">Routing: panel ducts</option>
+            <option value="short">Routing: short runs</option>
+            <option value="direct">Routing: direct</option>
+          </select>
           <button style={S.btnGhost} onClick={addRail}>+ Add rail</button>
           <input style={S.projName} value={projName} onChange={(e) => setProjName(e.target.value.slice(0, 60))}
             onFocus={(e) => e.target.select()} title="Project name — used for the saved file and the in-browser library" />
@@ -1496,6 +1535,7 @@ export default function BeckhoffConfigurator() {
                       Empty rail — select it and add devices from the palette
                     </text>
                   )}
+                  {routing === "duct" && <WireDuct x0={8} x1={layout.canvasW - 8} y={y + TH + DUCT_TOP} />}
                   {rail.items.map((inst) => (
                     <TerminalG key={inst.uid} inst={inst} layout={layout} selected={selected === inst.uid}
                       wireMode={wireMode} pending={pending} wiredPts={wiredPts} powered={poweredUids.has(inst.uid)}
@@ -1525,12 +1565,12 @@ export default function BeckhoffConfigurator() {
               // deeper than the old rail-duct level.
               const near = Math.max(A.y, B.y) + 14 + (wi % 6) * 5;
               const ductY = Math.min(near, Math.max(A.duct, B.duct) + (wi % 6) * 5);
-              const r = 6 * Math.sign(B.x - A.x || 1);
               // connector cables hang from their plugs in a soft curve
               const cab = cableLook(t, A, B);
-              const path = cab ? cab.d : Math.abs(B.x - A.x) > 14
-                ? `M ${A.x} ${A.y} L ${A.x} ${ductY - 6} Q ${A.x} ${ductY} ${A.x + r} ${ductY} L ${B.x - r} ${ductY} Q ${B.x} ${ductY} ${B.x} ${ductY - 6} L ${B.x} ${B.y}`
-                : `M ${A.x} ${A.y} L ${A.x} ${ductY} L ${B.x} ${ductY} L ${B.x} ${B.y}`;
+              const path = cab ? cab.d
+                : routing === "direct" ? `M ${A.x} ${A.y} L ${B.x} ${B.y}`
+                : routing === "short" ? roundedPath([[A.x, A.y], [A.x, ductY], [B.x, ductY], [B.x, B.y]], 6)
+                : fieldRoute(A, B, wi, ductY);
               const isSel = selWire === w.id;
               // FSoE telegrams ride only EtherCAT-capable cabling, and only
               // when the station has a working safety loop (I/O + logic).
@@ -2479,6 +2519,40 @@ function segBackplane(seg, fsoeActive) {
   }
   push();
   return { ebus, fsoeSpan, groups };
+}
+
+const DUCT_TOP = 4, DUCT_H = 32, DUCT_LANES = 7, DUCT_LANE_W = 3.4;
+/* Orthogonal polyline with rounded corners; drops repeated points. */
+function roundedPath(pts, r) {
+  const P = pts.filter((p, i) => !i || p[0] !== pts[i - 1][0] || p[1] !== pts[i - 1][1]);
+  let d = `M ${P[0][0]} ${P[0][1]}`;
+  for (let i = 1; i < P.length - 1; i++) {
+    const [x0, y0] = P[i - 1], [x1, y1] = P[i], [x2, y2] = P[i + 1];
+    const l1 = Math.hypot(x1 - x0, y1 - y0), l2 = Math.hypot(x2 - x1, y2 - y1);
+    const k = Math.min(r, l1 / 2, l2 / 2);
+    const ax = x1 - ((x1 - x0) / (l1 || 1)) * k, ay = y1 - ((y1 - y0) / (l1 || 1)) * k;
+    const bx = x1 + ((x2 - x1) / (l2 || 1)) * k, by = y1 + ((y2 - y1) / (l2 || 1)) * k;
+    d += ` L ${ax} ${ay} Q ${x1} ${y1} ${bx} ${by}`;
+  }
+  const e = P[P.length - 1];
+  return d + ` L ${e[0]} ${e[1]}`;
+}
+/* Slotted wiring duct under a rail: grey channel with comb fingers top and
+ * bottom, like a panel's cable trunking. Wires run inside it. */
+function WireDuct({ x0, x1, y }) {
+  const n = Math.floor((x1 - x0) / 12);
+  return (
+    <g pointerEvents="none">
+      <rect x={x0} y={y} width={x1 - x0} height={DUCT_H} rx="2" fill="#D9DDE1" stroke="#B4BBC2" strokeWidth="0.8" />
+      <rect x={x0} y={y + 6} width={x1 - x0} height={DUCT_H - 12} fill="#C9CED3" />
+      {Array.from({ length: n }).map((_, i) => (
+        <g key={i}>
+          <rect x={x0 + 4 + i * 12} y={y} width="3" height="6" fill="#EEF0F2" />
+          <rect x={x0 + 4 + i * 12} y={y + DUCT_H - 6} width="3" height="6" fill="#EEF0F2" />
+        </g>
+      ))}
+    </g>
+  );
 }
 
 function BackplaneLayer({ rail, y, layout, fsoeActive }) {
