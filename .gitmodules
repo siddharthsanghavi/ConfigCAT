@@ -1,0 +1,4 @@
+[submodule "vendor/PLCSIM"]
+	path = vendor/PLCSIM
+	url = https://github.com/siddharthsanghavi/PLCSIM.git
+	branch = main

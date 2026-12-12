@@ -203,7 +203,13 @@ schema v2 bump.
   forced-I/O list, as on a real controller.
 - The project file carries the program: `doc.plc = { project }` (schema v2).
 
-**How to combine the repos** (decision needed, recommendation first):
+*Decided 2026-12-12:* option 1. PLCSIM is a git submodule at
+`vendor/PLCSIM` (tracking `main`, pinned at 1c86b31), imported as
+`@plcsim` (Vite / Vitest alias). PLCSIM is MIT-licensed (LICENSE, NOTICE).
+The engine copy in `src/plcsim/` moves to the submodule as M3 brings the
+editors in.
+
+**How to combine the repos** (options considered):
 
 1. **Git submodule** `vendor/PLCSIM`, imported by Vite and bundled into the
    single HTML file. Both repos stay independently runnable; PLCSIM's own

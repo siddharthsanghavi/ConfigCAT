@@ -69,7 +69,12 @@ browser; use **Projects** to keep named designs in the browser, or
 
 **Want to develop it?**
 
+PLCSIM (the PLC engine and editors) is a git submodule in `vendor/PLCSIM`,
+so clone with `--recurse-submodules`, or run `git submodule update --init`
+after a plain clone.
+
 ```bash
+git clone --recurse-submodules https://github.com/siddharthsanghavi/ConfigCAT.git
 npm install
 npm run dev      # dev server with hot reload
 npm run build    # bundles everything into dist/index.html (self-contained)
