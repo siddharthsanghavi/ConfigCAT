@@ -529,9 +529,11 @@ photos or logo artwork go into the app (see CLAUDE.md conventions).
 
 ## Also worth doing in v0.2 (small, from the existing roadmap)
 - #23 **Cable schedule** CSV (from–to list): the net graph makes it nearly
-  free.
+  free. *Done 2026-12-12:* "Cable schedule CSV" in the Diagram window
+  (`src/model/schedule.js`).
 - #14 **One-click power-feed insert** for the existing EL9410 warnings.
-- #25 **Spare-capacity report.**
+- #25 **Spare-capacity report.** *Done 2026-12-12:* sidebar card, free /
+  total channels per terminal and per kind, copyable (`src/model/spare.js`).
 - #17 **Bandwidth / cycle-time estimate:** PLCSIM's `frameStats` already
   computes this; show it in topology.
 - **Realistic, drag-and-drop cables.** *Started 2026-11-09:* drag from any

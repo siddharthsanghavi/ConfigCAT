@@ -11,6 +11,8 @@ import { WIRES, wireById } from "./model/wires.js";
 import { sanitizeDoc, droppedBy, cleanName, DEF_NAME, DOC_V } from "./model/doc.js";
 import { ebusLayout, ebusBudget } from "./model/ebus.js";
 import { buildStation } from "./sim/station.js";
+import { cableSchedule, scheduleCsv } from "./model/schedule.js";
+import { spareCapacity, spareText } from "./model/spare.js";
 import { resolveId, bomRows as bomRowsOf, cableRows as cableRowsOf, bomText } from "./model/bom.js";
 import {
   C24, ED, EKM_PTS, EKM_X3, EL12, FEED12, FEED_GROUPS, FUSED, HD16, PIN_LEDS, PIN_TABS, PX_PER_MM, RAIL_GAP, RAIL_PAD_X, RAIL_TOP, RAIL_Y, TH, TS_MODS, cxLayout, edPointY, feedGroupsFor, fk, freeGeom, plugY, pointGeom, portCount,
@@ -1021,6 +1023,7 @@ export default function BeckhoffConfigurator() {
   }, [rails]);
 
   const bom = useMemo(() => bomText({ rails, wires, free }, byId, brandName, catLabel), [rails, wires, free]);
+  const spare = useMemo(() => spareCapacity(rails, wires, layout.pos), [rails, wires, layout]);
   const copyBom = async () => { try { await navigator.clipboard.writeText(bom || ""); setCopied(true); setTimeout(() => setCopied(false), 1400); } catch {} };
 
   // rail index from Y, insertion index from X (optionally ignoring a dragged item)
@@ -1904,6 +1907,29 @@ export default function BeckhoffConfigurator() {
             {!bom ? <p style={{ color: C.muted, fontSize: 13, margin: 0 }}>Nothing yet.</p>
               : <textarea className="scroll" readOnly style={S.bomBox} value={bom} />}
           </section>
+
+          {spare.rows.length > 0 && (
+            <section style={S.card} data-testid="spare">
+              <div style={S.cardHead}>Spare capacity
+                <button style={S.copyBtn} onClick={() => navigator.clipboard?.writeText(spareText(spare)).catch(() => {})}>Copy</button>
+              </div>
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 6 }}>
+                {["di", "do", "ai", "ao"].filter((k) => spare.total[k].used + spare.total[k].free).map((k) => (
+                  <span key={k} style={{ fontSize: 11.5, padding: "2px 8px", borderRadius: 10, background: C.bg, border: `1px solid ${C.line}` }}>
+                    <b>{k.toUpperCase()}</b> {spare.total[k].free} free of {spare.total[k].used + spare.total[k].free}
+                  </span>
+                ))}
+              </div>
+              <div className="scroll" style={{ maxHeight: 150, overflowY: "auto", fontSize: 11.5, fontFamily: "ui-monospace,monospace" }}>
+                {spare.rows.map((r) => (
+                  <div key={r.uid} style={{ display: "flex", justifyContent: "space-between", gap: 8, padding: "1px 0" }}>
+                    <span>{r.id}</span>
+                    <span style={{ color: C.muted }}>{Object.entries(r.by).map(([k, v]) => `${k.toUpperCase()} ${v.free}/${v.used + v.free}`).join("  ")}</span>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
         </aside>
       </div>
 
@@ -5010,6 +5036,8 @@ function DiagramModal({ rails, free, wires, layout, onClose }) {
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
           <span style={{ ...S.inspId, fontSize: 16 }}>Electrical connection diagram</span>
           <div style={{ display: "flex", gap: 8 }}>
+            <button style={S.btnGhost} title="Every cable as a from-to list (W1…), for a spreadsheet or the panel builder"
+              onClick={() => download("sids-ethercat-cable-schedule.csv", scheduleCsv(cableSchedule(wires, layout.pos)), "text/csv")}>Cable schedule CSV</button>
             <button style={S.btnGhost} onClick={exportPdf}>Export PDF</button>
             <button style={S.btnGhost} onClick={onClose}>✕ Close</button>
           </div>

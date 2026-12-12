@@ -194,6 +194,12 @@ brand's color) on its right side. Note: these are name-in-color badges,
   cabled, a device off another port is drawn as a branch, and stations or
   devices nobody cabled are listed apart. Exports PNG.
 
+- **Cable schedule CSV** (Diagram window): every cable as a from-to row,
+  W1… in drawing order, with device, id, point, cable type and label.
+- **Spare capacity** (sidebar): free / total channels per I/O terminal and
+  totals per DI / DO / AI / AO. A channel counts as used when a wire lands
+  on any of its clamps. Copy gives a plain-text table.
+
 ## 8b. Palette
 - **Company → category → part.** 281 company folders (Beckhoff first, the
   rest alphabetical), each holding subfolders for what that company makes:
