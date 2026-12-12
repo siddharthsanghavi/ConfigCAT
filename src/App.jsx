@@ -2491,7 +2491,7 @@ function TerminalG({ inst, layout, selected, wireMode, pending, wiredPts, powere
         d.coupler ? <CouplerFace d={d} W={W} uid={uid} sim={sim} /> :
         d.psu ? <PsuFace d={d} W={W} sim={sim} /> :
         d.cx ? <CxFace d={d} W={W} sim={sim} /> :
-        cap ? <EndCoverFace d={d} W={W} /> :
+        cap && !d.klEnd ? <EndCoverFace d={d} W={W} /> :
         sep ? <SeparationFace d={d} W={W} /> :
         d.endcap || d.blank ? <PlainFace d={d} W={W} /> :
         d.ext || d.junction || d.rj ? <RjTermFace d={d} W={W} sim={sim} /> :
@@ -4170,8 +4170,38 @@ function EndCoverFace({ d, W }) {
 function PlainFace({ d, W }) {
   return (
     <g>
-      <text x={W / 2} y={150} fill={M.txtDim} fontSize="7" fontWeight="700" fontFamily="ui-monospace,monospace"
-        textAnchor="middle" transform={`rotate(-90 ${W / 2} 150)`}>{d.id}</text>
+      {d.klEnd && (
+        // KL9010 (product picture): four dark round windows at the top, then
+        // eight clamp openings in four pairs; the clamps carry nothing
+        <g>
+          {[0, 1].map((r) => [0, 1].map((c) => (
+            <circle key={`${r}${c}`} cx={W / 2 + (c ? 7 : -7)} cy={40 + r * 13} r="5.2" fill="#3A3633" stroke="#211F1D" strokeWidth="0.8" />
+          )))}
+          {[0, 1, 2, 3].map((k) => {
+            const y = 78 + k * 62;
+            return (
+              <g key={k}>
+                <rect x={W / 2 - 13} y={y} width="26" height="4" rx="1" fill="#8E9398" />
+                {[0, 1].map((c) => (
+                  <g key={c}>
+                    <rect x={W / 2 + (c ? 2 : -11)} y={y + 14} width="9" height="18" rx="2" fill="#5C6166" />
+                    <rect x={W / 2 + (c ? 3.5 : -9.5)} y={y + 33} width="6" height="8" rx="1.5" fill="#2E3236" />
+                    <text x={W / 2 + (c ? 6.5 : -6.5)} y={y + 11} fill={M.txtDim} fontSize="5" textAnchor="middle" fontFamily="system-ui">{k + 1 + c * 4}</text>
+                  </g>
+                ))}
+              </g>
+            );
+          })}
+        </g>
+      )}
+      {d.klEnd ? (
+        <g fontFamily="ui-monospace,monospace" textAnchor="middle">
+          <text x={W / 2} y={TH - 20} fill={M.txtDim} fontSize="7" fontWeight="700">{d.id}</text>
+        </g>
+      ) : (
+        <text x={W / 2} y={150} fill={M.txtDim} fontSize="7" fontWeight="700" fontFamily="ui-monospace,monospace"
+          textAnchor="middle" transform={`rotate(-90 ${W / 2} 150)`}>{d.id}</text>
+      )}
     </g>
   );
 }

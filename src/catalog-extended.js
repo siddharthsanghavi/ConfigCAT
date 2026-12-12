@@ -44,7 +44,7 @@ export const EXTRA = [
   { id: "KL4004", brand: "beckhoff", kled: 4, name: "4-Ch AO 0-10V", fn: "klbus", io: "ao", ch: 4, w: 12, ebus: -100, desc: "KL analog output, 0-10 V" },
   { id: "KL4404", brand: "beckhoff", kled: 8, name: "4-Ch AO 0-10V", fn: "klbus", io: "ao", ch: 4, w: 12, ebus: -20, desc: "KL analog output, 0…10 V, 12 bit, single-ended (Infosys KL440x technical data: K-bus 20 mA)" },
   { id: "KL9100", brand: "beckhoff", name: "Potential Feed 24V", fn: "klbus", io: null, ch: 0, w: 12, ebus: 0, feed: true, pcFeed: true, face: "EL9100", kled: 4, desc: "KL power feed terminal, 24 V DC, ≤ 10 A. Clamps 1/5 not used, 2/6 +24 V, 3/7 0 V, 4/8 PE, each pair tied to its power contact; four round LEDs, green Power top right (verified from the product picture)" },
-  { id: "KL9010", brand: "beckhoff", name: "KL Bus End Terminal", fn: "klbus", io: null, ch: 0, w: 12, ebus: 0, endcap: true, desc: "K-bus end terminal — required to close the terminal bus" },
+  { id: "KL9010", brand: "beckhoff", name: "KL Bus End Terminal", fn: "klbus", io: null, ch: 0, w: 12, ebus: 0, endcap: true, klEnd: true, desc: "K-bus end terminal — required to close the terminal bus. Drawn from the product picture: four dark round windows and eight clamp openings; the clamps are not wireable here (no documented function)." },
 
   // ==========================================================================
   // 3. WAGO 750 I/O SYSTEM. Modular I/O on the internal 750 bus behind a
