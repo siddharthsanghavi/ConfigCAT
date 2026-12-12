@@ -1,5 +1,6 @@
 import { enclosureById } from "./enclosures.js";
 import { accById } from "./accessories.js";
+import { panelGlands } from "./panels.js";
 /* Bill of materials: one row per resolved part number (variant-aware),
  * plus one row per cable type. Used by the BOM panel and the Excel export. */
 
@@ -34,7 +35,7 @@ export function cableRows(wires) {
 
 /* Enclosures (only panels whose enclosure was chosen) and their Rittal
  * accessories, summed over the panels. */
-export function panelRows(doc) {
+export function panelRows(doc, byId = null) {
   const ps = Array.isArray(doc.panels) && doc.panels.length ? doc.panels : doc.panel ? [doc.panel] : [];
   const m = {};
   const add = (id, brand, name, n) => { m[id] ||= { qty: 0, id, brand, name }; m[id].qty += n; };
@@ -44,13 +45,17 @@ export function panelRows(doc) {
     if (e?.plate?.id) add(e.plate.id, "SCE", "Subpanel", 1);
     for (const [id, n] of Object.entries(p.acc || {})) if (n > 0 && accById[id]) add(id, "RITTAL", accById[id], n);
   }
+  // field cable glands, counted per metric size (the size is a default
+  // until it is checked against each cable's outer diameter)
+  if (byId) for (const gs of Object.values(panelGlands(doc, byId)))
+    for (const g of gs) add(`GLAND-${g.size}`, "—", `Cable gland ${g.size} (check against the cable's outer diameter)`, 1);
   return Object.values(m);
 }
 
 export function bomText(doc, byId, brandName, catLabel) {
   return [
     ...bomRows(doc, byId, brandName, catLabel).map((r) => `${r.qty}×  ${r.id}  ${r.brand} · ${r.name}`),
-    ...panelRows(doc).map((r) => `${r.qty}×  ${r.id}  ${r.brand} · ${r.name}`),
+    ...panelRows(doc, byId).map((r) => `${r.qty}×  ${r.id}  ${r.brand} · ${r.name}`),
     ...cableRows(doc.wires || []).map((c) => `${c.qty}×  wire — ${c.name}`),
   ].join("\n");
 }

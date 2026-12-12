@@ -16,7 +16,7 @@ import { cableSchedule, scheduleCsv } from "./model/schedule.js";
 import { spareCapacity, spareText } from "./model/spare.js";
 import PanelView from "./PanelView.jsx";
 import { panelsOf, doorAssign, plateAssign, railPanelOf, setDoorOf, setPlateOf, nextPanel, DOOR_KINDS, PLATE_KINDS } from "./model/panels.js";
-import { resolveId, bomRows as bomRowsOf, cableRows as cableRowsOf, bomText } from "./model/bom.js";
+import { resolveId, bomRows as bomRowsOf, cableRows as cableRowsOf, bomText, panelRows } from "./model/bom.js";
 import {
   C24, ED, EKM_PTS, EKM_X3, EL12, FEED12, FEED_GROUPS, FUSED, HD16, PIN_LEDS, PIN_TABS, PX_PER_MM, RAIL_GAP, RAIL_PAD_X, RAIL_TOP, RAIL_Y, TH, TS_MODS, cxLayout, edPointY, feedGroupsFor, fk, freeGeom, plugY, pointGeom, portCount,
 } from "./model/geom.js";
@@ -798,6 +798,7 @@ export default function BeckhoffConfigurator() {
     const bomSheet = [
       hdr(["Qty", "Part Number", "Manufacturer", "Description", "Category"]),
       ...bom.map((r) => row(cell(r.qty, "Number") + cell(r.id) + cell(r.brand) + cell(r.name) + cell(r.cat))),
+      ...panelRows(doc, byId).map((r) => row(cell(r.qty, "Number") + cell(r.id) + cell(r.brand) + cell(r.name) + cell("Enclosure"))),
     ].join("");
     const cableSheet = [
       hdr(["Qty", "Cable"]),
@@ -1104,7 +1105,7 @@ export default function BeckhoffConfigurator() {
     return { di, do_, ai, ao, perRail };
   }, [rails]);
 
-  const bom = useMemo(() => bomText({ rails, wires, free }, byId, brandName, catLabel), [rails, wires, free]);
+  const bom = useMemo(() => bomText(doc, byId, brandName, catLabel), [doc]);
   // one-click fix for an E-bus overload: an EL9410 in front of the terminal
   // that tips the station over
   const insertFeed = (beforeUid) => {

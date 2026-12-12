@@ -294,7 +294,7 @@ export default function PanelView({ rails, wires, free = [], pos, byId, fnColor,
                   e.nema && ["Rating", `NEMA ${e.nema} · ${e.ip}`],
                   ["Material", e.mat],
                   ["Mounting plate", e.plate ? `${e.plate.id ? e.plate.id + " · " : ""}${mm(e.plate.W)} × ${mm(e.plate.H)}` : `none: rail on the base (assumed ${mm(L.u.W)} × ${mm(L.u.H)} usable)`],
-                  ["Field glands", `${glands.length} (one per field device; size not chosen yet)`],
+                  ["Field glands", `${glands.length} (one per field device or panel cable; in the parts list by size)`],
                 ].filter(Boolean).map(([k, v]) => (
                   <tr key={k}><td style={{ color: C.muted, padding: "3px 6px 3px 0", verticalAlign: "top" }}>{k}</td><td style={{ padding: "3px 0" }}>{v}</td></tr>
                 ))}

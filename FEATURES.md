@@ -227,7 +227,9 @@ brand's color) on its right side. Note: these are name-in-color badges,
   their subpanels. Every size was read on the maker's product page. 40 mm
   slotted ducts above and below each rail and down the left, field wires
   dropping into the ducts, one cable gland per field device along the
-  bottom. A fit check gives the plate size needed and flags rails that
+  bottom. Glands are counted per metric size (M20 by default) in the parts
+  list and the Excel export, together with each panel's enclosure, subpanel
+  and accessories. A fit check gives the plate size needed and flags rails that
   are too long; "Smallest Rittal / SCE" picks the smallest that fits. The
   choice is saved with the project; Export SVG. **The door** is drawn
   beside the plate: push-buttons, selectors, pilot lamps, e-stops and

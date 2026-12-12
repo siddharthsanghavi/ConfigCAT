@@ -70,3 +70,39 @@ export function nextPanel(ps) {
   while (ps.some((p) => p.name === `CP-${n}`)) n++;
   return { id: `p${Date.now().toString(36)}`, name: `CP-${n}`, rails: [], door: {}, plate: {}, off: [] };
 }
+
+/* Field cable glands of each panel: one per field device cabled to it, one
+ * per other panel it is cabled to. Returns { panelId: [{ key, label, size }] }
+ * where key is the device uid or "panel:<name>" and size comes from the
+ * panel's `glands` map (M20 when unset). Operators on a door and devices on
+ * a plate are inside a panel, so they need no gland. */
+export function panelGlands(doc, byId) {
+  const ps = panelsOf(doc);
+  const free = doc.free || [];
+  const freeById = Object.fromEntries(free.map((f) => [f.uid, f]));
+  const kindOf = (uid) => byId[freeById[uid]?.catId]?.kind;
+  const doorOf = doorAssign(ps, free.filter((f) => DOOR_KINDS.has(kindOf(f.uid))).map((f) => f.uid));
+  const plateOf = plateAssign(ps, free.filter((f) => PLATE_KINDS.has(kindOf(f.uid))).map((f) => f.uid));
+  const railOf = railPanelOf(doc, ps);
+  const inside = (uid) => doorOf[uid] || plateOf[uid];
+  const nameById = Object.fromEntries(ps.map((p) => [p.id, p.name]));
+  const out = {};
+  for (const p of ps) {
+    const m = new Map();
+    const mine = (uid) => plateOf[uid] === p.id;
+    const toward = (f) => {
+      if (!f) return;
+      const other = railOf[f.uid] && railOf[f.uid] !== p.id ? nameById[railOf[f.uid]] : null;
+      if (other) m.set("panel:" + other, `→ ${other}`);
+      else if (freeById[f.uid] && !inside(f.uid)) m.set(f.uid, byId[freeById[f.uid].catId]?.id || f.uid);
+    };
+    for (const w of doc.wires || []) {
+      const ends = [w.a, w.b].filter(Boolean);
+      const railEnds = ends.filter((e) => railOf[e.uid] === p.id);
+      if (!railEnds.length && ends.some((e) => mine(e.uid))) toward(ends.find((e) => !mine(e.uid)));
+      if (railEnds.length === 1) toward(ends.find((e) => railOf[e.uid] !== p.id));
+    }
+    out[p.id] = [...m].map(([key, label]) => ({ key, label, size: p.glands?.[key] || "M20" }));
+  }
+  return out;
+}
