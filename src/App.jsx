@@ -7,7 +7,8 @@ import { ETG_BRANDS } from "./catalog-etg.js";
 import { validateStation, classifyPoint } from "./validate";
 import { WIRES, wireById } from "./model/wires.js";
 import { sanitizeDoc, droppedBy, cleanName, DEF_NAME, DOC_V } from "./model/doc.js";
-import { ebusLayout } from "./model/ebus.js";
+import { ebusLayout, ebusBudget } from "./model/ebus.js";
+import { resolveId, bomRows as bomRowsOf, cableRows as cableRowsOf, bomText } from "./model/bom.js";
 import {
   C24, ED, EKM_PTS, EKM_X3, EL12, FEED12, FEED_GROUPS, FUSED, HD16, PIN_LEDS, PIN_TABS, PX_PER_MM, RAIL_GAP, RAIL_PAD_X, RAIL_TOP, RAIL_Y, TH, TS_MODS, cxLayout, edPointY, feedGroupsFor, fk, freeGeom, plugY, pointGeom, portCount,
 } from "./model/geom.js";
@@ -116,6 +117,8 @@ const BRANDS = {
  * `drv3`/`psu` fold into their siblings so a company never shows two subfolders
  * that mean the same thing. Every key here must exist in FN — the subfolder
  * dot is FN[key].c. */
+const brandName = (d) => BRANDS[d.brand]?.name || d.brand;
+const catLabel = (d) => FN[d.fn]?.label || d.fn;
 const CAT_CANON = { drv3: "drv", psu: "pwr" };
 const CAT_LABEL = {
   cplr: "Couplers & Junctions", epc: "Embedded PCs", pc: "Industrial PCs", pnl: "Panels & HMI",
@@ -146,13 +149,6 @@ const findUidCat = (rails, uid) => {
     if (it) return it.catId;
   }
   return null;
-};
-// resolved part number: swap the trailing -NNNN variant suffix (or append)
-const resolveId = (d, inst) => {
-  const v = inst?.variant;
-  if (!d) return "?";
-  if (!v) return d.id;
-  return /-\d{4}$/.test(d.id) ? d.id.replace(/-\d{4}$/, `-${v}`) : `${d.id}-${v}`;
 };
 
 /* ---- smart cable selection ------------------------------------------
@@ -701,25 +697,8 @@ export default function BeckhoffConfigurator() {
     const nm = cleanName(name) || DEF_NAME;
     writeLibrary({ ...library, [id]: { ...e, name: nm, doc: { ...e.doc, name: nm } } });
   };
-  // aggregate the BOM keyed by resolved part number (variant-aware)
-  const bomRows = () => {
-    const m = {};
-    const add = (d, inst) => {
-      if (!d) return;
-      const id = resolveId(d, inst);
-      const key = id;
-      if (!m[key]) m[key] = { qty: 0, id, brand: (BRANDS[d.brand]?.name || d.brand), name: d.name, cat: FN[d.fn]?.label || d.fn };
-      m[key].qty++;
-    };
-    rails.forEach((r) => r.items.forEach((it) => add(byId[it.catId], it)));
-    free.forEach((f) => add(byId[f.catId], f));
-    return Object.values(m).sort((a, b) => a.brand.localeCompare(b.brand) || a.id.localeCompare(b.id));
-  };
-  const cableRows = () => {
-    const wc = {};
-    wires.forEach((w) => (wc[w.type] = (wc[w.type] || 0) + 1));
-    return Object.entries(wc).map(([t, n]) => ({ qty: n, name: wireById[t].name }));
-  };
+  const bomRows = () => bomRowsOf({ rails, free }, byId, brandName, catLabel);
+  const cableRows = () => cableRowsOf(wires);
   // genuine Excel spreadsheet via SpreadsheetML 2003 (no dependency)
   const exportXlsx = () => {
     const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -924,32 +903,27 @@ export default function BeckhoffConfigurator() {
 
   const stats = useMemo(() => {
     let di = 0, do_ = 0, ai = 0, ao = 0;
-    const perRail = rails.map((rail) => {
-      let supply = 0, consume = 0, mm = 0;
+    // E-bus per station (shared rules with validation): the rail shows the
+    // sum over its coupler-headed stations, and is over when any one is
+    const budget = ebusBudget(rails, byId);
+    const perRail = rails.map((rail, ri) => {
+      let mm = 0;
+      const mine = budget.filter((b) => b.ri === ri && b.head);
+      const supply = mine.reduce((a, b) => a + b.supply, 0), consume = mine.reduce((a, b) => a + b.consume, 0);
+      const over = mine.some((b) => b.overAt);
       rail.items.forEach((inst) => {
         const d = byId[inst.catId]; if (!d) return;
         mm += d.w;
-        if (d.ebus > 0) supply += d.ebus; else consume += -d.ebus;
         if (d.io === "di") di += d.ch; if (d.io === "do") do_ += d.ch;
         if (d.io === "ai") ai += d.ch; if (d.io === "ao") ao += d.ch;
         if (d.io === "mix") (d.pinout || []).forEach((p) => { if (p?.r === "di") di++; if (p?.r === "do") do_++; });
       });
-      return { supply, consume, mm, over: consume > supply && rail.items.length > 0 };
+      return { supply, consume, mm, over };
     });
     return { di, do_, ai, ao, perRail };
   }, [rails]);
 
-  const bom = useMemo(() => {
-    const m = {};
-    const add = (d, inst) => { if (!d) return; const id = resolveId(d, inst); (m[id] = m[id] || { qty: 0, d }).qty++; };
-    rails.forEach((r) => r.items.forEach((it) => add(byId[it.catId], it)));
-    free.forEach((f) => add(byId[f.catId], f));
-    const lines = Object.entries(m).map(([id, v]) => `${v.qty}×  ${id}  ${(BRANDS[v.d.brand]?.name || "")} · ${v.d.name}`);
-    const wc = {};
-    wires.forEach((w) => (wc[w.type] = (wc[w.type] || 0) + 1));
-    Object.entries(wc).forEach(([t, n]) => lines.push(`${n}×  wire — ${wireById[t].name}`));
-    return lines.join("\n");
-  }, [rails, wires, free]);
+  const bom = useMemo(() => bomText({ rails, wires, free }, byId, brandName, catLabel), [rails, wires, free]);
   const copyBom = async () => { try { await navigator.clipboard.writeText(bom || ""); setCopied(true); setTimeout(() => setCopied(false), 1400); } catch {} };
 
   // rail index from Y, insertion index from X (optionally ignoring a dragged item)

@@ -46,3 +46,21 @@ export function ebusLayout(rails, byId) {
 }
 
 export const ebusSegments = (rails, byId) => ebusLayout(rails, byId).segs;
+
+/* E-bus current budget per segment, in rail order: couplers, embedded PCs
+ * and EL9410-type supplies add (ebus > 0), terminals draw (ebus < 0).
+ * overAt: the first device where the running draw exceeds what is supplied
+ * so far (an EL9410 placed after that point does not help it). */
+export function ebusBudget(rails, byId) {
+  const inst = {};
+  rails.forEach((r) => r.items.forEach((x) => { inst[x.uid] = x; }));
+  return ebusSegments(rails, byId).map((sg) => {
+    let supply = 0, consume = 0, overAt = null;
+    for (const uid of sg.items) {
+      const d = byId[inst[uid].catId];
+      if (d.ebus > 0) supply += d.ebus; else consume += -(d.ebus || 0);
+      if (!overAt && sg.head && consume > supply && supply > 0) overAt = uid;
+    }
+    return { ri: sg.ri, head: sg.head, supply, consume, overAt };
+  });
+}

@@ -67,8 +67,10 @@ layout constants) moved to `src/model/geom.js` and is tested on all 2,007
 parts. The hero-cell net test passes: every field wire lands in one net,
 24 V / 0 V feeds sit at their levels, the e-stop loop is live, no shorts.
 The net model stays in `src/sim/electrical.js` (its union-find already does
-what `nets.js` was planned for). Still to do: tests for E-bus maths and the
-BOM, and the rest of the `App.jsx` split (faces, canvas, modals).
+what `nets.js` was planned for). BOM and E-bus budget moved to
+`src/model/bom.js` / `ebusBudget()` with tests; the rail header now budgets
+per station like validation. **M0 done** except the rest of the `App.jsx`
+split (faces, canvas, modals), which continues as later milestones touch it.
 
 *Done when* every wire in the hero scene resolves to the expected net in a
 unit test, and validation and topology agree on all three BROKEN-scene
