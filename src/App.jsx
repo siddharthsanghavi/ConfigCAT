@@ -1989,6 +1989,28 @@ export default function BeckhoffConfigurator() {
                   <span>{FN[selD.fn].label}</span>
                   <span>{selD.free ? "free-placed — drag to move" : `${selD.ebus > 0 ? `+${selD.ebus}` : selD.ebus} mA E-bus`}</span>
                 </div>
+                {simOn && (() => {
+                  const uid = selLoc?.inst.uid || selFree?.uid;
+                  const ch = (sim.station?.chans || []).filter((c) => c.uid === uid && c.tag);
+                  if (!ch.length) return null;
+                  return (
+                    <div style={{ marginTop: 10 }} data-testid="insp-tags">
+                      <div style={{ fontSize: 11, fontWeight: 600, color: C.muted, marginBottom: 5 }}>Live tags (right-click a clamp to force):</div>
+                      {ch.map((c) => {
+                        const v = sim.view?.io?.[c.key], f = sim.forces[c.key];
+                        const dig = c.r === "di" || c.r === "do";
+                        return (
+                          <div key={c.key} style={{ display: "flex", justifyContent: "space-between", gap: 8, fontFamily: "ui-monospace,Consolas,monospace", fontSize: 11.5, padding: "1px 4px", background: f !== undefined ? "#FFF6E0" : undefined }}>
+                            <span>{c.tag}</span>
+                            <span style={{ fontWeight: 700, color: dig ? (v ? "#16A34A" : C.muted) : C.ink }}>
+                              {dig ? (v ? "TRUE" : "FALSE") : (v ?? 0)}{f !== undefined ? " (forced)" : ""}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  );
+                })()}
                 {selD.variants && (
                   <div style={{ marginTop: 10 }}>
                     <div style={{ fontSize: 11, fontWeight: 600, color: C.muted, marginBottom: 5 }}>Variant:</div>

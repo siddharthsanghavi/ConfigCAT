@@ -94,7 +94,7 @@
       "file": "docs/images/faults.png",
       "width": 3360,
       "height": 2520,
-      "kb": 1427,
+      "kb": 1468,
       "caption": "Fault injection: the photo-eye is stuck on, so its input reads 1 with nothing in front of it; output 2 is forced on from the canvas (right-click), so the amber lamp lights"
     },
     {

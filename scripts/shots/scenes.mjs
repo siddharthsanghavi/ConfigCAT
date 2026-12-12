@@ -318,6 +318,8 @@ export const SCENES = [
       { expect: { text: "PLC RUN" } },
       { force: ["u22", "2"] },
       { expect: { text: "forced ON" } },
+      { select: "u22" },
+      { expect: { text: "Live tags" } },
       { press: "Faults" },
       { expect: { text: "Sensor stuck on: BANNER-QS18" } },
       { wait: 400 },

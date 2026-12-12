@@ -188,7 +188,8 @@ click-to-wire, drag, properties, live values; saved in `doc.plc.fbd`).
 And SFC (`src/sim/SfcEditor.jsx`: steps, N/S/R/P actions,
 transitions with ST conditions, live active step; saved in `doc.plc.sfc`).
 Right-click a digital I/O clamp on the canvas to force it ON, then OFF,
-then release. Still to do from this section: inspector tag values (schema v2 is done, M0).
+then release. Selecting a device while simulating lists its tags with live values
+(forced ones marked). M3 is done.
 
 - **Data path, with no file round-trip:** `fromConfigCat(doc)` →
   `buildProcessImage` → `networkToDevice` → `new Controller(project)`. In
