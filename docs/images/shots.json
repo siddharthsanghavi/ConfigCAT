@@ -70,7 +70,7 @@
       "file": "docs/images/scope.png",
       "width": 3360,
       "height": 2520,
-      "kb": 1278,
+      "kb": 1279,
       "caption": "Oscilloscope: CH1 on the photo-eye's output while it sees, loses and sees its target"
     },
     {
@@ -118,7 +118,7 @@
       "file": "docs/images/projects.png",
       "width": 1312,
       "height": 694,
-      "kb": 114,
+      "kb": 113,
       "caption": "Named projects saved in the browser, plus JSON save and import"
     },
     {

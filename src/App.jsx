@@ -1009,7 +1009,8 @@ export default function BeckhoffConfigurator() {
       let mm = 0;
       const mine = budget.filter((b) => b.ri === ri && b.head);
       const supply = mine.reduce((a, b) => a + b.supply, 0), consume = mine.reduce((a, b) => a + b.consume, 0);
-      const over = mine.some((b) => b.overAt);
+      // the first terminal that tips a station over its budget: a feed goes in front of it
+      const over = mine.find((b) => b.overAt)?.overAt || null;
       rail.items.forEach((inst) => {
         const d = byId[inst.catId]; if (!d) return;
         mm += d.w;
@@ -1023,6 +1024,17 @@ export default function BeckhoffConfigurator() {
   }, [rails]);
 
   const bom = useMemo(() => bomText({ rails, wires, free }, byId, brandName, catLabel), [rails, wires, free]);
+  // one-click fix for an E-bus overload: an EL9410 in front of the terminal
+  // that tips the station over
+  const insertFeed = (beforeUid) => {
+    const inst = mkInst("EL9410");
+    update((d) => ({ ...d, rails: d.rails.map((r) => {
+      const i = r.items.findIndex((x) => x.uid === beforeUid);
+      return i < 0 ? r : { ...r, items: [...r.items.slice(0, i), inst, ...r.items.slice(i)] };
+    }) }));
+    setSelected(inst.uid);
+    showFlash("✓ EL9410 inserted: it refreshes the E-bus with 2 A");
+  };
   const spare = useMemo(() => spareCapacity(rails, wires, layout.pos), [rails, wires, layout]);
   const copyBom = async () => { try { await navigator.clipboard.writeText(bom || ""); setCopied(true); setTimeout(() => setCopied(false), 1400); } catch {} };
 
@@ -1460,7 +1472,13 @@ export default function BeckhoffConfigurator() {
                     RAIL {ri + 1}{activeRail === ri ? " ●" : ""}
                   </text>
                   <text x={RAIL_PAD_X + 70} y={y - 26} fill={st.over ? C.brand : C.muted} fontSize="10.5">
-                    {st.mm} mm · E-bus {st.consume}/{st.supply} mA{st.over ? " — OVER, add EL9410" : ""}
+                    {st.mm} mm · E-bus {st.consume}/{st.supply} mA{st.over ? " — OVER" : ""}
+                    {st.over && (
+                      <tspan dx="8" fontWeight="700" textDecoration="underline" style={{ cursor: "pointer" }}
+                        data-testid={`insert-feed-${ri}`} onClick={(e) => { e.stopPropagation(); insertFeed(st.over); }}>
+                        ＋ Insert EL9410 before {byId[findTerm(st.over)?.inst.catId]?.id ?? "it"}
+                      </tspan>
+                    )}
                   </text>
                   {rails.length > 1 && (
                     <text x={layout.canvasW - RAIL_PAD_X} y={y - 26} fill={C.brand} fontSize="10.5" textAnchor="end"

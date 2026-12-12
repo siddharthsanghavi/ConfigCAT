@@ -318,6 +318,16 @@ export const SCENES = [
     ],
   },
   {
+    name: "insert-feed",
+    doc: BROKEN,
+    steps: [
+      { expect: { text: "Insert EL9410 before EL6614" } },
+      { clickTestId: "insert-feed-" },
+      { wait: 300 },
+      { expect: { noText: "E-bus over budget at EL6614" } },
+    ],
+  },
+  {
     name: "projects",
     doc: CELL,
     library: LIBRARY,

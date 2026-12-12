@@ -194,6 +194,9 @@ brand's color) on its right side. Note: these are name-in-color badges,
   cabled, a device off another port is drawn as a branch, and stations or
   devices nobody cabled are listed apart. Exports PNG.
 
+- **One-click power feed**: when a station is over its E-bus budget the
+  rail header offers "＋ Insert EL9410 before …", which puts the feed in
+  front of the terminal that tips it over.
 - **Cable schedule CSV** (Diagram window): every cable as a from-to row,
   W1… in drawing order, with device, id, point, cable type and label.
 - **Spare capacity** (sidebar): free / total channels per I/O terminal and

@@ -228,6 +228,7 @@ async function runStep(page, step, scene, results) {
     // operate a push-button, switch or sensor while Simulate is on
     case "actuate": return page.locator(`main [data-uid="${arg}"]`).first().dispatchEvent("pointerdown");
     // by the start of the label, so "Projects" still finds "Projects (4)"
+    case "clickTestId": return page.locator(`[data-testid^="${arg}"]`).first().dispatchEvent("click");
     case "press": return page.getByRole("button", { name: new RegExp(`^${escapeRe(arg)}`) }).first().click();
     case "search": return page.getByPlaceholder(/Search catalog/).fill(arg);
     case "mfr": return pickSelect(page, "All manufacturers", arg);
@@ -242,6 +243,7 @@ async function runStep(page, step, scene, results) {
       const n = (doc.wires || []).length;
       if (arg.wires != null && n !== arg.wires) throw new Error(`expected ${arg.wires} wires, found ${n}`);
       if (arg.text) await page.getByText(arg.text).first().waitFor({ timeout: 3000 });
+      if (arg.noText && await page.getByText(arg.noText).count()) throw new Error(`"${arg.noText}" still on screen`);
       return;
     }
     case "shot": return shoot(page, arg, scene, results);
