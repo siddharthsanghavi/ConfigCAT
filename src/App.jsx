@@ -15,6 +15,7 @@ import { frameStats, dcDelays } from "./plcsim/ecat/model.js";
 import { cableSchedule, scheduleCsv } from "./model/schedule.js";
 import { spareCapacity, spareText } from "./model/spare.js";
 import PanelView from "./PanelView.jsx";
+import { panelsOf, doorAssign, railPanelOf, setDoorOf, nextPanel, DOOR_KINDS } from "./model/panels.js";
 import { resolveId, bomRows as bomRowsOf, cableRows as cableRowsOf, bomText } from "./model/bom.js";
 import {
   C24, ED, EKM_PTS, EKM_X3, EL12, FEED12, FEED_GROUPS, FUSED, HD16, PIN_LEDS, PIN_TABS, PX_PER_MM, RAIL_GAP, RAIL_PAD_X, RAIL_TOP, RAIL_Y, TH, TS_MODS, cxLayout, edPointY, feedGroupsFor, fk, freeGeom, plugY, pointGeom, portCount,
@@ -429,6 +430,7 @@ export default function BeckhoffConfigurator() {
   const [showWires, setShowWires] = useState(true);
   // main view: the wiring canvas or the to-scale panel; each has its own zoom
   const [view, setView] = useState("wiring");
+  const [panelId, setPanelId] = useState(null);
   const [zoomW, setZoomW] = useState(1), [zoomP, setZoomP] = useState(1);
   const zoom = view === "panel" ? zoomP : zoomW, setZoom = view === "panel" ? setZoomP : setZoomW;
   const clampZ = (z) => Math.max(0.25, Math.min(4, Math.round(z * 100) / 100));
@@ -1477,12 +1479,55 @@ export default function BeckhoffConfigurator() {
               <button style={{ ...S.btnGhost, padding: "2px 9px" }} title="Back to 100%" onClick={() => setZoom(1)}>Fit</button>
             </div>
           </div>
-          {view === "panel" && (
-            <PanelView inline zoom={zoomP} rails={rails} wires={wires} free={free} pos={layout.pos} byId={byId} fnColor={(d) => FN[d?.fn]?.c || "#7A828A"}
-              panel={doc.panel || {}} setPanel={(fn) => update((d) => ({ ...d, panel: fn(d.panel || {}) }))}
-              enclId={doc.panel?.encl} setEncl={(id) => update((d) => ({ ...d, panel: { ...(d.panel || {}), encl: id } }))}
-              onClose={() => setView("wiring")} C={C} S={S} download={download} />
-          )}
+          {view === "panel" && (() => {
+            const ps = panelsOf(doc);
+            const cur = ps.find((p) => p.id === panelId) || ps[0];
+            const setPanels = (fn) => update((d) => { const { panel: _old, ...rest } = d; return { ...rest, panels: fn(panelsOf(d)) }; });
+            const setCur = (fn) => setPanels((all) => all.map((p) => (p.id === cur.id ? fn(p) : p)));
+            const opUids = free.filter((f) => DOOR_KINDS.has(byId[f.catId]?.kind)).map((f) => f.uid);
+            const doorOf = doorAssign(ps, opUids);
+            const rp = railPanelOf(doc, ps);
+            const nameById = Object.fromEntries(ps.map((p) => [p.id, p.name]));
+            const myRails = rails.map((r, i) => ({ r, n: i + 1 })).filter((x) => cur.rails.includes(x.r.id));
+            return (
+              <>
+                <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", padding: "46px 16px 0" }} data-testid="panel-bar">
+                  <span style={{ fontSize: 12, color: C.muted, marginRight: 4 }}>Panels</span>
+                  {ps.map((p) => (
+                    <button key={p.id} onClick={() => setPanelId(p.id)}
+                      style={{ ...S.btnGhost, ...(p.id === cur.id ? S.btnOn : null) }}>{p.name} · {p.rails.length} rail{p.rails.length === 1 ? "" : "s"}</button>
+                  ))}
+                  <button style={S.btnGhost} onClick={() => { const np = nextPanel(ps); setPanels((all) => [...all, np]); setPanelId(np.id); }}>+ Add panel</button>
+                  <span style={{ flex: 1 }} />
+                  <input aria-label="Panel name" value={cur.name} maxLength={24} onChange={(e) => setCur((p) => ({ ...p, name: e.target.value }))}
+                    style={{ ...S.btnGhost, width: 90 }} />
+                  {ps.length > 1 && (
+                    <button style={S.btnGhost} title="Remove this panel; its rails go back to the first panel"
+                      onClick={() => { setPanels((all) => all.filter((p) => p.id !== cur.id)); setPanelId(null); }}>Remove panel</button>
+                  )}
+                </div>
+                <div style={{ display: "flex", gap: 10, flexWrap: "wrap", padding: "8px 16px 0", fontSize: 12 }}>
+                  <span style={{ color: C.muted }}>Rails in {cur.name}:</span>
+                  {rails.map((r, i) => (
+                    <label key={r.id} style={{ display: "flex", gap: 4, alignItems: "center" }}>
+                      <input type="checkbox" data-testid={`panel-rail-${i}`} checked={cur.rails.includes(r.id)}
+                        onChange={(e) => setPanels((all) => all.map((p) => ({ ...p,
+                          rails: p.id === cur.id ? (e.target.checked ? [...p.rails, r.id] : p.rails.filter((x) => x !== r.id))
+                            : p.rails.filter((x) => !(e.target.checked && x === r.id)) })))} />
+                      Rail {i + 1}{rp[r.items[0]?.uid] && rp[r.items[0]?.uid] !== cur.id ? ` (in ${nameById[rp[r.items[0]?.uid]]})` : ""}
+                    </label>
+                  ))}
+                </div>
+                <PanelView inline zoom={zoomP} rails={myRails.map((x) => x.r)} railNos={myRails.map((x) => x.n)} wires={wires} free={free} pos={layout.pos} byId={byId}
+                  fnColor={(d) => FN[d?.fn]?.c || "#7A828A"}
+                  panel={cur} setPanel={setCur} pid={cur.id} panels={ps} doorOf={doorOf}
+                  setOpDoor={(uid, pid, at) => setPanels((all) => setDoorOf(all, uid, pid, at))}
+                  otherPanelOf={(uid) => (rp[uid] && rp[uid] !== cur.id ? nameById[rp[uid]] : null)}
+                  enclId={cur.encl} setEncl={(id) => setCur((p) => ({ ...p, encl: id }))}
+                  onClose={() => setView("wiring")} C={C} S={S} download={download} />
+              </>
+            );
+          })()}
           <div style={{ display: view === "panel" ? "none" : "block" }}>
           {simOn && (meter.on || scope.on) && (
             <div style={{ position: "sticky", top: 0, height: 0, zIndex: 6 }}>

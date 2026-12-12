@@ -181,6 +181,23 @@ export const SCENES = [
     ],
   },
   {
+    name: "panels",
+    doc: CELL,
+    viewport: { width: 1500, height: 1100 },
+    steps: [
+      { wires: CELL_WIRES },
+      { wireMode: false },
+      { press: "Panel" },
+      { press: "+ Add panel" },
+      { expect: { text: "CP-2 · 0 rails" } },
+      { clickTestId: "panel-rail-1" },
+      { expect: { text: "CP-2 · 1 rail" } },
+      { expect: { text: "→ CP-1" } },
+      { shot: { name: "panels", region: "main",
+        caption: "Several panels in one system: CP-2 holds rail 2, and the cable back to CP-1 leaves through its own gland" } },
+    ],
+  },
+  {
     name: "diagram",
     doc: CELL,
     viewport: { width: 2400, height: 1000 },            // wide: the whole diagram, no scrolling

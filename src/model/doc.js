@@ -73,7 +73,23 @@ export function sanitizeDoc(raw) {
     };
     if (!Object.keys(panel).length) panel = null;
   }
-  return { v: DOC_V, name: cleanName(raw.name) || DEF_NAME, rails, wires, free, ...(plc ? { plc } : {}), ...(sim ? { sim } : {}), ...(panel ? { panel } : {}) };
+  // panels (v0.2 multi-panel): names, enclosure, rail ids, door positions, off-door list
+  const railIdSet = new Set(rails.map((r) => r.id));
+  const fu = new Set(free.map((f) => f.uid));
+  const panels = (Array.isArray(raw.panels) ? raw.panels : []).filter((p) => p && typeof p.id === "string").slice(0, 50).map((p) => {
+    const door = {};
+    if (p.door && typeof p.door === "object")
+      for (const [u, q] of Object.entries(p.door))
+        if (fu.has(u)) door[u] = q && Number.isFinite(q.x) && Number.isFinite(q.y) ? { x: Math.round(q.x), y: Math.round(q.y) } : null;
+    return {
+      id: p.id.slice(0, 40), name: (typeof p.name === "string" && p.name.trim() ? p.name : "CP").slice(0, 24),
+      ...(typeof p.encl === "string" ? { encl: p.encl.slice(0, 40) } : {}),
+      rails: (Array.isArray(p.rails) ? p.rails : []).filter((r) => railIdSet.has(r)),
+      door, off: (Array.isArray(p.off) ? p.off : []).filter((u) => fu.has(u)),
+    };
+  });
+  if (panels.length) panel = null;
+  return { v: DOC_V, name: cleanName(raw.name) || DEF_NAME, rails, wires, free, ...(plc ? { plc } : {}), ...(sim ? { sim } : {}), ...(panel ? { panel } : {}), ...(panels.length ? { panels } : {}) };
 }
 
 // counts what sanitizeDoc threw away, so an import can say so out loud

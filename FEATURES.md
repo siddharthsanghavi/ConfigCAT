@@ -200,6 +200,12 @@ brand's color) on its right side. Note: these are name-in-color badges,
 - **Wiring / Panel tabs and zoom**: the main area switches between the
   wiring canvas and the panel. Each has its own zoom (−, +, Fit, or
   Ctrl + mouse wheel, 25–400 %); dragging and wiring work at any zoom.
+- **Several panels per system**: on the Panel tab, "+ Add panel" makes
+  CP-2, CP-3…; each panel has its own name, enclosure, rails (tick the
+  rails it holds) and door. Every door operator is assigned to one
+  panel's door or to "field". A cable between rails in different panels
+  leaves through a gland marked "→ CP-n" in each. Older projects with one
+  panel open as CP-1.
 - **Panel view** (the "Panel" tab or toolbar button): the rails drawn to scale on the
   mounting plate of a real enclosure: Rittal AX (9 sizes), KX (3), VX25
   (3), and SCE NEMA 1 "N" and NEMA 4/12/4X "EL" (5, in mm and inches) with

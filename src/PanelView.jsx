@@ -6,6 +6,8 @@
 
 import React, { useMemo, useRef, useState } from "react";
 import { ENCLOSURES, enclosureById, panelLayout, smallestFit, P } from "./model/enclosures.js";
+import { DOOR_KINDS } from "./model/panels.js";
+export { DOOR_KINDS };
 
 const BRANDS = [["Rittal", ["AX", "KX", "VX25"]], ["SCE", ["N", "EL"]]];
 const SERIES = { AX: "AX compact", KX: "KX terminal box", VX25: "VX25 floor-standing", N: "NEMA 1 (N)", EL: "NEMA 4/12/4X (EL)" };
@@ -15,10 +17,10 @@ const inch = (v) => `${(+v).toFixed(v % 1 ? 2 : 0)}″`;
 /* Operators that go through the door: 22 mm push-buttons, selectors and
  * pilot lamps, e-stops, and the main disconnect handle. Sizes are the
  * usual front-plate footprints, drawn schematically. */
-export const DOOR_KINDS = new Set(["btn", "estop", "disconnect"]);
 const doorSize = (d) => d.kind === "estop" ? 60 : d.kind === "disconnect" ? 76 : 30;
 
-export default function PanelView({ rails, wires, free = [], pos, byId, fnColor, panel = {}, enclId, setEncl, setPanel, onClose, C, S, download, inline = false, zoom = 1 }) {
+export default function PanelView({ rails, wires, free = [], pos, byId, fnColor, panel = {}, enclId, setEncl, setPanel, onClose, C, S, download, inline = false, zoom = 1,
+  railNos, pid, panels = [], doorOf = null, setOpDoor = null, otherPanelOf = () => null }) {
   const svgRef = useRef(null);
   const auto = useMemo(() => smallestFit(rails, byId, "Rittal") || smallestFit(rails, byId) || ENCLOSURES[0], [rails, byId]);
   const e = enclosureById[enclId] || auto;
@@ -42,7 +44,7 @@ export default function PanelView({ rails, wires, free = [], pos, byId, fnColor,
   // operators in the drawing that can go on the door; on by default
   const ops = free.map((f) => ({ f, d: byId[f.catId] })).filter((x) => x.d && DOOR_KINDS.has(x.d.kind));
   const off = new Set(panel.off || []);
-  const onDoor = ops.filter((x) => !off.has(x.f.uid));
+  const onDoor = ops.filter((x) => (doorOf ? doorOf[x.f.uid] === pid : !off.has(x.f.uid)));
   const doorUids = new Set(onDoor.map((x) => x.f.uid));
   const [dragPos, setDragPos] = useState(null); // { uid, x, y } while dragging
   const doorPos = (x, k) => {
@@ -56,6 +58,7 @@ export default function PanelView({ rails, wires, free = [], pos, byId, fnColor,
     const o = new Set(p.off || []); on ? o.delete(uid) : o.add(uid);
     return { ...p, off: [...o] };
   });
+  const nameOf = (id) => panels.find((q) => q.id === id)?.name;
 
   // field wires: a drop from the clamp into the duct under its rail;
   // field devices: one gland each, along the bottom
@@ -69,7 +72,9 @@ export default function PanelView({ rails, wires, free = [], pos, byId, fnColor,
     });
     if (railEnds.length === 1) {
       const f = ends.find((e2) => !at[e2.uid]);
-      if (f && pos[f.uid] && !doorUids.has(f.uid)) fieldDev.set(f.uid, pos[f.uid].d);
+      const other = f && otherPanelOf(f.uid);
+      if (other) fieldDev.set("panel:" + other, { id: `→ ${other}` });
+      else if (f && pos[f.uid] && !doorUids.has(f.uid) && !(doorOf && doorOf[f.uid])) fieldDev.set(f.uid, pos[f.uid].d);
     }
   });
   const glands = [...fieldDev.entries()].map(([uid, d], k, arr) => ({ uid, d, x: px + P.DUCT_W + (L.u.W - P.DUCT_W) * (k + 1) / (arr.length + 1) }));
@@ -93,7 +98,11 @@ export default function PanelView({ rails, wires, free = [], pos, byId, fnColor,
   };
   const onUp = () => {
     const g = dragRef.current; dragRef.current = null;
-    if (g && dragPos) setPanel((p) => ({ ...p, door: { ...(p.door || {}), [g.uid]: { x: Math.round(dragPos.x), y: Math.round(dragPos.y) } } }));
+    if (g && dragPos) {
+      const at = { x: Math.round(dragPos.x), y: Math.round(dragPos.y) };
+      if (setOpDoor) setOpDoor(g.uid, pid, at);
+      else setPanel((p) => ({ ...p, door: { ...(p.door || {}), [g.uid]: at } }));
+    }
     setDragPos(null);
   };
 
@@ -104,11 +113,11 @@ export default function PanelView({ rails, wires, free = [], pos, byId, fnColor,
   };
 
   return (
-    <div style={inline ? { padding: "46px 16px 16px" } : S.modalWrap} onClick={inline ? undefined : onClose}>
+    <div style={inline ? { padding: "10px 16px 16px" } : S.modalWrap} onClick={inline ? undefined : onClose}>
       <div style={inline ? { background: "#fff", borderRadius: 10, padding: 16, border: `1px solid ${C.line}` } : { ...S.modal, maxWidth: "96vw", width: 1180 }}
         onClick={(ev) => ev.stopPropagation()} data-testid="panel-view">
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
-          <span style={{ ...S.inspId, fontSize: 16 }}>Panel · {e.brand} {e.id}</span>
+          <span style={{ ...S.inspId, fontSize: 16 }}>{nameOf(pid) ? `${nameOf(pid)} · ` : "Panel · "}{e.brand} {e.id}</span>
           <div style={{ display: "flex", gap: 8 }}>
             <button style={S.btnGhost} onClick={exportSvg}>Export SVG</button>
             {!inline && <button style={S.btnGhost} onClick={onClose}>✕ Close</button>}
@@ -151,7 +160,7 @@ export default function PanelView({ rails, wires, free = [], pos, byId, fnColor,
                         );
                       })}
                       <text x={T(Math.min(railX + L.lens[ri], px + L.u.W - 90)) + 6} y={T(y + 12)} fontSize="8" fontWeight="700" fill={over ? "#D71920" : "#59616A"}>
-                        RAIL {ri + 1} · {Math.round(L.lens[ri])} / {Math.round(L.railLen)} mm{over ? " · TOO LONG" : ""}
+                        RAIL {railNos ? railNos[ri] : ri + 1} · {Math.round(L.lens[ri])} / {Math.round(L.railLen)} mm{over ? " · TOO LONG" : ""}
                       </text>
                     </g>
                   );
@@ -161,11 +170,11 @@ export default function PanelView({ rails, wires, free = [], pos, byId, fnColor,
                   <path key={d.id} d={`M ${T(d.x)} ${T(d.y0)} L ${T(d.x)} ${T(ductY(d.ri + 1) + 8)}`} stroke="#2C4FA3" strokeWidth="1.1" fill="none" opacity="0.85" />
                 ))}
                 {/* glands and the cables to them */}
-                {glands.map((g) => (
+                {glands.map((g, gk) => (
                   <g key={g.uid}>
                     <path d={`M ${T(g.x)} ${T(ductY(rails.length) + P.DUCT_H - 6)} L ${T(g.x)} ${T(e.H) + 14}`} stroke="#3B4148" strokeWidth="2" fill="none" />
                     <rect x={T(g.x) - 7} y={T(e.H) - 1} width="14" height="9" rx="2" fill="#4A5158" />
-                    <text x={T(g.x)} y={T(e.H) + 26} fontSize="7.5" textAnchor="middle" fill="#4A5158">{g.d?.id?.slice(0, 14)}</text>
+                    <text x={T(g.x)} y={T(e.H) + 24 + (gk % 2) * 11} fontSize="7.5" textAnchor="middle" fill="#4A5158">{g.d?.id?.slice(0, 14)}</text>
                   </g>
                 ))}
                 {/* dimensions */}
@@ -196,7 +205,7 @@ export default function PanelView({ rails, wires, free = [], pos, byId, fnColor,
                 })}
                 {onDoor.length === 0 && (
                   <text x={T(e.W) / 2} y={T(e.H) / 2} fontSize="10" textAnchor="middle" fill="#5E666E">
-                    Add push-buttons, e-stops, lamps or a disconnect to the drawing to mount them here
+                    No operators on this door
                   </text>
                 )}
               </g>
@@ -251,14 +260,20 @@ export default function PanelView({ rails, wires, free = [], pos, byId, fnColor,
             </table>
             {ops.length > 0 && (
               <div style={{ marginTop: 12 }}>
-                <div style={{ fontSize: 11, color: C.muted, marginBottom: 4 }}>On the door (drag to place)</div>
+                <div style={{ fontSize: 11, color: C.muted, marginBottom: 4 }}>Door operators (drag on the door to place)</div>
                 {ops.map((x) => (
                   <label key={x.f.uid} style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 12, padding: "2px 0" }}>
-                    <input type="checkbox" checked={doorUids.has(x.f.uid)} onChange={(ev) => setOnDoor(x.f.uid, ev.target.checked)} />
+                    {doorOf ? (
+                      <select aria-label={`Door for ${x.d.id}`} value={doorOf[x.f.uid] ?? ""} onChange={(ev) => setOpDoor(x.f.uid, ev.target.value || null)}
+                        style={{ fontSize: 11.5, padding: "1px 2px" }}>
+                        {panels.map((q) => <option key={q.id} value={q.id}>{q.name} door</option>)}
+                        <option value="">field</option>
+                      </select>
+                    ) : <input type="checkbox" checked={doorUids.has(x.f.uid)} onChange={(ev) => setOnDoor(x.f.uid, ev.target.checked)} />}
                     <span>{x.d.id}</span><span style={{ color: C.muted }}>{x.d.name}</span>
                   </label>
                 ))}
-                <div style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>Unticked operators are field devices, with a gland.</div>
+                <div style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>Operators set to "field" are field devices, with a gland.{nameOf(pid) ? "" : ""}</div>
               </div>
             )}
             <p style={{ color: C.muted, fontSize: 11, marginTop: 10 }}>
