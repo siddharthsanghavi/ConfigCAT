@@ -75,6 +75,34 @@ export const FEED12 = {
   // LEDs, the red overcurrent LED (EL9505…9515), a third green one (EL9560)
   ...Object.fromEntries([["EL9505", "5V"], ["EL9508", "8V"], ["EL9510", "10V"], ["EL9512", "12V"], ["EL9515", "15V"]].map(([id, v]) =>
     [id, { mark: "grey", g: FEED_GROUPS, leds: ["us", "us", "diag"], tabs: { "+": { text: v, fs: 6.4 } } }])),
+  // EL9520 (AS-i potential feed with filter; clamps from the product
+  // picture): 1 Uin + / 5 Uin −, 2 / 6 ASI+, 3 / 7 ASI−, 4 / 8 unlabelled
+  EL9520: { mark: "grey", leds: ["us", "us"],
+    g: [
+      { labels: ["Uin+", "Uin−"], colors: ["red", "blue"] },
+      { labels: ["ASI+", "ASI+"], colors: ["gy", "gy"] },
+      { labels: ["ASI−", "ASI−"], colors: ["gy", "gy"] },
+      { labels: ["NC", "NC"],     colors: ["gy", "gy"] },
+    ],
+    tabs: {
+      "Uin+": { fill: "#D3262B", edge: "#9B191D", ink: "#FFFFFF", text: "Uin", fs: 6 },
+      "Uin−": { fill: "#2C7BC0", edge: "#1D5A90", ink: "#FFFFFF", text: "Uin", fs: 6 },
+      "ASI+": { fill: "#E2D53A", edge: "#B3A71E", ink: "#2A2B10", text: "ASI+", fs: 5.6 },
+      "ASI−": { fill: "#E2D53A", edge: "#B3A71E", ink: "#2A2B10", text: "ASI−", fs: 5.6 },
+    } },
+  // EL9501 (0…20 V supply, fed from the power contacts; product picture):
+  // 1 / 5 U₀ out, 2 / 6 +, 3 / 7 −, 4 / 8 GND (output reference)
+  EL9501: { mark: "grey", leds: ["us", "us", "diag", "us"],
+    g: [
+      { labels: ["U0", "U0"],   colors: ["red", "red"] },
+      { labels: ["+", "+"],     colors: ["red", "red"] },
+      { labels: ["−", "−"],     colors: ["blue", "blue"] },
+      { labels: ["GND", "GND"], colors: ["blue", "blue"] },
+    ],
+    tabs: {
+      U0: { fill: "#D3262B", edge: "#9B191D", ink: "#FFFFFF", text: "U₀", fs: 6.4 },
+      GND: { fill: "#2C7BC0", edge: "#1D5A90", ink: "#FFFFFF", text: "GND", fs: 5.6 },
+    } },
   EL9560: { mark: "grey", g: FEED_GROUPS, leds: ["us", "us", null, null, "us"], tabs: { "+": { text: "U₀", fs: 6.4 }, "−": { text: "0V", fs: 6.4 } } },
   // special terminals (board 03d): EL9195 shield feed (1 ↔ 5 bridged, blank
   // grey tabs), EL9540 / EL9550 surge filters, EL922x electronic fuses
