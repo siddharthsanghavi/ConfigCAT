@@ -313,7 +313,9 @@ export function buildCircuit(doc, byId, pos, wireById, station) {
 
   // a box-supplied sensor: its signal goes straight to an IP67 box channel
   // over one M8/M12 cable, which carries the supply too
-  return { links, switches, supplies, fixed, loads, coils, sensors, powerPins, railDo, freeDo, diNode, aiNode, wired, groupOf, groups };
+  const kindOf = {};
+  for (const uid in pos) if (pos[uid].d?.kind) kindOf[uid] = pos[uid].d.kind;
+  return { links, switches, supplies, fixed, loads, coils, sensors, powerPins, railDo, freeDo, diNode, aiNode, wired, groupOf, groups, kindOf };
 }
 
 /**
@@ -415,7 +417,8 @@ function solveOnce(cir, st, tripped, overload) {
   }
 
   const on = (a, b) => level(a) === "p24" && level(b) === "gnd";
-  return { level, on, supplyOn, sensorOut, doLive, noUp, shorts, newTrips, newOverloads, find: (n) => uf.find(n) };
+  const srcOf = (node) => lv.get(uf.find(node))?.src || [];
+  return { level, on, supplyOn, sensorOut, doLive, noUp, shorts, newTrips, newOverloads, srcOf, find: (n) => uf.find(n) };
 }
 
 /** Everything a tick needs from a solve, in plain data. */

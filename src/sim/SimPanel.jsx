@@ -50,6 +50,12 @@ export default function SimPanel({ sim, code, setCode, runtimeId, setRuntime, on
           {sim.dirty ? "Download changes" : "Download"}
         </button>
         <span style={{ flex: 1 }} />
+        {(view?.supplies || []).map((x) => (
+          <span key={x.uid} title={`${x.id}: live 24 V load, from typical per-load values${x.ratedA ? ` (rated ${x.ratedA} A)` : ""}`}
+            style={{ fontSize: 11, fontFamily: mono, color: !x.on ? C.brand : x.ratedA && x.a > x.ratedA ? C.brand : C.ink }}>
+            {x.id} {x.on ? `≈${x.a.toFixed(2)} A${x.ratedA ? ` / ${x.ratedA} A` : ""}` : "OFF"}
+          </span>
+        ))}
         <span style={{ fontSize: 11, color: C.muted, fontFamily: mono }}>
           {station.slaves.length} slaves · WKC {view?.wkc ?? 0}/{view?.expectWkc ?? 0} · cycle {station.runtime.periodMs} ms · scan {(view?.scanMs || 0).toFixed(3)} ms
         </span>

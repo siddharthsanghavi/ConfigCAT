@@ -137,3 +137,28 @@ describe("fault injection on the hero cell", () => {
     expect(sw.Y).toBe(true);
   });
 });
+
+describe("load currents", async () => {
+  const { loadCurrents, TYPICAL_A } = await import("../src/sim/loads.js");
+  const { doc, pos } = heroDoc();
+  const station = buildStation(doc, byId, pos, wireById, undefined);
+  const pt = (uid, lb) => pos[uid].geom.pts.findIndex((p) => p.label === lb);
+  const d2 = { ...doc, wires: [...doc.wires,
+    { id: "up+", type: "rd", a: { uid: "f1", pt: pt("f1", "+") }, b: { uid: "u20", pt: pt("u20", "+") } },
+    { id: "up-", type: "bk", a: { uid: "f1", pt: pt("f1", "−") }, b: { uid: "u20", pt: pt("u20", "−") } },
+    { id: "tlC", type: "bk", a: { uid: "f7", pt: pt("f7", "C") }, b: { uid: "f1", pt: pt("f1", "−") } }] };
+  const cir = buildCircuit(d2, byId, pos, wireById, station);
+  const chans = cir.railDo.filter((x) => x.uid === "u22");
+
+  it("nothing on: no load current", () => {
+    const sol = solveCircuit(cir, { act: {}, outputs: new Map() });
+    expect(loadCurrents(cir, sol).loads).toHaveLength(0);
+  });
+  it("two stack-light segments on: booked to the 24 V source through the outputs", () => {
+    const sol = solveCircuit(cir, { act: {}, outputs: new Map([[chans[0].key, true], [chans[1].key, true]]) });
+    const r = loadCurrents(cir, sol);
+    expect(r.loads).toHaveLength(2);
+    expect(r.unknown).toBe(0);
+    expect(r.perSupply.f1).toBeCloseTo(2 * TYPICAL_A.stack);
+  });
+});

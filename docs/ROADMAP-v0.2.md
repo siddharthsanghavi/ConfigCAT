@@ -105,8 +105,11 @@ tab in the Simulate panel, saved in `doc.sim.faults`, puzzle mode hides the
 list): open wire, high-resistance joint (open under load), short to 0 V,
 short to PE (= 0 V under PELV), swapped wires, sensor stuck on / off, blown
 supply fuse, missing Up feed. Each is tested on the hero cell. The 24 V
-bench source is now a supply, so it can overload and blow. Not yet: E-bus
-break, slave stuck in SAFEOP, summed load currents, the sim clock.
+bench source is now a supply, so it can overload and blow. Live load current per 24 V supply is in
+(`src/sim/loads.js`, shown in the Simulate toolbar as ≈ A / rated A). The
+catalog has no per-load currents, so it uses typical values per load type,
+labelled as estimates. Not yet: E-bus break, slave stuck in SAFEOP, the sim
+clock.
 
 ### M2 · Instruments — v0.2 scope
 Both instruments float over the canvas as panels. Their probes clip onto

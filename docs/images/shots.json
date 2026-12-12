@@ -38,7 +38,7 @@
       "file": "docs/images/simulate.png",
       "width": 3360,
       "height": 2520,
-      "kb": 1398,
+      "kb": 1401,
       "caption": "Simulate: a TwinCAT master runs the I/O check program; the sensor lights its input LED, the stack light follows the output"
     },
     {
@@ -46,7 +46,7 @@
       "file": "docs/images/faults.png",
       "width": 3360,
       "height": 2520,
-      "kb": 1383,
+      "kb": 1386,
       "caption": "Fault injection: the photo-eye is stuck on, so its input reads 1 with nothing in front of it"
     },
     {

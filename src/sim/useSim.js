@@ -10,6 +10,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { buildStation, ioChannels } from "./station.js";
 import { buildCircuit, solveCircuit, readCircuit } from "./electrical.js";
 import { applyFaults, faultedDoc } from "./faults.js";
+import { loadCurrents } from "./loads.js";
 import { createPlc, starterProgram } from "./plc.js";
 
 // actuators: momentary buttons follow the pointer; everything else toggles
@@ -173,6 +174,9 @@ export function useSim({ enabled, doc, byId, pos, wireById, runtimeId, code }) {
       if (now - lastPub < 33) return;
       lastPub = now;
       const v = buildView({ S, Cc, sol, rd, alive, eff, ioVal, st, p, fault, pos, doc, wireById, act: act.current, plcRun: runRef.current });
+      // live 24 V load per supply (typical per-load values, shown as ≈)
+      const lc = loadCurrents(Cc, sol);
+      v.supplies = Cc.supplies.map((x) => ({ uid: x.uid, id: pos[x.uid]?.d?.id, on: !!sol.supplyOn[x.uid], ratedA: pos[x.uid]?.d?.psuA || null, a: +(lc.perSupply[x.uid] || 0).toFixed(3) }));
       const sig = JSON.stringify(v);
       if (sig !== lastSig) { lastSig = sig; setView(v); }
     };
