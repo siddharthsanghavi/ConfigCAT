@@ -10,7 +10,7 @@ import { validateStation, classifyPoint } from "./validate";
 import { WIRES, wireById } from "./model/wires.js";
 import { sanitizeDoc, droppedBy, cleanName, DEF_NAME, DOC_V } from "./model/doc.js";
 import { ebusLayout, ebusBudget } from "./model/ebus.js";
-import { buildStation } from "./sim/station.js";
+import { buildStation, railPointRole, freeSlaveChannels } from "./sim/station.js";
 import { frameStats, dcDelays } from "@plcsim/ecat/model.js";
 import { cableSchedule, scheduleCsv } from "./model/schedule.js";
 import { spareCapacity, spareText } from "./model/spare.js";
@@ -619,9 +619,31 @@ export default function BeckhoffConfigurator() {
     setWiresW((w) => [...w, { id: `w${Date.now()}`, a, b, type, label: "" }]);
     showFlash(`✓ ${wireById[type].name}`);
   };
+  // Simulate: right-click a digital I/O clamp to force it on, then off, then release
+  const forceAt = (uid, pt) => {
+    const P = layout.pos[uid];
+    if (!P) return;
+    const p = P.geom?.pts?.[pt];
+    let key = null, r = null;
+    if (P.free) {
+      const c = freeSlaveChannels(P.d, P.geom.pts).find((x) => x.pt === pt);
+      if (c) { key = `${uid}:${c.ch}`; r = c.r; }
+    } else if (p) {
+      const c = railPointRole(P.d, p.label);
+      if (c && ["di", "do", "ai", "ao"].includes(c.r)) { key = `${uid}:${c.n ?? c.ch}`; r = c.r; }
+    }
+    if (!key || !sim.station?.chans.some((c) => c.key === key)) return showFlash("Not an I/O channel on the bus");
+    if (r === "ai" || r === "ao") return showFlash("Force analog values from the I/O table");
+    const f = sim.forces[key];
+    const next = f === undefined ? true : f === true ? false : null;
+    sim.setForce(key, next);
+    const name = sim.station.chans.find((c) => c.key === key)?.name || key;
+    showFlash(next === null ? `${name}: force released` : `${name}: forced ${next ? "ON" : "OFF"}`);
+  };
   // returns true when the press was used (the caller then stops it bubbling
   // up to the device, so the device does not start dragging)
   const pointDown = (uid, pt, e) => {
+    if (simOn && e?.button === 2) { forceAt(uid, pt); return true; }
     if (simOn && scope.on && scope.pick !== null) {
       setScope((s) => ({ ...s, chans: s.chans.map((c, k) => (k === s.pick ? { src: "pt", uid, pt, vdiv: c?.src === "pt" ? c.vdiv : undefined } : c)), pick: null }));
       return true;
@@ -1562,7 +1584,7 @@ export default function BeckhoffConfigurator() {
               )}
             </div>
           )}
-          <svg ref={svgRef} xmlns="http://www.w3.org/2000/svg" width={layout.canvasW * zoomW} height={layout.canvasH * zoomW}
+          <svg ref={svgRef} onContextMenu={(e) => { if (simOn) e.preventDefault(); }} xmlns="http://www.w3.org/2000/svg" width={layout.canvasW * zoomW} height={layout.canvasH * zoomW}
             viewBox={`0 0 ${layout.canvasW} ${layout.canvasH}`} style={{ display: "block" }}
             onDragOver={(e) => e.preventDefault()} onDrop={onCanvasDrop}
             onPointerMove={onCanvasPointerMove} onPointerUp={endCanvasDrag}

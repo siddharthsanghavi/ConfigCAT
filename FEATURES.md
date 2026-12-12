@@ -313,6 +313,9 @@ disconnects on the canvas to operate them; the docked panel holds the rest.
 - **State machine**: INIT / PREOP (no process data), SAFEOP (inputs only,
   outputs held off), OP. The coupler RUN LED follows it: on, flashing or
   blinking.
+- **Forcing from the canvas**: while Simulate runs, right-click a digital
+  I/O clamp (rail terminal or EtherCAT box) to force it ON, again for OFF,
+  again to release. Analog values are forced from the I/O table.
 - **Ladder**: switch MAIN to Ladder in the Program tab. PLCSIM's rung
   editor: contacts (XIC / XIO / ONS), coils (OTE / OTL / OTU), timers,
   counters, compares, math, parallel branches; operands picked from the
