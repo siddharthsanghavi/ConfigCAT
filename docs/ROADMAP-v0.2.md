@@ -537,7 +537,9 @@ photos or logo artwork go into the app (see CLAUDE.md conventions).
 - #25 **Spare-capacity report.** *Done 2026-12-12:* sidebar card, free /
   total channels per terminal and per kind, copyable (`src/model/spare.js`).
 - #17 **Bandwidth / cycle-time estimate:** PLCSIM's `frameStats` already
-  computes this; show it in topology.
+  computes this; show it in topology. *Done 2026-12-12:* a strip above the topology:
+  slaves, process data, frame size and time on the wire, cycle, bus load,
+  ring delay and expected WKC.
 - **Realistic, drag-and-drop cables.** *Started 2026-11-09:* drag from any
   point and drop on another (no wire tool), hanging connector cables with
   RJ45 / M8 / M12 / fibre / PC / D-sub plugs, ferrule on field wire in the

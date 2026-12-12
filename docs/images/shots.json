@@ -21,16 +21,16 @@
       "scene": "topology",
       "file": "docs/images/topology.png",
       "width": 1764,
-      "height": 2200,
-      "kb": 175,
+      "height": 2320,
+      "kb": 204,
       "caption": "EtherCAT topology in the style of TwinCAT: E-bus and RJ45 links, a junction drop line, and devices that are not on the network"
     },
     {
       "scene": "topology-cabled",
       "file": "docs/images/topology-cabled.png",
       "width": 1764,
-      "height": 2488,
-      "kb": 184,
+      "height": 2608,
+      "kb": 214,
       "caption": "Topology built from the drawn cables: station 1, station 2, then the servo drive, IP67 box and valve terminal in cable order"
     },
     {
@@ -70,7 +70,7 @@
       "file": "docs/images/scope.png",
       "width": 3360,
       "height": 2520,
-      "kb": 1279,
+      "kb": 1278,
       "caption": "Oscilloscope: CH1 on the photo-eye's output while it sees, loses and sees its target"
     },
     {
@@ -118,7 +118,7 @@
       "file": "docs/images/projects.png",
       "width": 1312,
       "height": 694,
-      "kb": 113,
+      "kb": 114,
       "caption": "Named projects saved in the browser, plus JSON save and import"
     },
     {

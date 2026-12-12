@@ -192,7 +192,10 @@ brand's color) on its right side. Note: these are name-in-color badges,
   the E-bus**. Once EtherCAT cables are drawn, the order follows them
   from the master outward: field devices sit in the chain where they are
   cabled, a device off another port is drawn as a branch, and stations or
-  devices nobody cabled are listed apart. Exports PNG.
+  devices nobody cabled are listed apart. A strip above it estimates the
+  cyclic frame: slaves, process-data bytes, frame size and time on the
+  wire, cycle time, bus load, ring delay and expected working counter.
+  Exports PNG.
 
 - **One-click power feed**: when a station is over its E-bus budget the
   rail header offers "＋ Insert EL9410 before …", which puts the feed in

@@ -161,6 +161,7 @@ export const SCENES = [
       { wireMode: false },
       { press: "Topology" },
       { expect: { text: "follows the EtherCAT cables" } },
+      { expect: { text: "Expected WKC" } },
       { shot: { name: "topology-cabled", region: "modal",
         caption: "Topology built from the drawn cables: station 1, station 2, then the servo drive, IP67 box and valve terminal in cable order" } },
     ],

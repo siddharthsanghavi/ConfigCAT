@@ -11,6 +11,7 @@ import { WIRES, wireById } from "./model/wires.js";
 import { sanitizeDoc, droppedBy, cleanName, DEF_NAME, DOC_V } from "./model/doc.js";
 import { ebusLayout, ebusBudget } from "./model/ebus.js";
 import { buildStation } from "./sim/station.js";
+import { frameStats, dcDelays } from "./plcsim/ecat/model.js";
 import { cableSchedule, scheduleCsv } from "./model/schedule.js";
 import { spareCapacity, spareText } from "./model/spare.js";
 import { resolveId, bomRows as bomRowsOf, cableRows as cableRowsOf, bomText } from "./model/bom.js";
@@ -4505,17 +4506,28 @@ function TopologyModal({ rails, free, wires = [], pos, onClose }) {
   // Built from the real cables when the network is cabled: walk outward from
   // the master over EtherCAT cables (the simulator's station graph), depth
   // first, so a line runs down the page and a branch hangs off its port.
+  const station = useMemo(() => {
+    if (!pos) return null;
+    try { return buildStation({ name: "", rails, free: free || [], wires }, byId, pos, wireById); } catch { return null; }
+  }, [rails, free, wires, pos]);
+  // one process-data frame per cycle: its size, time on the wire, bus load,
+  // and the ring delay out to the last slave and back
+  const frame = useMemo(() => {
+    if (!station?.slaves.length) return null;
+    const f = frameStats(station.network, station.image);
+    const d = dcDelays(station.network);
+    return { ...f, ringUs: (2 * (d[d.length - 1]?.delayNs || 0)) / 1000 };
+  }, [station]);
   const net = useMemo(() => {
-    if (!pos || !wires.some((w) => wireById[w.type]?.net)) return null;
-    let S;
-    try { S = buildStation({ name: "", rails, free: free || [], wires }, byId, pos, wireById); } catch { return null; }
-    if (!S.master) return null;
+    if (!wires.some((w) => wireById[w.type]?.net)) return null;
+    const S = station;
+    if (!S?.master) return null;
     const order = [], parent = {}, seen = new Set();
     const dfs = (u) => { seen.add(u); order.push(u); for (const v of S.adj[u] || []) if (!seen.has(v)) { parent[v] = u; dfs(v); } };
     dfs(S.master.unit);
     if (order.length < 2) return null;
     return { S, order, parent };
-  }, [rails, free, wires, pos]);
+  }, [station, wires]);
 
   // free-placed devices that sit on the EtherCAT network: the kinds that are
   // EtherCAT by construction, plus anything from the ETG directory — every
@@ -4692,6 +4704,23 @@ function TopologyModal({ rails, free, wires = [], pos, onClose }) {
               A link is only drawn where the devices really touch: an end cover, a gap, a PSU or the next coupler breaks the E-bus.
               {net ? " The order follows the EtherCAT cables you drew, from the master outward; anything not cabled is listed below." : " Nothing is cabled yet, so stations are shown in rail order."}
             </p>
+            {frame && (
+              <div data-testid="frame-stats" style={{ display: "flex", gap: 6, flexWrap: "wrap", margin: "0 0 8px" }}>
+                {[
+                  ["Slaves", station.slaves.length],
+                  ["Process data", `${frame.payload} B`],
+                  ["Frame", `${frame.frameBytes} B · ${frame.frameUs.toFixed(1)} µs on the wire`],
+                  ["Cycle", `${frame.cycleUs >= 1000 ? `${frame.cycleUs / 1000} ms` : `${frame.cycleUs} µs`} (${station.runtime.name.split(" · ")[0]})`],
+                  ["Bus load", `${frame.busLoadPct < 0.1 ? "<0.1" : frame.busLoadPct.toFixed(1)} %`],
+                  ["Ring delay", `≈${frame.ringUs.toFixed(1)} µs`],
+                  ["Expected WKC", frame.wkc],
+                ].map(([k, v]) => (
+                  <span key={k} style={{ fontSize: 11.5, padding: "3px 9px", borderRadius: 10, background: C.bg, border: `1px solid ${C.line}` }}>
+                    <span style={{ color: C.muted }}>{k}</span> <b>{v}</b>
+                  </span>
+                ))}
+              </div>
+            )}
             <div className="scroll" style={{ overflow: "auto", maxHeight: "74vh" }}>
               <svg ref={tref} width={width} height={height} viewBox={`0 0 ${width} ${height}`} style={{ background: "#FBFCFD", borderRadius: 8 }}>
                 <defs>
