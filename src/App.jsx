@@ -15,7 +15,7 @@ import { frameStats, dcDelays } from "./plcsim/ecat/model.js";
 import { cableSchedule, scheduleCsv } from "./model/schedule.js";
 import { spareCapacity, spareText } from "./model/spare.js";
 import PanelView from "./PanelView.jsx";
-import { panelsOf, doorAssign, railPanelOf, setDoorOf, nextPanel, DOOR_KINDS } from "./model/panels.js";
+import { panelsOf, doorAssign, plateAssign, railPanelOf, setDoorOf, setPlateOf, nextPanel, DOOR_KINDS, PLATE_KINDS } from "./model/panels.js";
 import { resolveId, bomRows as bomRowsOf, cableRows as cableRowsOf, bomText } from "./model/bom.js";
 import {
   C24, ED, EKM_PTS, EKM_X3, EL12, FEED12, FEED_GROUPS, FUSED, HD16, PIN_LEDS, PIN_TABS, PX_PER_MM, RAIL_GAP, RAIL_PAD_X, RAIL_TOP, RAIL_Y, TH, TS_MODS, cxLayout, edPointY, feedGroupsFor, fk, freeGeom, plugY, pointGeom, portCount,
@@ -1501,7 +1501,8 @@ export default function BeckhoffConfigurator() {
             const setCur = (fn) => setPanels((all) => all.map((p) => (p.id === cur.id ? fn(p) : p)));
             const opUids = free.filter((f) => DOOR_KINDS.has(byId[f.catId]?.kind)).map((f) => f.uid);
             const doorOf = doorAssign(ps, opUids);
-            const rp = railPanelOf(doc, ps);
+            const plateOf = plateAssign(ps, free.filter((f) => PLATE_KINDS.has(byId[f.catId]?.kind)).map((f) => f.uid));
+            const rp = { ...railPanelOf(doc, ps), ...Object.fromEntries(Object.entries({ ...doorOf, ...plateOf }).filter(([, v]) => v)) };
             const nameById = Object.fromEntries(ps.map((p) => [p.id, p.name]));
             const myRails = rails.map((r, i) => ({ r, n: i + 1 })).filter((x) => cur.rails.includes(x.r.id));
             return (
@@ -1537,6 +1538,7 @@ export default function BeckhoffConfigurator() {
                   fnColor={(d) => FN[d?.fn]?.c || "#7A828A"}
                   panel={cur} setPanel={setCur} pid={cur.id} panels={ps} doorOf={doorOf}
                   setOpDoor={(uid, pid, at) => setPanels((all) => setDoorOf(all, uid, pid, at))}
+                  plateOf={plateOf} setDevPlate={(uid, pid, at) => setPanels((all) => setPlateOf(all, uid, pid, at))}
                   otherPanelOf={(uid) => (rp[uid] && rp[uid] !== cur.id ? nameById[rp[uid]] : null)}
                   enclId={cur.encl} setEncl={(id) => setCur((p) => ({ ...p, encl: id }))}
                   onClose={() => setView("wiring")} C={C} S={S} download={download} />

@@ -205,6 +205,11 @@ brand's color) on its right side. Note: these are name-in-color badges,
   VX25 (3); SCE NEMA 1 "N" (7) and NEMA 3R/4/12 "EL" (12) with their
   subpanels. "Smallest" picks painted steel; stainless and plastic are
   chosen by hand.
+- **Cabinet devices on the plate**: supplies, relays, contactors, breakers,
+  fuse boxes, busbars, drives, switches and IPCs go on a panel's mounting
+  plate (first panel by default); drag them to place, or set one to
+  "field". Cables from them to field devices leave through a gland. Drawn
+  at a schematic size.
 - **Rittal accessories per panel**: the accessories rittal.com lists for the
   AX (gland plates, support strips, interior rails, swing frames, LED light,
   viewing windows, handles and lock inserts, hinges, roof, wall brackets,

@@ -127,11 +127,11 @@ export const P = { DUCT_W: 40, DUCT_H: 40, TERM_H: 100, GAP: 10, END: 10 };
 
 /* Lay the rails out on the plate: a horizontal 40 mm duct above and below
  * every rail, a vertical duct down the left. Returns sizes and fit. */
-export function panelLayout(rails, byId, e) {
+export function panelLayout(rails, byId, e, extraH = 0) {
   const u = usable(e);
   const lens = rails.map((r) => r.items.reduce((a, x) => a + (byId[x.catId]?.w || 0), 0) + 2 * P.END);
   const needW = P.DUCT_W + P.GAP + Math.max(0, ...lens) + P.GAP;
-  const needH = P.DUCT_H + rails.length * (P.GAP + P.TERM_H + P.GAP + P.DUCT_H);
+  const needH = P.DUCT_H + rails.length * (P.GAP + P.TERM_H + P.GAP + P.DUCT_H) + extraH;
   const railLen = u.W - P.DUCT_W - 2 * P.GAP;
   return { u, lens, needW, needH, railLen, fitsW: needW <= u.W, fitsH: needH <= u.H, fits: needW <= u.W && needH <= u.H };
 }
@@ -140,9 +140,9 @@ export function panelLayout(rails, byId, e) {
 /* Smallest enclosure that fits. Painted sheet steel (AX, KX, VX25, SCE carbon
  * steel) is preferred; stainless and plastic only when asked by series. */
 const PLAIN = (e) => !/stainless|plastic/i.test(e.series + " " + e.mat);
-export function smallestFit(rails, byId, brand, any = false) {
+export function smallestFit(rails, byId, brand, any = false, extraH = 0) {
   return ENCLOSURES.filter((e) => (!brand || e.brand === brand) && (any || PLAIN(e)))
-    .map((e) => ({ e, L: panelLayout(rails, byId, e) }))
+    .map((e) => ({ e, L: panelLayout(rails, byId, e, extraH) }))
     .filter((x) => x.L.fits)
     .sort((a, b) => a.L.u.W * a.L.u.H - b.L.u.W * b.L.u.H)[0]?.e || null;
 }

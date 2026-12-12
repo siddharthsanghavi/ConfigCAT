@@ -6,7 +6,7 @@
 
 import React, { useMemo, useRef, useState } from "react";
 import { ENCLOSURES, enclosureById, panelLayout, smallestFit, P } from "./model/enclosures.js";
-import { DOOR_KINDS } from "./model/panels.js";
+import { DOOR_KINDS, PLATE_KINDS } from "./model/panels.js";
 import { RITTAL_ACC } from "./model/accessories.js";
 export { DOOR_KINDS };
 
@@ -21,11 +21,17 @@ const inch = (v) => `${(+v).toFixed(v % 1 ? 2 : 0)}″`;
 const doorSize = (d) => d.kind === "estop" ? 60 : d.kind === "disconnect" ? 76 : 30;
 
 export default function PanelView({ rails, wires, free = [], pos, byId, fnColor, panel = {}, enclId, setEncl, setPanel, onClose, C, S, download, inline = false, zoom = 1,
-  railNos, pid, panels = [], doorOf = null, setOpDoor = null, otherPanelOf = () => null }) {
+  railNos, pid, panels = [], doorOf = null, setOpDoor = null, otherPanelOf = () => null, plateOf = null, setDevPlate = null }) {
   const svgRef = useRef(null);
-  const auto = useMemo(() => smallestFit(rails, byId, "Rittal") || smallestFit(rails, byId) || ENCLOSURES[0], [rails, byId]);
+  // cabinet devices on this panel's plate; drawn at a schematic size (the
+  // catalog has no mm outlines for them), in a band under the last duct
+  const cab = free.map((f) => ({ f, d: byId[f.catId] })).filter((x) => x.d && PLATE_KINDS.has(x.d.kind));
+  const onPlate = plateOf ? cab.filter((x) => plateOf[x.f.uid] === pid) : [];
+  const devSize = (d) => ({ w: Math.max(18, Math.round((d.fw || 60) * 0.5)), h: Math.max(30, Math.round((d.fh || 80) * 0.5)) });
+  const bandExtra = onPlate.length ? Math.max(...onPlate.map((x) => devSize(x.d).h)) + 2 * P.GAP : 0;
+  const auto = useMemo(() => smallestFit(rails, byId, "Rittal", false, bandExtra) || smallestFit(rails, byId, null, false, bandExtra) || ENCLOSURES[0], [rails, byId, bandExtra]);
   const e = enclosureById[enclId] || auto;
-  const L = useMemo(() => panelLayout(rails, byId, e), [rails, byId, e]);
+  const L = useMemo(() => panelLayout(rails, byId, e, bandExtra), [rails, byId, e, bandExtra]);
 
   // plate geometry in enclosure mm
   const px = (e.W - L.u.W) / 2, py = (e.H - L.u.H) / 2;
@@ -46,7 +52,7 @@ export default function PanelView({ rails, wires, free = [], pos, byId, fnColor,
   const ops = free.map((f) => ({ f, d: byId[f.catId] })).filter((x) => x.d && DOOR_KINDS.has(x.d.kind));
   const off = new Set(panel.off || []);
   const onDoor = ops.filter((x) => (doorOf ? doorOf[x.f.uid] === pid : !off.has(x.f.uid)));
-  const doorUids = new Set(onDoor.map((x) => x.f.uid));
+  const doorUids = new Set([...onDoor.map((x) => x.f.uid), ...onPlate.map((x) => x.f.uid)]);
   const [dragPos, setDragPos] = useState(null); // { uid, x, y } while dragging
   const doorPos = (x, k) => {
     if (dragPos?.uid === x.f.uid) return dragPos;
@@ -60,6 +66,15 @@ export default function PanelView({ rails, wires, free = [], pos, byId, fnColor,
     return { ...p, off: [...o] };
   });
   const nameOf = (id) => panels.find((q) => q.id === id)?.name;
+  const bandY = py + P.DUCT_H + rails.length * (P.GAP + P.TERM_H + P.GAP + P.DUCT_H) + P.GAP;
+  const platePos = (x, k) => {
+    if (dragPos?.uid === x.f.uid) return dragPos;
+    const p = panel.plate?.[x.f.uid];
+    if (p) return p;
+    let cx = px + P.DUCT_W + P.GAP;
+    for (let i = 0; i < k; i++) cx += devSize(onPlate[i].d).w + P.GAP;
+    return { x: cx, y: bandY };
+  };
 
   // field wires: a drop from the clamp into the duct under its rail;
   // field devices: one gland each, along the bottom
@@ -71,11 +86,19 @@ export default function PanelView({ rails, wires, free = [], pos, byId, fnColor,
       const o = at[e2.uid], n = o.d ? (pos[e2.uid]?.geom.pts.length || 1) : 1;
       drops.push({ id: w.id + e2.uid, x: o.x + o.w * ((e2.pt % 4) + 1) / 5, y0: termY(o.ri) + P.TERM_H * (0.25 + 0.5 * Math.floor(e2.pt / 4) / Math.max(1, Math.ceil(n / 4))), ri: o.ri });
     });
+    // a cable from a device on this plate to a field device (or another panel) leaves through a gland too
+    const mine = new Set(onPlate.map((x) => x.f.uid));
+    if (!railEnds.length && ends.some((e2) => mine.has(e2.uid))) {
+      const f = ends.find((e2) => !mine.has(e2.uid));
+      const other = f && otherPanelOf(f.uid);
+      if (other) fieldDev.set("panel:" + other, { id: `→ ${other}` });
+      else if (f && pos[f.uid] && !(doorOf && doorOf[f.uid]) && !(plateOf && plateOf[f.uid])) fieldDev.set(f.uid, pos[f.uid].d);
+    }
     if (railEnds.length === 1) {
       const f = ends.find((e2) => !at[e2.uid]);
       const other = f && otherPanelOf(f.uid);
       if (other) fieldDev.set("panel:" + other, { id: `→ ${other}` });
-      else if (f && pos[f.uid] && !doorUids.has(f.uid) && !(doorOf && doorOf[f.uid])) fieldDev.set(f.uid, pos[f.uid].d);
+      else if (f && pos[f.uid] && !doorUids.has(f.uid) && !(doorOf && doorOf[f.uid]) && !(plateOf && plateOf[f.uid])) fieldDev.set(f.uid, pos[f.uid].d);
     }
   });
   const glands = [...fieldDev.entries()].map(([uid, d], k, arr) => ({ uid, d, x: px + P.DUCT_W + (L.u.W - P.DUCT_W) * (k + 1) / (arr.length + 1) }));
@@ -87,21 +110,27 @@ export default function PanelView({ rails, wires, free = [], pos, byId, fnColor,
   const DX = T(e.W) + GAPF; // the door face is drawn to the right of the plate
 
   // drag an operator on the door (positions in door mm, from the hinge side)
-  const toMm = (ev) => {
+  const toMm = (ev, plate = false) => {
     const r = svgRef.current.getBoundingClientRect();
-    return { x: (ev.clientX - r.left - M - DX) / s, y: (ev.clientY - r.top - M) / s };
+    return { x: (ev.clientX - r.left - M - (plate ? 0 : DX)) / s, y: (ev.clientY - r.top - M) / s };
   };
   const dragRef = useRef(null);
   const onMove = (ev) => {
     const g = dragRef.current; if (!g) return;
-    const m = toMm(ev), half = g.size / 2;
+    const m = toMm(ev, g.plate);
+    if (g.plate) {
+      setDragPos({ uid: g.uid, x: Math.max(px, Math.min(px + L.u.W - g.w, m.x - g.dx)), y: Math.max(py, Math.min(py + L.u.H - g.h, m.y - g.dy)) });
+      return;
+    }
+    const half = g.size / 2;
     setDragPos({ uid: g.uid, x: Math.max(half + 10, Math.min(e.W - half - 10, m.x - g.dx)), y: Math.max(half + 10, Math.min(e.H - half - 10, m.y - g.dy)) });
   };
   const onUp = () => {
     const g = dragRef.current; dragRef.current = null;
     if (g && dragPos) {
       const at = { x: Math.round(dragPos.x), y: Math.round(dragPos.y) };
-      if (setOpDoor) setOpDoor(g.uid, pid, at);
+      if (g.plate) { if (setDevPlate) setDevPlate(g.uid, pid, at); }
+      else if (setOpDoor) setOpDoor(g.uid, pid, at);
       else setPanel((p) => ({ ...p, door: { ...(p.door || {}), [g.uid]: at } }));
     }
     setDragPos(null);
@@ -178,6 +207,18 @@ export default function PanelView({ rails, wires, free = [], pos, byId, fnColor,
                     <text x={T(g.x)} y={T(e.H) + 24 + (gk % 2) * 11} fontSize="7.5" textAnchor="middle" fill="#4A5158">{g.d?.id?.slice(0, 14)}</text>
                   </g>
                 ))}
+                {/* cabinet devices on the plate (schematic size), drag to place */}
+                {onPlate.map((x, k) => {
+                  const p = platePos(x, k), z = devSize(x.d);
+                  return (
+                    <g key={x.f.uid} transform={`translate(${T(p.x)},${T(p.y)})`} style={{ cursor: "grab" }} data-testid={`plate-${x.f.uid}`}
+                      onPointerDown={(ev) => { ev.stopPropagation(); const m = toMm(ev, true); dragRef.current = { uid: x.f.uid, plate: true, dx: m.x - p.x, dy: m.y - p.y, w: z.w, h: z.h }; }}>
+                      <rect width={T(z.w)} height={T(z.h)} rx="2" fill="#F4F5F6" stroke="#59616A" strokeWidth="0.8" strokeDasharray="3 2" />
+                      <rect width={T(z.w)} height={T(6)} fill={fnColor(x.d)} />
+                      <text x={T(z.w) / 2} y={T(z.h) / 2 + 3} fontSize={Math.min(7.5, T(z.w) / 6)} textAnchor="middle" fill="#30363C">{x.d.id.replace(/^[A-Z]+-/, "").slice(0, 12)}</text>
+                    </g>
+                  );
+                })}
                 {/* dimensions */}
                 <text x={T(e.W) / 2} y={-14} fontSize="10" textAnchor="middle" fill="#30363C">
                   {mm(e.W)}{e.inch ? ` (${inch(e.inch.w)})` : ""}
@@ -219,7 +260,7 @@ export default function PanelView({ rails, wires, free = [], pos, byId, fnColor,
               {BRANDS.map(([b, series]) => series.map((sr) => (
                 <optgroup key={b + sr} label={`${b} ${SERIES[sr]}`}>
                   {ENCLOSURES.filter((x) => x.brand === b && x.series === sr).sort((p, q) => p.W * p.H - q.W * q.H || p.D - q.D).map((x) => {
-                    const ok = panelLayout(rails, byId, x).fits;
+                    const ok = panelLayout(rails, byId, x, bandExtra).fits;
                     return <option key={x.id} value={x.id}>{x.id} · {x.W.toFixed(0)}×{x.H.toFixed(0)}×{x.D.toFixed(0)} mm{ok ? "" : " (too small)"}</option>;
                   })}
                 </optgroup>
@@ -238,7 +279,7 @@ export default function PanelView({ rails, wires, free = [], pos, byId, fnColor,
 
             <div style={{ marginTop: 10, display: "flex", gap: 6, flexWrap: "wrap" }}>
               {["Rittal", "SCE"].map((b) => {
-                const best = smallestFit(rails, byId, b);
+                const best = smallestFit(rails, byId, b, false, bandExtra);
                 return best && best.id !== e.id
                   ? <button key={b} style={S.btnGhost} onClick={() => pick(best.id)}>Smallest {b}: {best.id}</button> : null;
               })}
@@ -279,6 +320,22 @@ export default function PanelView({ rails, wires, free = [], pos, byId, fnColor,
                 ))}
               </div>
             )}
+            {plateOf && cab.length > 0 && (
+              <div style={{ marginTop: 12 }} data-testid="plate-list">
+                <div style={{ fontSize: 11, color: C.muted, marginBottom: 4 }}>Cabinet devices (drag on the plate to place)</div>
+                {cab.map((x) => (
+                  <label key={x.f.uid} style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 12, padding: "2px 0" }}>
+                    <select aria-label={`Plate for ${x.d.id}`} value={plateOf[x.f.uid] ?? ""} onChange={(ev) => setDevPlate(x.f.uid, ev.target.value || null)}
+                      style={{ fontSize: 11.5, padding: "1px 2px" }}>
+                      {panels.map((q) => <option key={q.id} value={q.id}>{q.name} plate</option>)}
+                      <option value="">field</option>
+                    </select>
+                    <span>{x.d.id}</span><span style={{ color: C.muted }}>{x.d.name}</span>
+                  </label>
+                ))}
+                <div style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>Drawn at a schematic size: the catalog has no mm outlines for these yet.</div>
+              </div>
+            )}
             {ops.length > 0 && (
               <div style={{ marginTop: 12 }}>
                 <div style={{ fontSize: 11, color: C.muted, marginBottom: 4 }}>Door operators (drag on the door to place)</div>
@@ -299,7 +356,7 @@ export default function PanelView({ rails, wires, free = [], pos, byId, fnColor,
             )}
             <p style={{ color: C.muted, fontSize: 11, marginTop: 10 }}>
               Sizes are from the makers' product pages. Layout rules: 40 mm slotted duct above and below each rail and down the left,
-              100 mm terminal height, 10 mm clearances and end stops. Free-placed devices are treated as field devices outside the panel.
+              100 mm terminal height, 10 mm clearances and end stops. Sensors, valves, motors and other free-placed devices are field devices, each with a gland.
             </p>
           </div>
         </div>

@@ -38,7 +38,7 @@
       "file": "docs/images/panel.png",
       "width": 1608,
       "height": 1492,
-      "kb": 66,
+      "kb": 63,
       "caption": "Panel view: the rails to scale on a Rittal AX mounting plate with wiring ducts and glands, and the door with its operators"
     },
     {
@@ -46,7 +46,7 @@
       "file": "docs/images/panels.png",
       "width": 1912,
       "height": 1938,
-      "kb": 115,
+      "kb": 113,
       "caption": "Several panels in one system: CP-2 holds rail 2, and the cable back to CP-1 leaves through its own gland"
     },
     {
@@ -86,7 +86,7 @@
       "file": "docs/images/scope.png",
       "width": 3360,
       "height": 2520,
-      "kb": 1267,
+      "kb": 1266,
       "caption": "Oscilloscope: CH1 on the photo-eye's output while it sees, loses and sees its target"
     },
     {
@@ -134,7 +134,7 @@
       "file": "docs/images/projects.png",
       "width": 1312,
       "height": 694,
-      "kb": 113,
+      "kb": 114,
       "caption": "Named projects saved in the browser, plus JSON save and import"
     },
     {

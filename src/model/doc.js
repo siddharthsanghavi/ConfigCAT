@@ -78,15 +78,19 @@ export function sanitizeDoc(raw) {
   const railIdSet = new Set(rails.map((r) => r.id));
   const fu = new Set(free.map((f) => f.uid));
   const panels = (Array.isArray(raw.panels) ? raw.panels : []).filter((p) => p && typeof p.id === "string").slice(0, 50).map((p) => {
-    const door = {};
-    if (p.door && typeof p.door === "object")
-      for (const [u, q] of Object.entries(p.door))
-        if (fu.has(u)) door[u] = q && Number.isFinite(q.x) && Number.isFinite(q.y) ? { x: Math.round(q.x), y: Math.round(q.y) } : null;
+    const pos = (o) => {
+      const out = {};
+      if (o && typeof o === "object")
+        for (const [u, q] of Object.entries(o))
+          if (fu.has(u)) out[u] = q && Number.isFinite(q.x) && Number.isFinite(q.y) ? { x: Math.round(q.x), y: Math.round(q.y) } : null;
+      return out;
+    };
+    const door = pos(p.door), plate = pos(p.plate);
     return {
       id: p.id.slice(0, 40), name: (typeof p.name === "string" && p.name.trim() ? p.name : "CP").slice(0, 24),
       ...(typeof p.encl === "string" ? { encl: p.encl.slice(0, 40) } : {}),
       rails: (Array.isArray(p.rails) ? p.rails : []).filter((r) => railIdSet.has(r)),
-      door, off: (Array.isArray(p.off) ? p.off : []).filter((u) => fu.has(u)),
+      door, ...(Object.keys(plate).length ? { plate } : {}), off: (Array.isArray(p.off) ? p.off : []).filter((u) => fu.has(u)),
       ...(p.acc && typeof p.acc === "object" ? { acc: Object.fromEntries(Object.entries(p.acc)
         .filter(([k, n]) => /^\d{7}$/.test(k) && Number.isInteger(n) && n > 0 && n < 1000)) } : {}),
     };

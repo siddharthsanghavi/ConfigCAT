@@ -287,7 +287,10 @@ CodePLC-style practice built on M1–M4.
 EL sizes and subpanels, ducts, fit check, smallest-fit pick, one gland per
 field device, saved as `doc.panel.encl`. Door face with draggable
 operators (btn / estop / disconnect kinds), saved as `doc.panel.door` /
-`off`. Still to do: devices placed on the plate or door by the user, gland sizes,
+`off`. Cabinet devices (supplies, relays, contactors, breakers, fuse boxes,
+busbars, drives, switches, IPCs) now go on a panel's plate, drag to place,
+saved in `panels[].plate`; drawn at a schematic size since the catalog has
+no mm outlines for them. Still to do: gland sizes,
 terminal blocks, depth check, panel states.
 Build the cabinet the station lives in. Devices go **inside** a Rittal or
 SCE enclosure, on the mounting plate or on the door, and every cable that
