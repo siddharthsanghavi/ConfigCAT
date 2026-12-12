@@ -11,7 +11,7 @@ const btn = { border: `1px solid ${C.line}`, background: C.panel, color: C.ink, 
 const on = { background: C.ink, color: "#fff", border: `1px solid ${C.ink}` };
 const head = { fontSize: 10.5, fontWeight: 700, color: C.muted, letterSpacing: 0.4, margin: "0 0 6px" };
 
-export default function SimPanel({ sim, code, setCode, runtimeId, setRuntime, onReset, faults = [], setFaults, faultTargets }) {
+export default function SimPanel({ sim, code, setCode, runtimeId, setRuntime, onReset, faults = [], setFaults, faultTargets, meterOn, toggleMeter }) {
   const [tab, setTab] = useState("io");
   const { station, view, errors } = sim;
   if (!station) return null;
@@ -49,6 +49,7 @@ export default function SimPanel({ sim, code, setCode, runtimeId, setRuntime, on
           title="Compile the program and load it into the simulated controller">
           {sim.dirty ? "Download changes" : "Download"}
         </button>
+        {toggleMeter && <button style={{ ...btn, ...(meterOn ? on : null) }} onClick={toggleMeter} title="Clip a multimeter's probes onto connection points">Multimeter</button>}
         <span style={{ flex: 1 }} />
         {(view?.supplies || []).map((x) => (
           <span key={x.uid} title={`${x.id}: live 24 V load, from typical per-load values${x.ratedA ? ` (rated ${x.ratedA} A)` : ""}`}

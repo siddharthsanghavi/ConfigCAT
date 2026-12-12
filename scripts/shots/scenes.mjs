@@ -203,6 +203,27 @@ export const SCENES = [
     ],
   },
   {
+    name: "meter",
+    doc: CELL,
+    viewport: { width: 1680, height: 1260 },
+    steps: [
+      { wires: CELL_WIRES },
+      { wire: [["f1", "+"], ["u20", "+"]] },
+      { wire: [["f1", M], ["u20", M]] },
+      { wire: [["f7", "C"], ["f1", M]] },
+      { wireMode: false },
+      { press: "▶ Simulate" },
+      { expect: { text: "PLC RUN" } },
+      { press: "Multimeter" },
+      { probe: ["u20", "+"] },
+      { probe: ["u20", "−"] },
+      { expect: { text: "24.00" } },
+      { wait: 300 },
+      { shot: { name: "meter", region: "viewport",
+        caption: "Multimeter: probes on the EK1100's Up supply read 24 V DC; the panel also logs a live-dead-live test" } },
+    ],
+  },
+  {
     name: "palette",
     doc: CELL,
     steps: [

@@ -114,6 +114,12 @@ slave stuck in SAFEOP (outputs held off) are in too. Not yet: the sim clock
 and its sample ring buffer (needed by the scope, M2).
 
 ### M2 · Instruments — v0.2 scope
+*Progress 2026-12-12:* the multimeter is in (`src/sim/meter.js`,
+`MeterPanel.jsx`, tested): V DC / V AC / Ω / continuity / mA, floating-net
+drift, live-Ω warning, series-only mA with a blowable fuse, prove-dead log.
+Diode mode and saving probes with the project are not done. The
+oscilloscope is not started.
+
 Both instruments float over the canvas as panels. Their probes clip onto
 connection points with the same picking as wire mode, using the existing
 `data-pt` targets.

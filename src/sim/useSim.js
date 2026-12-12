@@ -11,6 +11,7 @@ import { buildStation, ioChannels } from "./station.js";
 import { buildCircuit, solveCircuit, readCircuit } from "./electrical.js";
 import { applyFaults, faultedDoc, aliveSlaves, safeopStuck } from "./faults.js";
 import { loadCurrents } from "./loads.js";
+import { readMeter, meterFuseBlows } from "./meter.js";
 import { createPlc, starterProgram } from "./plc.js";
 
 // actuators: momentary buttons follow the pointer; everything else toggles
@@ -24,7 +25,9 @@ export const actuatorKind = (d) => {
 const ESM_RANK = { INIT: 0, PREOP: 1, SAFEOP: 2, OP: 3 };
 const RUN_LED = { INIT: false, PREOP: "blink", SAFEOP: "flash", OP: true };
 
-export function useSim({ enabled, doc, byId, pos, wireById, runtimeId, code }) {
+export function useSim({ enabled, doc, byId, pos, wireById, runtimeId, code, meter }) {
+  const meterRef = useRef(meter);
+  meterRef.current = meter;
   const station = useMemo(
     () => (enabled ? buildStation(doc, byId, pos, wireById, runtimeId) : null),
     [enabled, doc.rails, doc.free, doc.wires, pos, runtimeId] // eslint-disable-line react-hooks/exhaustive-deps
@@ -161,6 +164,8 @@ export function useSim({ enabled, doc, byId, pos, wireById, runtimeId, code }) {
       lastPub = now;
       const v = buildView({ S, Cc, sol, rd, alive, eff, ioVal, st, p, fault, pos, doc, wireById, act: act.current, plcRun: runRef.current });
       // live 24 V load per supply (typical per-load values, shown as ≈)
+      const mt = meterRef.current;
+      if (mt) v.meter = { ...readMeter(mt.mode, mt.red, mt.black, { cir: Cc, sol, wire: mt.wire }), blown: meterFuseBlows(mt.mode, mt.red, mt.black, sol) };
       const lc = loadCurrents(Cc, sol);
       v.supplies = Cc.supplies.map((x) => ({ uid: x.uid, id: pos[x.uid]?.d?.id, on: !!sol.supplyOn[x.uid], ratedA: pos[x.uid]?.d?.psuA || null, a: +(lc.perSupply[x.uid] || 0).toFixed(3) }));
       const sig = JSON.stringify(v);

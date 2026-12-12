@@ -38,7 +38,7 @@
       "file": "docs/images/simulate.png",
       "width": 3360,
       "height": 2520,
-      "kb": 1401,
+      "kb": 1402,
       "caption": "Simulate: a TwinCAT master runs the I/O check program; the sensor lights its input LED, the stack light follows the output"
     },
     {
@@ -46,8 +46,16 @@
       "file": "docs/images/faults.png",
       "width": 3360,
       "height": 2520,
-      "kb": 1386,
+      "kb": 1387,
       "caption": "Fault injection: the photo-eye is stuck on, so its input reads 1 with nothing in front of it"
+    },
+    {
+      "scene": "meter",
+      "file": "docs/images/meter.png",
+      "width": 3360,
+      "height": 2520,
+      "kb": 1342,
+      "caption": "Multimeter: probes on the EK1100's Up supply read 24 V DC; the panel also logs a live-dead-live test"
     },
     {
       "scene": "palette",

@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect, useRef } from "react";
 import { useSim, actuatorKind } from "./sim/useSim.js";
 import SimPanel from "./sim/SimPanel.jsx";
+import MeterPanel from "./sim/MeterPanel.jsx";
 import { jsPDF } from "jspdf";
 import { CATALOG, GROUPS } from "./catalog";
 import { ETG_BRANDS } from "./catalog-etg.js";
@@ -605,6 +606,7 @@ export default function BeckhoffConfigurator() {
   // returns true when the press was used (the caller then stops it bubbling
   // up to the device, so the device does not start dragging)
   const pointDown = (uid, pt, e) => {
+    if (simOn && meter.on) { meterPick(uid, pt); return true; }
     if (!wireMode) {
       if (simOn || !e) return false;
       e.preventDefault(); // no text selection while the cable is in the hand
@@ -843,6 +845,16 @@ export default function BeckhoffConfigurator() {
 
   // ---- simulation (PLCSIM engine over the drawn station) ----
   const [simOn, setSimOn] = useState(false);
+  // multimeter (M2): probes clip onto connection points while Simulate is on
+  const [meter, setMeter] = useState({ on: false, mode: "vdc", red: null, black: null, wire: null, next: "red", log: [], blown: false });
+  const meterPick = (uid, pt) => setMeter((m) => {
+    if (m.blown) return m;
+    if (m.mode === "ma") {
+      const w = doc.wires.find((x) => !wireById[x.type]?.net && ((x.a.uid === uid && x.a.pt === pt) || (x.b.uid === uid && x.b.pt === pt)));
+      return w ? { ...m, wire: w.id } : m;
+    }
+    return m.next === "red" ? { ...m, red: { uid, pt }, next: "black" } : { ...m, black: { uid, pt }, next: "red" };
+  });
   const setPlc = (patch) => setDoc((d) => ({ ...d, plc: { ...(d.plc || {}), ...patch } })); // not undoable
   const setFaults = (faults) => setDoc((d) => ({ ...d, sim: { ...(d.sim || {}), faults } })); // not undoable
   // what can take a fault: every field wire, and the devices by kind
@@ -863,7 +875,16 @@ export default function BeckhoffConfigurator() {
     }
     return { wires: ws, devices };
   }, [simOn, wires, layout]);
-  const sim = useSim({ enabled: simOn, doc, byId, pos: layout.pos, wireById, runtimeId: doc.plc?.runtime, code: doc.plc?.code });
+  const meterWire = meter.wire ? wires.find((w) => w.id === meter.wire) : null;
+  const sim = useSim({ enabled: simOn, doc, byId, pos: layout.pos, wireById, runtimeId: doc.plc?.runtime, code: doc.plc?.code,
+    meter: meter.on ? { mode: meter.mode, red: meter.red, black: meter.black, wire: meterWire } : null });
+  // a blown meter fuse stays blown until it is replaced
+  useEffect(() => { if (sim.view?.meter?.blown && !meter.blown) setMeter((m) => ({ ...m, blown: true })); }, [sim.view?.meter?.blown]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!simOn) setMeter((m) => ({ ...m, on: false })); }, [simOn]);
+  const meterLabel = {
+    pt: (p) => { const t = layout.pos[p.uid]; return t ? `${t.d.id} (${p.uid}) ${t.geom.pts[p.pt]?.label ?? p.pt}` : p.uid; },
+    wire: (id) => { const w = wires.find((x) => x.id === id); if (!w) return id; const f = (e) => meterLabel.pt(e); return `${f(w.a)} → ${f(w.b)}`; },
+  };
   const sv = simOn ? sim.view : null;
   useEffect(() => {
     if (!simOn) return undefined;
@@ -1304,6 +1325,13 @@ export default function BeckhoffConfigurator() {
 
         <div style={{ display: "flex", flexDirection: "column", minWidth: 0, minHeight: 0 }}>
         <main style={{ ...S.stage, flex: 1, minHeight: 0 }} className="scroll">
+          {simOn && meter.on && (
+            <div style={{ position: "sticky", top: 0, height: 0, zIndex: 6 }}>
+              <div style={{ position: "absolute", right: 12, top: 10 }}>
+                <MeterPanel meter={meter} setMeter={setMeter} reading={sim.view?.meter} label={meterLabel} onClose={() => setMeter((m) => ({ ...m, on: false }))} />
+              </div>
+            </div>
+          )}
           <svg ref={svgRef} xmlns="http://www.w3.org/2000/svg" width={layout.canvasW} height={layout.canvasH} style={{ display: "block" }}
             onDragOver={(e) => e.preventDefault()} onDrop={onCanvasDrop}
             onPointerMove={onCanvasPointerMove} onPointerUp={endCanvasDrag} onPointerLeave={endCanvasDrag}>
@@ -1547,13 +1575,30 @@ export default function BeckhoffConfigurator() {
                 </g>
               );
             })()}
+            {simOn && meter.on && [[meter.red, "#D71920", "V"], [meter.black, "#1C2126", "COM"]].map(([p, col, lb]) => {
+              if (!p || meter.mode === "ma") return null;
+              const q = absPoint(p.uid, p.pt); if (!q) return null;
+              return (
+                <g key={lb} pointerEvents="none">
+                  <path d={`M ${q.x} ${q.y} l ${lb === "V" ? -14 : 14} -26`} stroke={col} strokeWidth="3" strokeLinecap="round" />
+                  <circle cx={q.x} cy={q.y} r="4.5" fill={col} stroke="#fff" strokeWidth="1.5" />
+                  <text x={q.x + (lb === "V" ? -16 : 16)} y={q.y - 30} fill={col} fontSize="9" fontWeight="700" textAnchor="middle" fontFamily="system-ui">{lb}</text>
+                </g>
+              );
+            })}
+            {simOn && meter.on && meter.mode === "ma" && meterWire && (() => {
+              const a = absPoint(meterWire.a.uid, meterWire.a.pt), b = absPoint(meterWire.b.uid, meterWire.b.pt);
+              if (!a || !b) return null;
+              return <g pointerEvents="none">{[a, b].map((q, i) => <circle key={i} cx={q.x} cy={q.y} r="6" fill="none" stroke="#D71920" strokeWidth="2" strokeDasharray="3 2" />)}</g>;
+            })()}
           </svg>
         </main>
         {simOn && (
           <SimPanel sim={sim} code={sim.code} setCode={(code) => setPlc({ code })}
             runtimeId={doc.plc?.runtime} setRuntime={(runtime) => setPlc({ runtime: runtime || undefined })}
             onReset={() => setPlc({ code: undefined })}
-            faults={doc.sim?.faults || []} setFaults={setFaults} faultTargets={faultTargets} />
+            faults={doc.sim?.faults || []} setFaults={setFaults} faultTargets={faultTargets}
+            meterOn={meter.on} toggleMeter={() => setMeter((m) => ({ ...m, on: !m.on }))} />
         )}
         </div>
 

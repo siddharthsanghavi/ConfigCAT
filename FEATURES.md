@@ -270,6 +270,20 @@ disconnects on the canvas to operate them; the docked panel holds the rest.
   valve-bank/EP-box channel LEDs, and breaker/disconnect handles all move.
   Motors and axes animate when their drive is enabled. Energised wires glow
   (red 24 V, orange AC, magenta short).
+- **Faults tab**: inject an open wire, high-resistance joint (open under
+  load), short to 0 V or PE, swapped wires, sensor stuck on/off, blown
+  supply fuse, missing Up feed, E-bus break (that terminal and the rest of
+  its station drop off) or a slave stuck in SAFEOP. Puzzle mode hides the
+  list. Faults are saved with the project.
+- **Supply load**: the toolbar shows each 24 V supply's live load
+  (≈ A / rated A). The catalog has no per-load currents, so typical values
+  per load type are used and the totals are estimates.
+- **Multimeter**: V DC, V AC, Ω, continuity (beeps under 10 Ω) and mA DC.
+  Click a point for the red V probe, the next for COM. A floating net reads
+  a few volts of drift, never a clean 0. Ω on a live circuit warns and reads
+  nonsense. mA is series-only: click the terminal where a wire lands to
+  break the meter into it; probing across a supply in mA blows the meter
+  fuse. A prove-dead log checks live, dead, live.
 - **Limits today**: TwinSAFE terminals act as plain DI/DO (no FSoE
   watchdog). Analog inputs come only from the force slider. Relay-output
   terminals (EL2622) and IO-Link process data are not modelled yet. Only
