@@ -38,7 +38,7 @@ export const CELL = {
 };
 
 // every one of these goes through the app's own wire tool, which picks the cable
-const CELL_WIRES = [
+export const CELL_WIRES = [
   [["f1", "+"], ["u1", "24V"]],          // 24 V feed to both couplers
   [["f1", M], ["u1", "0V"]],
   [["f1", "+"], ["u20", "24V"]],

@@ -62,10 +62,13 @@ what". Build that once, test it, and fix known disagreements first.
 holds the one E-bus segment rule set; validation, topology and Simulate all
 use it, and tests cover it plus the BROKEN scene. Wire types and the doc
 code moved to `src/model/wires.js` / `src/model/doc.js`; docs carry
-`v: 2` with an optional `sim` block, and v0.1 files migrate on load. Still to
-do: `nets.js` with the hero-scene net test (needs `pointGeom` out of
-`App.jsx` first), tests for `pointGeom` / E-bus maths / BOM, and the
-remaining `App.jsx` split.
+`v: 2` with an optional `sim` block, and v0.1 files migrate on load. Device geometry (`pointGeom`, `freeGeom`,
+layout constants) moved to `src/model/geom.js` and is tested on all 2,007
+parts. The hero-cell net test passes: every field wire lands in one net,
+24 V / 0 V feeds sit at their levels, the e-stop loop is live, no shorts.
+The net model stays in `src/sim/electrical.js` (its union-find already does
+what `nets.js` was planned for). Still to do: tests for E-bus maths and the
+BOM, and the rest of the `App.jsx` split (faces, canvas, modals).
 
 *Done when* every wire in the hero scene resolves to the expected net in a
 unit test, and validation and topology agree on all three BROKEN-scene
