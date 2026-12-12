@@ -178,7 +178,12 @@ profiles are not carried over.
 engine vendored into `src/plcsim/` (copy of PLCSIM @ 4e9dba6, chosen until
 the submodule/merge decision below), the ST editor with VAR/AT, the INIT→OP
 state machine, forcing, the electrical solver (pulled forward from M1), and
-live LEDs on every face. Still to do from this section: the LD/FBD/SFC
+live LEDs on every face. *2026-12-12:* the engine runs from the PLCSIM
+submodule, and MAIN can be written in Ladder: PLCSIM's rung renderer is
+docked in the Program tab (`src/sim/LadderEditor.jsx`) with a toolbar for
+bits, timers, counters, compare and math, branches, an operand box with
+tag suggestions and live power flow; rungs are saved in `doc.plc.ld`.
+Still to do from this section: the FBD/SFC
 editors, right-click forcing on the canvas, inspector tag values, and the
 schema v2 bump.
 

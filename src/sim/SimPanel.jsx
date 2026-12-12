@@ -1,3 +1,4 @@
+import LadderEditor from "./LadderEditor.jsx";
 /* Docked panel shown while Simulate is on: runtime, EtherCAT state, the ST
  * program, live I/O with forcing, and what the simulator noticed. */
 
@@ -11,7 +12,7 @@ const btn = { border: `1px solid ${C.line}`, background: C.panel, color: C.ink, 
 const on = { background: C.ink, color: "#fff", border: `1px solid ${C.ink}` };
 const head = { fontSize: 10.5, fontWeight: 700, color: C.muted, letterSpacing: 0.4, margin: "0 0 6px" };
 
-export default function SimPanel({ sim, code, setCode, runtimeId, setRuntime, onReset, faults = [], setFaults, faultTargets, locks = [], setLocks, disconnects = [], meterOn, toggleMeter, scopeOn, toggleScope }) {
+export default function SimPanel({ sim, code, setCode, lang = "ST", setLang, rungs = [], setRungs, runtimeId, setRuntime, onReset, faults = [], setFaults, faultTargets, locks = [], setLocks, disconnects = [], meterOn, toggleMeter, scopeOn, toggleScope }) {
   const [tab, setTab] = useState("io");
   const { station, view, errors } = sim;
   if (!station) return null;
@@ -64,7 +65,7 @@ export default function SimPanel({ sim, code, setCode, runtimeId, setRuntime, on
       </div>
 
       <div style={{ display: "flex", gap: 4, padding: "6px 12px 0" }}>
-        {[["io", `I/O (${chans.length})`], ["prog", "Program (ST)"], ["msg", `Messages${nErr ? ` · ${nErr}` : ""}`], ["flt", `Faults${faults.length ? ` · ${faults.length}` : ""}`]].map(([k, l]) => (
+        {[["io", `I/O (${chans.length})`], ["prog", `Program (${lang})`], ["msg", `Messages${nErr ? ` · ${nErr}` : ""}`], ["flt", `Faults${faults.length ? ` · ${faults.length}` : ""}`]].map(([k, l]) => (
           <button key={k} onClick={() => setTab(k)}
             style={{ ...btn, borderRadius: "7px 7px 0 0", borderBottom: "none", ...(tab === k ? { background: C.bg, fontWeight: 700 } : { color: C.muted }) }}>{l}</button>
         ))}
@@ -76,8 +77,27 @@ export default function SimPanel({ sim, code, setCode, runtimeId, setRuntime, on
 
       <div style={{ flex: 1, minHeight: 0, background: C.bg, borderTop: `1px solid ${C.line}`, overflow: "auto" }} className="scroll">
         {tab === "io" && <IoTable chans={chans} station={station} view={view} sim={sim} />}
-        {tab === "prog" && (
-          <div style={{ display: "flex", height: "100%", minHeight: 0 }}>
+        {tab === "prog" && setLang && (
+          <div style={{ display: "flex", gap: 6, alignItems: "center", padding: "4px 10px", borderBottom: `1px solid ${C.line}`, fontSize: 12 }}>
+            <span style={{ color: C.muted }}>MAIN in</span>
+            {[["ST", "Structured Text"], ["LD", "Ladder"]].map(([k, l]) => (
+              <button key={k} data-testid={`lang-${k}`} onClick={() => setLang(k)} style={{ ...btn, padding: "2px 8px", ...(lang === k ? { borderColor: C.brand, color: C.brand } : null) }}>{l}</button>
+            ))}
+            <button style={{ ...btn, padding: "2px 8px", marginLeft: "auto" }} data-testid="prog-download" onClick={() => sim.download()}>Download</button>
+            <span style={{ color: errors.length ? C.brand : C.ok }}>
+              {errors.length ? errors.map((e) => `${e.rung !== undefined ? `Rung ${e.rung}: ` : e.line ? `Line ${e.line}: ` : ""}${e.msg}`).join(" · ").slice(0, 160)
+                : sim.dirty ? "Edited: Download to load it." : "Loaded and running."}
+            </span>
+          </div>
+        )}
+        {tab === "prog" && lang === "LD" && (
+          <div style={{ height: "calc(100% - 31px)", minHeight: 0 }}>
+            <LadderEditor rungs={rungs} setRungs={setRungs} power={sim.power} online={!!sim.power && sim.plcRun}
+              tags={sim.tagNames || []} C={C} btn={btn} mono={mono} />
+          </div>
+        )}
+        {tab === "prog" && lang !== "LD" && (
+          <div style={{ display: "flex", height: setLang ? "calc(100% - 31px)" : "100%", minHeight: 0 }}>
             <textarea value={code} onChange={(e) => setCode(e.target.value)} spellCheck={false}
               onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); sim.download(); } }}
               style={{ flex: 1, resize: "none", border: "none", outline: "none", padding: "10px 12px", fontFamily: mono, fontSize: 12.5, lineHeight: 1.5, background: "#FCFCFD", color: C.ink, tabSize: 4 }} />

@@ -988,6 +988,7 @@ export default function BeckhoffConfigurator() {
   }, [simOn, wires, layout]);
   const meterWire = meter.wire ? wires.find((w) => w.id === meter.wire) : null;
   const sim = useSim({ enabled: simOn, doc, byId, pos: layout.pos, wireById, runtimeId: doc.plc?.runtime, code: doc.plc?.code,
+    main: doc.plc?.lang === "LD" ? { lang: "LD", rungs: doc.plc.ld || [] } : null,
     meter: meter.on ? { mode: meter.mode, red: meter.red, black: meter.black, wire: meterWire } : null,
     scope: scope.on ? scope.chans : null });
   // new sources: start the trace over
@@ -1838,6 +1839,8 @@ export default function BeckhoffConfigurator() {
         </main>
         {simOn && (
           <SimPanel sim={sim} code={sim.code} setCode={(code) => setPlc({ code })}
+            lang={doc.plc?.lang || "ST"} setLang={(lang) => setPlc({ lang: lang === "ST" ? undefined : lang })}
+            rungs={doc.plc?.ld || []} setRungs={(ld) => setPlc({ ld })}
             runtimeId={doc.plc?.runtime} setRuntime={(runtime) => setPlc({ runtime: runtime || undefined })}
             onReset={() => setPlc({ code: undefined })}
             faults={doc.sim?.faults || []} setFaults={setFaults} faultTargets={faultTargets}

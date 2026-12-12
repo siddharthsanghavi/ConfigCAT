@@ -17,6 +17,21 @@ export const DOC_V = 2;
 export const DEF_NAME = "Untitled station";
 export const cleanName = (s) => (typeof s === "string" ? s.trim().slice(0, 60) : "");
 
+// ladder rungs: { id, comment, elements: [ { id, op, ops[] } | { id, type: "branch", paths: [[...]] } ] }
+function sanitizeRungs(rs) {
+  const node = (n, depth) => {
+    if (!n || typeof n !== "object" || depth > 8) return null;
+    const id = typeof n.id === "string" ? n.id.slice(0, 24) : null;
+    if (!id) return null;
+    if (n.type === "branch") return { id, type: "branch", paths: (Array.isArray(n.paths) ? n.paths : []).slice(0, 16).map((p) => list(p, depth + 1)) };
+    if (typeof n.op !== "string" || !/^[A-Z_]{2,8}$/.test(n.op)) return null;
+    return { id, op: n.op, ops: (Array.isArray(n.ops) ? n.ops : []).slice(0, 8).map((o) => String(o ?? "").slice(0, 64)) };
+  };
+  const list = (a, depth) => (Array.isArray(a) ? a : []).slice(0, 64).map((n) => node(n, depth)).filter(Boolean);
+  return rs.slice(0, 500).filter((r) => r && typeof r.id === "string")
+    .map((r) => ({ id: r.id.slice(0, 24), comment: typeof r.comment === "string" ? r.comment.slice(0, 200) : "", elements: list(r.elements, 0) }));
+}
+
 // saved simulation state: plain records only, capped so a corrupt file
 // can't blow up memory
 function sanitizeSim(raw, uids, wireIds) {
@@ -56,6 +71,8 @@ export function sanitizeDoc(raw) {
   const plc = raw.plc && typeof raw.plc === "object" ? {
     code: typeof raw.plc.code === "string" ? raw.plc.code.slice(0, 200000) : undefined,
     runtime: typeof raw.plc.runtime === "string" ? raw.plc.runtime : undefined,
+    lang: raw.plc.lang === "LD" ? "LD" : undefined,
+    ld: Array.isArray(raw.plc.ld) && JSON.stringify(raw.plc.ld).length < 400000 ? sanitizeRungs(raw.plc.ld) : undefined,
   } : undefined;
   const sim = sanitizeSim(raw.sim, uids, new Set(wires.map((w) => w.id)));
   // panel: the enclosure chosen in the Panel view (an id string only)

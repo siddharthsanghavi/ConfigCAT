@@ -50,7 +50,10 @@ const literal = (type, s) => {
 };
 
 /** Build a controller for this station and program. Returns { ctrl, project, errors, io }. */
-export function createPlc(station, code) {
+/* `main` picks the language of the MAIN routine: { lang: "LD", rungs } runs a
+ * ladder program; anything else runs the ST code. VAR declarations in the ST
+ * code apply in every language (they become tags). */
+export function createPlc(station, code, main = null) {
   const tags = new TagDB();
   const io = ioPoints(station.device);
   for (const p of io) {
@@ -69,14 +72,14 @@ export function createPlc(station, code) {
   }
   const project = {
     name: station.network.name, device: station.device, tags,
-    routines: [{ name: "MAIN", lang: "ST", code: body }], mainRoutine: "MAIN",
+    routines: [main?.lang === "LD" ? { name: "MAIN", lang: "LD", rungs: main.rungs || [] } : { name: "MAIN", lang: "ST", code: body }], mainRoutine: "MAIN",
     taskPeriodMs: station.runtime.periodMs,
   };
   const ctrl = new Controller(project);
   if (!errors.length) {
     const r = ctrl.download();
     // the ST engine prefixes its own "line N:" — the panel prints the line already
-    if (!r.ok) errors.push(...r.errors.map((e) => ({ line: e.line, msg: String(e.msg).replace(/^line \d+:\s*/i, "") })));
+    if (!r.ok) errors.push(...r.errors.map((e) => ({ line: e.line, rung: e.rung, msg: String(e.msg).replace(/^line \d+:\s*/i, "") })));
   }
   return { ctrl, project, errors, io };
 }

@@ -26,7 +26,7 @@ export const actuatorKind = (d) => {
 const ESM_RANK = { INIT: 0, PREOP: 1, SAFEOP: 2, OP: 3 };
 const RUN_LED = { INIT: false, PREOP: "blink", SAFEOP: "flash", OP: true };
 
-export function useSim({ enabled, doc, byId, pos, wireById, runtimeId, code, meter, scope }) {
+export function useSim({ enabled, doc, byId, pos, wireById, runtimeId, code, main = null, meter, scope }) {
   // scope: [{ src: "pt", uid, pt } | { src: "tag", key }]; sampled every tick into the ring
   const scopeRef = useRef(scope);
   scopeRef.current = scope;
@@ -63,6 +63,10 @@ export function useSim({ enabled, doc, byId, pos, wireById, runtimeId, code, met
   const effCode = code ?? starter;
   const codeRef = useRef(effCode);
   codeRef.current = effCode;
+  // the program as loaded: ST code plus the MAIN language (LD rungs)
+  const progKey = JSON.stringify([effCode, main]);
+  const mainRef = useRef(main);
+  mainRef.current = main;
   const [loadedCode, setLoadedCode] = useState(null);
   const [errors, setErrors] = useState([]);
   const [plcRun, setPlcRun] = useState(true);
@@ -74,10 +78,10 @@ export function useSim({ enabled, doc, byId, pos, wireById, runtimeId, code, met
 
   const download = () => {
     if (!station) return;
-    const p = createPlc(station, codeRef.current);
+    const p = createPlc(station, codeRef.current, mainRef.current);
     plc.current = p.errors.length ? null : p;
     setErrors(p.errors);
-    setLoadedCode(codeRef.current);
+    setLoadedCode(JSON.stringify([codeRef.current, mainRef.current]));
   };
   // a changed design is a new configuration: reload the program against it
   useEffect(() => { if (station) download(); }, [station]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -219,7 +223,7 @@ export function useSim({ enabled, doc, byId, pos, wireById, runtimeId, code, met
   }, [station, circuit]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return {
-    station, view, errors, download, code: effCode, dirty: loadedCode !== null && loadedCode !== effCode,
+    station, view, errors, download, code: effCode, dirty: loadedCode !== null && loadedCode !== progKey, power: plc.current?.ctrl?.power, tagNames: plc.current ? [...plc.current.project.tags.tags.keys()] : (station?.chans || []).map((c) => c.tag).filter(Boolean),
     plcRun, setPlcRun, esm, setEsm, actuate, releaseAll, forces: forceList, setForce,
     clearFault: () => { plc.current?.ctrl.clearFault(); },
     scope: { ring: ring.current, now: () => simTime.current, run: scopeRun, setRun: setScopeRun, clear: () => ring.current.clear() },

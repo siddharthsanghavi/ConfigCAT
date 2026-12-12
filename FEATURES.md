@@ -313,6 +313,12 @@ disconnects on the canvas to operate them; the docked panel holds the rest.
 - **State machine**: INIT / PREOP (no process data), SAFEOP (inputs only,
   outputs held off), OP. The coupler RUN LED follows it: on, flashing or
   blinking.
+- **Ladder**: switch MAIN to Ladder in the Program tab. PLCSIM's rung
+  editor: contacts (XIC / XIO / ONS), coils (OTE / OTL / OTU), timers,
+  counters, compares, math, parallel branches; operands picked from the
+  tags; power flow drawn live while it runs. Timers and counters need a
+  `VAR` declaration (e.g. `T1 : TON;`) in the Structured Text tab, which
+  applies to every language.
 - **Program**: Structured Text with `PROGRAM`/`VAR … END_VAR` and
   `name AT %IX0.3 : BOOL;` mapping. Every channel also gets an automatic
   variable (`Term3_In1`, `Term4_Out2`…). Download with Ctrl+Enter. Compile

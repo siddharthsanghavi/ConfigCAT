@@ -66,6 +66,14 @@
       "caption": "Simulate: a TwinCAT master runs the I/O check program; the sensor lights its input LED, the stack light follows the output"
     },
     {
+      "scene": "ladder",
+      "file": "docs/images/ladder.png",
+      "width": 3360,
+      "height": 2520,
+      "kb": 1436,
+      "caption": "Ladder MAIN: the photo-eye's input energises rung 0 (green lamp on) and opens rung 1 (red lamp off); power flow is drawn live"
+    },
+    {
       "scene": "faults",
       "file": "docs/images/faults.png",
       "width": 3360,
@@ -86,7 +94,7 @@
       "file": "docs/images/scope.png",
       "width": 3360,
       "height": 2520,
-      "kb": 1267,
+      "kb": 1266,
       "caption": "Oscilloscope: CH1 on the photo-eye's output while it sees, loses and sees its target"
     },
     {
