@@ -9,7 +9,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { buildStation, ioChannels } from "./station.js";
 import { buildCircuit, solveCircuit, readCircuit } from "./electrical.js";
-import { applyFaults, faultedDoc } from "./faults.js";
+import { applyFaults, faultedDoc, aliveSlaves, safeopStuck } from "./faults.js";
 import { loadCurrents } from "./loads.js";
 import { createPlc, starterProgram } from "./plc.js";
 
@@ -31,6 +31,8 @@ export function useSim({ enabled, doc, byId, pos, wireById, runtimeId, code }) {
   );
   // injected faults (doc.sim.faults) sit on top of the clean design
   const faults = doc.sim?.faults || [];
+  const faultsRef = useRef(faults);
+  faultsRef.current = faults;
   const circuit = useMemo(
     () => (station ? applyFaults(buildCircuit(faultedDoc(doc, faults), byId, pos, wireById, station), faults) : null),
     [station, faults] // eslint-disable-line react-hooks/exhaustive-deps
@@ -92,23 +94,7 @@ export function useSim({ enabled, doc, byId, pos, wireById, runtimeId, code }) {
     let cmd = new Map(); // what the PLC commanded last scan, per DO channel key
     let prevAlive = null;
 
-    const aliveSet = (rd) => {
-      const alive = new Set();
-      if (!S.master) return alive;
-      const unitPowered = (u) => {
-        if (u[0] === "s") { const h = S.segs[+u.slice(1)].head; return !!rd.powered[h]; }
-        const uid = u.slice(1);
-        return Cc.powerPins[uid] ? !!rd.powered[uid] : true;
-      };
-      if (!unitPowered(S.master.unit)) return alive;
-      const seen = new Set([S.master.unit]), q = [S.master.unit];
-      while (q.length) {
-        const u = q.shift();
-        S.unitUids(u).forEach((x) => alive.add(x));
-        for (const v of S.adj[u] || []) if (!seen.has(v) && unitPowered(v)) { seen.add(v); q.push(v); }
-      }
-      return alive;
-    };
+    const aliveSet = (rd) => aliveSlaves(S, Cc, rd, faultsRef.current);
 
     const tick = () => {
       const now = performance.now();
@@ -125,7 +111,7 @@ export function useSim({ enabled, doc, byId, pos, wireById, runtimeId, code }) {
           if (c.r !== "do" && c.r !== "ao") continue;
           const f = forces.current.get(c.key);
           const want = f !== undefined ? f : runRef.current && p ? cmd.get(c.key) : false;
-          eff.set(c.key, !!want && rank === 3 && aliveGuess.has(c.uid));
+          eff.set(c.key, !!want && rank === 3 && aliveGuess.has(c.uid) && !safeopStuck(faultsRef.current, c.uid));
         }
         const sol = solveCircuit(Cc, { act: act.current, outputs: eff }, coil.current);
         coil.current = sol.coil;

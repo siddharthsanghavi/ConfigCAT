@@ -15,6 +15,11 @@
  *   stuckOn / stuckOff  a sensor's output is stuck whatever it sees
  *   blown    a PSU's fuse is blown / its breaker has tripped: no output
  *   noUp     a coupler or feed terminal's Up (power-contact) feed is missing
+ *   ebusBreak  the E-bus contacts at this terminal are broken: it and every
+ *            terminal after it in the station drop off the bus, and the
+ *            frame goes no further down that line
+ *   safeop   the slave is stuck in SAFEOP: inputs still update, its
+ *            outputs are held off
  */
 
 export const WIRE_FAULTS = {
@@ -28,7 +33,34 @@ export const DEVICE_FAULTS = {
   stuckOff: "Sensor stuck off",
   blown: "Blown fuse / tripped breaker",
   noUp: "Missing Up feed",
+  ebusBreak: "E-bus break",
+  safeop: "Slave stuck in SAFEOP",
 };
+
+export const safeopStuck = (faults, uid) => faults.some((f) => f.kind === "safeop" && f.uid === uid);
+
+/* Which slaves the master reaches: walk the network from the master through
+ * powered units; a broken E-bus cuts its station at that terminal. */
+export function aliveSlaves(S, cir, rd, faults = []) {
+  const alive = new Set();
+  if (!S.master) return alive;
+  const breaks = new Set(faults.filter((f) => f.kind === "ebusBreak").map((f) => f.uid));
+  const unitPowered = (u) => {
+    if (u[0] === "s") { const h = S.segs[+u.slice(1)].head; return !!rd.powered[h]; }
+    const uid = u.slice(1);
+    return cir.powerPins[uid] ? !!rd.powered[uid] : true;
+  };
+  if (!unitPowered(S.master.unit)) return alive;
+  const seen = new Set([S.master.unit]), q = [S.master.unit];
+  while (q.length) {
+    const u = q.shift();
+    let cut = false;
+    for (const x of S.unitUids(u)) { if (breaks.has(x)) { cut = true; break; } alive.add(x); }
+    if (cut) continue; // the frame stops at the break: nothing further down this line
+    for (const v of S.adj[u] || []) if (!seen.has(v) && unitPowered(v)) { seen.add(v); q.push(v); }
+  }
+  return alive;
+}
 
 // the design as wired, with swapped wires applied (before the circuit is built)
 export function faultedDoc(doc, faults = []) {

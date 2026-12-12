@@ -108,8 +108,10 @@ supply fuse, missing Up feed. Each is tested on the hero cell. The 24 V
 bench source is now a supply, so it can overload and blow. Live load current per 24 V supply is in
 (`src/sim/loads.js`, shown in the Simulate toolbar as ≈ A / rated A). The
 catalog has no per-load currents, so it uses typical values per load type,
-labelled as estimates. Not yet: E-bus break, slave stuck in SAFEOP, the sim
-clock.
+labelled as estimates. E-bus break (the terminal and
+everything after it drop off; the frame goes no further down that line) and
+slave stuck in SAFEOP (outputs held off) are in too. Not yet: the sim clock
+and its sample ring buffer (needed by the scope, M2).
 
 ### M2 · Instruments — v0.2 scope
 Both instruments float over the canvas as panels. Their probes clip onto

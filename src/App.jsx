@@ -857,6 +857,8 @@ export default function BeckhoffConfigurator() {
       if (d.kind === "sensor" || d.kind === "curtain" || d.kind === "scanner") kinds.push("stuckOn", "stuckOff");
       if (d.psu || d.kind === "supplybox" || (d.kind === "source" && d.st === "dc")) kinds.push("blown");
       if (d.coupler || d.pcFeed) kinds.push("noUp");
+      if (layout.pos[uid].ri !== undefined && !d.coupler && !d.cx && !d.psu && !d.endcap && d.ebus < 0) kinds.push("ebusBreak");
+      if (d.io && (layout.pos[uid].ri !== undefined || d.ecat)) kinds.push("safeop");
       if (kinds.length) devices.push({ id: uid, label: nm(uid), kinds });
     }
     return { wires: ws, devices };

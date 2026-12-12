@@ -162,3 +162,29 @@ describe("load currents", async () => {
     expect(r.perSupply.f1).toBeCloseTo(2 * TYPICAL_A.stack);
   });
 });
+
+describe("bus faults", async () => {
+  const { aliveSlaves, safeopStuck } = await import("../src/sim/faults.js");
+  const { doc, pos } = heroDoc();
+  const S = buildStation(doc, byId, pos, wireById, undefined);
+  const cir = buildCircuit(doc, byId, pos, wireById, S);
+  const rd = readCircuit(cir, solveCircuit(cir, { act: {}, outputs: new Map() }));
+  const seg = S.segs.find((s) => s.head && s.items.length >= 3);
+  const [, first, second] = seg.items;
+
+  it("clean: every terminal of the station is on the bus", () => {
+    const alive = aliveSlaves(S, cir, rd, []);
+    for (const u of seg.items) expect(alive.has(u)).toBe(true);
+  });
+  it("an E-bus break drops that terminal and everything after it", () => {
+    const alive = aliveSlaves(S, cir, rd, [{ kind: "ebusBreak", uid: second }]);
+    expect(alive.has(seg.head)).toBe(true);
+    expect(alive.has(first)).toBe(true);
+    for (const u of seg.items.slice(seg.items.indexOf(second))) expect(alive.has(u)).toBe(false);
+  });
+  it("stuck in SAFEOP is per slave", () => {
+    const f = [{ kind: "safeop", uid: first }];
+    expect(safeopStuck(f, first)).toBe(true);
+    expect(safeopStuck(f, second)).toBe(false);
+  });
+});
