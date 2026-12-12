@@ -100,6 +100,14 @@ sim tick.
 - **Sim clock** `src/sim/clock.js`: one tick per PLC cycle (default 1 ms,
   from the task cycle). A ring buffer of sampled values feeds the scope.
 
+*Progress 2026-12-12:* fault injection is in (`src/sim/faults.js`, Faults
+tab in the Simulate panel, saved in `doc.sim.faults`, puzzle mode hides the
+list): open wire, high-resistance joint (open under load), short to 0 V,
+short to PE (= 0 V under PELV), swapped wires, sensor stuck on / off, blown
+supply fuse, missing Up feed. Each is tested on the hero cell. The 24 V
+bench source is now a supply, so it can overload and blow. Not yet: E-bus
+break, slave stuck in SAFEOP, summed load currents, the sim clock.
+
 ### M2 · Instruments — v0.2 scope
 Both instruments float over the canvas as panels. Their probes clip onto
 connection points with the same picking as wire mode, using the existing

@@ -3,6 +3,7 @@
 
 import { useState } from "react";
 import { MASTERS, FAMILY_LABEL } from "../plcsim/masters.js";
+import { WIRE_FAULTS, DEVICE_FAULTS } from "./faults.js";
 
 const C = { ink: "#1C2126", muted: "#69727C", line: "#D9DDE1", panel: "#FFFFFF", bg: "#F6F7F8", brand: "#D71920", ok: "#1F7A4D", warn: "#9A6A00" };
 const mono = "ui-monospace,Menlo,Consolas,monospace";
@@ -10,7 +11,7 @@ const btn = { border: `1px solid ${C.line}`, background: C.panel, color: C.ink, 
 const on = { background: C.ink, color: "#fff", border: `1px solid ${C.ink}` };
 const head = { fontSize: 10.5, fontWeight: 700, color: C.muted, letterSpacing: 0.4, margin: "0 0 6px" };
 
-export default function SimPanel({ sim, code, setCode, runtimeId, setRuntime, onReset }) {
+export default function SimPanel({ sim, code, setCode, runtimeId, setRuntime, onReset, faults = [], setFaults, faultTargets }) {
   const [tab, setTab] = useState("io");
   const { station, view, errors } = sim;
   if (!station) return null;
@@ -55,7 +56,7 @@ export default function SimPanel({ sim, code, setCode, runtimeId, setRuntime, on
       </div>
 
       <div style={{ display: "flex", gap: 4, padding: "6px 12px 0" }}>
-        {[["io", `I/O (${chans.length})`], ["prog", "Program (ST)"], ["msg", `Messages${nErr ? ` · ${nErr}` : ""}`]].map(([k, l]) => (
+        {[["io", `I/O (${chans.length})`], ["prog", "Program (ST)"], ["msg", `Messages${nErr ? ` · ${nErr}` : ""}`], ["flt", `Faults${faults.length ? ` · ${faults.length}` : ""}`]].map(([k, l]) => (
           <button key={k} onClick={() => setTab(k)}
             style={{ ...btn, borderRadius: "7px 7px 0 0", borderBottom: "none", ...(tab === k ? { background: C.bg, fontWeight: 700 } : { color: C.muted }) }}>{l}</button>
         ))}
@@ -85,6 +86,7 @@ export default function SimPanel({ sim, code, setCode, runtimeId, setRuntime, on
             </div>
           </div>
         )}
+        {tab === "flt" && setFaults && <FaultTab faults={faults} setFaults={setFaults} targets={faultTargets} />}
         {tab === "msg" && (
           <div style={{ padding: 10, fontSize: 12.5 }}>
             {!issues.length && !errors.length && <div style={{ color: C.ok }}>Nothing to report — the station is running.</div>}
@@ -159,5 +161,70 @@ function IoTable({ chans, station, view, sim }) {
         })}
       </tbody>
     </table>
+  );
+}
+
+/* Fault injection. Puzzle mode hides which faults are in, so a trainee has
+ * to find them from symptoms (and, later, with the multimeter). */
+function FaultTab({ faults, setFaults, targets }) {
+  const [kind, setKind] = useState("open");
+  const [t1, setT1] = useState("");
+  const [t2, setT2] = useState("");
+  const [hide, setHide] = useState(false);
+  const isWire = kind in WIRE_FAULTS || kind === "swap";
+  const wires = targets?.wires || [];
+  const devs = (targets?.devices || []).filter((d) => d.kinds.includes(kind));
+  const opts = isWire ? wires : devs;
+  const ok = t1 && opts.some((o) => o.id === t1) && (kind !== "swap" || (t2 && t2 !== t1));
+  const add = () => {
+    if (!ok) return;
+    const f = kind === "swap" ? { kind, wire: t1, wire2: t2 } : isWire ? { kind, wire: t1 } : { kind, uid: t1 };
+    setFaults([...faults, f]); setT1(""); setT2("");
+  };
+  const label = (f) => {
+    const name = f.kind === "swap" ? "Swapped wires" : WIRE_FAULTS[f.kind] || DEVICE_FAULTS[f.kind] || f.kind;
+    const w = (id) => wires.find((x) => x.id === id)?.label || id;
+    const d = devs.find((x) => x.id === f.uid)?.label || (targets?.devices || []).find((x) => x.id === f.uid)?.label || f.uid;
+    return `${name}: ${f.kind === "swap" ? `${w(f.wire)} ⇄ ${w(f.wire2)}` : f.wire ? w(f.wire) : d}`;
+  };
+  const sel = { ...btn, padding: "4px 6px", maxWidth: 280 };
+  return (
+    <div style={{ padding: 10, fontSize: 12.5 }}>
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center", marginBottom: 10 }}>
+        <select value={kind} onChange={(e) => { setKind(e.target.value); setT1(""); setT2(""); }} style={sel}>
+          <optgroup label="Wire">{Object.entries(WIRE_FAULTS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}<option value="swap">Swapped wires</option></optgroup>
+          <optgroup label="Device">{Object.entries(DEVICE_FAULTS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</optgroup>
+        </select>
+        <select value={t1} onChange={(e) => setT1(e.target.value)} style={sel}>
+          <option value="">{isWire ? "Choose a wire…" : "Choose a device…"}</option>
+          {opts.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+        </select>
+        {kind === "swap" && (
+          <select value={t2} onChange={(e) => setT2(e.target.value)} style={sel}>
+            <option value="">…and the wire to swap with</option>
+            {wires.filter((o) => o.id !== t1).map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+          </select>
+        )}
+        <button style={{ ...btn, ...(ok ? on : { opacity: 0.5 }) }} disabled={!ok} onClick={add}>Inject</button>
+        <span style={{ flex: 1 }} />
+        <label style={{ fontSize: 12, color: C.muted, display: "flex", gap: 5, alignItems: "center" }}>
+          <input type="checkbox" checked={hide} onChange={(e) => setHide(e.target.checked)} /> Puzzle mode (hide the list)
+        </label>
+        {!!faults.length && <button style={btn} onClick={() => setFaults([])}>Clear all</button>}
+      </div>
+      {!opts.length && <div style={{ color: C.muted, marginBottom: 8 }}>{isWire ? "Draw some wires first." : "No device in this design can take that fault."}</div>}
+      {!faults.length ? <div style={{ color: C.ok }}>No faults injected — the design runs as drawn.</div>
+        : hide ? <div style={{ color: C.warn }}>{faults.length} fault{faults.length > 1 ? "s" : ""} hidden. Find {faults.length > 1 ? "them" : "it"} from the symptoms.</div>
+        : faults.map((f, i) => (
+          <div key={i} style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 5 }}>
+            <span style={{ color: C.brand, fontWeight: 800, width: 14 }}>⚡</span>
+            <span style={{ flex: 1 }}>{label(f)}</span>
+            <button style={{ ...btn, padding: "2px 8px" }} onClick={() => setFaults(faults.filter((_, k) => k !== i))}>Remove</button>
+          </div>
+        ))}
+      <div style={{ color: C.muted, marginTop: 12, lineHeight: 1.45 }}>
+        A high-resistance joint is treated as open under load. A short to PE acts as a short to 0 V, as 0 V is bonded to PE in a PELV 24 V system. Faults are saved with the project.
+      </div>
+    </div>
   );
 }

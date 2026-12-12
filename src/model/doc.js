@@ -24,7 +24,7 @@ function sanitizeSim(raw, uids, wireIds) {
   const list = (a) => (Array.isArray(a) ? a.slice(0, 500) : []);
   const faults = list(raw.faults).filter((f) => f && typeof f.kind === "string" &&
     ((f.wire && wireIds.has(f.wire)) || (f.uid && uids.has(f.uid))))
-    .map((f) => ({ kind: f.kind.slice(0, 24), ...(f.wire ? { wire: f.wire } : { uid: f.uid, pt: Number(f.pt) || 0 }) }));
+    .map((f) => ({ kind: f.kind.slice(0, 24), ...(f.wire ? { wire: f.wire, ...(f.wire2 && wireIds.has(f.wire2) ? { wire2: f.wire2 } : {}) } : { uid: f.uid }) }));
   const probes = list(raw.probes).filter((p) => p && uids.has(p.uid) && Number.isFinite(p.pt))
     .map((p) => ({ uid: p.uid, pt: p.pt, lead: p.lead === "com" ? "com" : "v" }));
   return faults.length || probes.length ? { faults, probes } : undefined;

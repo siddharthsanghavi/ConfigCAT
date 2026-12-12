@@ -6,7 +6,7 @@
       "file": "docs/images/hero.png",
       "width": 3360,
       "height": 2000,
-      "kb": 1398,
+      "kb": 1241,
       "caption": "A wired two-station cell: TwinSAFE group, EtherCAT chained through a servo drive, IP67 box and valve terminal"
     },
     {
@@ -14,7 +14,7 @@
       "file": "docs/images/wiring.png",
       "width": 2760,
       "height": 844,
-      "kb": 566,
+      "kb": 437,
       "caption": "Wire tool mid-connection — press two points and the right cable is chosen for you"
     },
     {
@@ -38,8 +38,16 @@
       "file": "docs/images/simulate.png",
       "width": 3360,
       "height": 2520,
-      "kb": 1555,
+      "kb": 1398,
       "caption": "Simulate: a TwinCAT master runs the I/O check program; the sensor lights its input LED, the stack light follows the output"
+    },
+    {
+      "scene": "faults",
+      "file": "docs/images/faults.png",
+      "width": 3360,
+      "height": 2520,
+      "kb": 1383,
+      "caption": "Fault injection: the photo-eye is stuck on, so its input reads 1 with nothing in front of it"
     },
     {
       "scene": "palette",
@@ -78,7 +86,7 @@
       "file": "docs/images/projects.png",
       "width": 1312,
       "height": 694,
-      "kb": 113,
+      "kb": 114,
       "caption": "Named projects saved in the browser, plus JSON save and import"
     },
     {

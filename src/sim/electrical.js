@@ -66,7 +66,7 @@ export function buildCircuit(doc, byId, pos, wireById, station) {
     if (NO_NET.has(wireById[w.type]?.net)) continue;
     const a = P(w.a.uid, w.a.pt), b = P(w.b.uid, w.b.pt);
     wired.add(a); wired.add(b);
-    links.push([a, b]);
+    links.push([a, b, w.id]);
   }
   const isWired = (uid, i) => i >= 0 && wired.has(P(uid, i));
   const pins = (uid, p, n) => {
@@ -262,9 +262,11 @@ export function buildCircuit(doc, byId, pos, wireById, station) {
         break;
       }
       case "source":
-        if (d.st === "3ph") { ["L1", "L2", "L3"].forEach((l) => fixed.push({ node: at(l), v: "L" })); fixed.push({ node: at("N"), v: "N" }); }
-        else if (d.st === "1ph") { fixed.push({ node: at("L"), v: "L" }); fixed.push({ node: at("N"), v: "N" }); }
-        else { fixed.push({ node: at("+"), v: "p24" }); fixed.push({ node: at("−"), v: "gnd" }); }
+        // mains sources are ideal (a blown fuse removes them); a 24 V bench
+        // source behaves as a supply: it can overload and be switched off
+        if (d.st === "3ph") { ["L1", "L2", "L3"].forEach((l) => fixed.push({ node: at(l), v: "L", uid })); fixed.push({ node: at("N"), v: "N", uid }); }
+        else if (d.st === "1ph") { fixed.push({ node: at("L"), v: "L", uid }); fixed.push({ node: at("N"), v: "N", uid }); }
+        else supplies.push({ uid, plus: [at("+")], minus: [at("−")], acL: null, acN: null, acWired: false });
         break;
       case "sensor": {
         const out = has("BK") ? at("BK") : at("S");
@@ -370,7 +372,7 @@ function solveOnce(cir, st, tripped, overload) {
   // 2. supplies: on when they see mains, or when their mains input is not drawn
   const supplyOn = {};
   for (const s of cir.supplies) {
-    const on = !overload.has(s.uid) && (!s.acWired || (s.acL && level(s.acL) === "L"));
+    const on = !s.blown && !overload.has(s.uid) && (!s.acWired || (s.acL && level(s.acL) === "L"));
     supplyOn[s.uid] = on;
     if (on) { s.plus.forEach((n) => add(n, "p24", { supply: s.uid })); s.minus.forEach((n) => add(n, "gnd", { supply: s.uid })); }
   }
@@ -379,8 +381,9 @@ function solveOnce(cir, st, tripped, overload) {
   for (const s of cir.sensors) {
     const powered = s.assumed || (level(s.bn) === "p24" && level(s.bu) === "gnd");
     const target = !!st.act[s.uid];
-    // a photo-eye / prox switches on its target; an OSSD pair is high while the field is clear
-    const on = powered && !s.analog && (s.kind === "ossd" ? !target : target);
+    // a photo-eye / prox switches on its target; an OSSD pair is high while
+    // the field is clear; a failed sensor is stuck whatever it sees
+    const on = powered && !s.analog && (s.stuck ? s.stuck === "on" : s.kind === "ossd" ? !target : target);
     sensorOut[s.uid] = { powered, on };
     if (on) { add(s.out, "p24", { sensor: s.uid }); if (s.out2) add(s.out2, "p24", { sensor: s.uid }); }
   }

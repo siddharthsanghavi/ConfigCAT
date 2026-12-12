@@ -184,6 +184,25 @@ export const SCENES = [
     ],
   },
   {
+    name: "faults",
+    doc: { ...CELL, sim: { faults: [{ kind: "stuckOn", uid: "f4" }] } },
+    viewport: { width: 1680, height: 1260 },
+    steps: [
+      { wires: CELL_WIRES },
+      { wire: [["f1", "+"], ["u20", "+"]] },
+      { wire: [["f1", M], ["u20", M]] },
+      { wire: [["f7", "C"], ["f1", M]] },
+      { wireMode: false },
+      { press: "▶ Simulate" },
+      { expect: { text: "PLC RUN" } },
+      { press: "Faults" },
+      { expect: { text: "Sensor stuck on: BANNER-QS18" } },
+      { wait: 400 },
+      { shot: { name: "faults", region: "viewport",
+        caption: "Fault injection: the photo-eye is stuck on, so its input reads 1 with nothing in front of it" } },
+    ],
+  },
+  {
     name: "palette",
     doc: CELL,
     steps: [

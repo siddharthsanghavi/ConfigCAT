@@ -9,6 +9,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { buildStation, ioChannels } from "./station.js";
 import { buildCircuit, solveCircuit, readCircuit } from "./electrical.js";
+import { applyFaults, faultedDoc } from "./faults.js";
 import { createPlc, starterProgram } from "./plc.js";
 
 // actuators: momentary buttons follow the pointer; everything else toggles
@@ -27,9 +28,11 @@ export function useSim({ enabled, doc, byId, pos, wireById, runtimeId, code }) {
     () => (enabled ? buildStation(doc, byId, pos, wireById, runtimeId) : null),
     [enabled, doc.rails, doc.free, doc.wires, pos, runtimeId] // eslint-disable-line react-hooks/exhaustive-deps
   );
+  // injected faults (doc.sim.faults) sit on top of the clean design
+  const faults = doc.sim?.faults || [];
   const circuit = useMemo(
-    () => (station ? buildCircuit(doc, byId, pos, wireById, station) : null),
-    [station] // eslint-disable-line react-hooks/exhaustive-deps
+    () => (station ? applyFaults(buildCircuit(faultedDoc(doc, faults), byId, pos, wireById, station), faults) : null),
+    [station, faults] // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   const act = useRef({});

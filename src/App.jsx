@@ -844,6 +844,23 @@ export default function BeckhoffConfigurator() {
   // ---- simulation (PLCSIM engine over the drawn station) ----
   const [simOn, setSimOn] = useState(false);
   const setPlc = (patch) => setDoc((d) => ({ ...d, plc: { ...(d.plc || {}), ...patch } })); // not undoable
+  const setFaults = (faults) => setDoc((d) => ({ ...d, sim: { ...(d.sim || {}), faults } })); // not undoable
+  // what can take a fault: every field wire, and the devices by kind
+  const faultTargets = useMemo(() => {
+    if (!simOn) return null;
+    const nm = (uid) => { const t = layout.pos[uid]; return t ? `${t.d.id} (${uid})` : uid; };
+    const ptl = (e) => layout.pos[e.uid]?.geom.pts[e.pt]?.label ?? e.pt;
+    const ws = wires.filter((w) => !wireById[w.type]?.net).map((w) => ({ id: w.id, label: `${nm(w.a.uid)} ${ptl(w.a)} → ${nm(w.b.uid)} ${ptl(w.b)}` }));
+    const devices = [];
+    for (const uid in layout.pos) {
+      const d = layout.pos[uid].d, kinds = [];
+      if (d.kind === "sensor" || d.kind === "curtain" || d.kind === "scanner") kinds.push("stuckOn", "stuckOff");
+      if (d.psu || d.kind === "supplybox" || (d.kind === "source" && d.st === "dc")) kinds.push("blown");
+      if (d.coupler || d.pcFeed) kinds.push("noUp");
+      if (kinds.length) devices.push({ id: uid, label: nm(uid), kinds });
+    }
+    return { wires: ws, devices };
+  }, [simOn, wires, layout]);
   const sim = useSim({ enabled: simOn, doc, byId, pos: layout.pos, wireById, runtimeId: doc.plc?.runtime, code: doc.plc?.code });
   const sv = simOn ? sim.view : null;
   useEffect(() => {
@@ -1533,7 +1550,8 @@ export default function BeckhoffConfigurator() {
         {simOn && (
           <SimPanel sim={sim} code={sim.code} setCode={(code) => setPlc({ code })}
             runtimeId={doc.plc?.runtime} setRuntime={(runtime) => setPlc({ runtime: runtime || undefined })}
-            onReset={() => setPlc({ code: undefined })} />
+            onReset={() => setPlc({ code: undefined })}
+            faults={doc.sim?.faults || []} setFaults={setFaults} faultTargets={faultTargets} />
         )}
         </div>
 
