@@ -175,8 +175,9 @@ export const SCENES = [
       { wireMode: false },
       { press: "Panel" },
       { expect: { text: "✓ Fits" } },
+      { expect: { text: "On the door" } },
       { shot: { name: "panel", region: "modal",
-        caption: "Panel view: the rails to scale on a Rittal AX mounting plate, with wiring ducts, field wires into the ducts and a gland per field device" } },
+        caption: "Panel view: the rails to scale on a Rittal AX mounting plate with wiring ducts and glands, and the door with its operators" } },
     ],
   },
   {

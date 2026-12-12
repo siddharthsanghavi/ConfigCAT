@@ -4,7 +4,7 @@
  * ducts and one cable gland per field device along the bottom. Sizes come
  * from src/model/enclosures.js (read on the makers' pages). */
 
-import React, { useMemo, useRef } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { ENCLOSURES, enclosureById, panelLayout, smallestFit, P } from "./model/enclosures.js";
 
 const BRANDS = [["Rittal", ["AX", "KX", "VX25"]], ["SCE", ["N", "EL"]]];
@@ -12,7 +12,13 @@ const SERIES = { AX: "AX compact", KX: "KX terminal box", VX25: "VX25 floor-stan
 const mm = (v) => `${Math.round(v)} mm`;
 const inch = (v) => `${(+v).toFixed(v % 1 ? 2 : 0)}″`;
 
-export default function PanelView({ rails, wires, pos, byId, fnColor, enclId, setEncl, onClose, C, S, download }) {
+/* Operators that go through the door: 22 mm push-buttons, selectors and
+ * pilot lamps, e-stops, and the main disconnect handle. Sizes are the
+ * usual front-plate footprints, drawn schematically. */
+export const DOOR_KINDS = new Set(["btn", "estop", "disconnect"]);
+const doorSize = (d) => d.kind === "estop" ? 60 : d.kind === "disconnect" ? 76 : 30;
+
+export default function PanelView({ rails, wires, free = [], pos, byId, fnColor, panel = {}, enclId, setEncl, setPanel, onClose, C, S, download }) {
   const svgRef = useRef(null);
   const auto = useMemo(() => smallestFit(rails, byId, "Rittal") || smallestFit(rails, byId) || ENCLOSURES[0], [rails, byId]);
   const e = enclosureById[enclId] || auto;
@@ -33,6 +39,24 @@ export default function PanelView({ rails, wires, pos, byId, fnColor, enclId, se
   const at = {};
   placed.forEach((row, ri) => row.forEach((o) => { at[o.uid] = { ...o, ri }; }));
 
+  // operators in the drawing that can go on the door; on by default
+  const ops = free.map((f) => ({ f, d: byId[f.catId] })).filter((x) => x.d && DOOR_KINDS.has(x.d.kind));
+  const off = new Set(panel.off || []);
+  const onDoor = ops.filter((x) => !off.has(x.f.uid));
+  const doorUids = new Set(onDoor.map((x) => x.f.uid));
+  const [dragPos, setDragPos] = useState(null); // { uid, x, y } while dragging
+  const doorPos = (x, k) => {
+    if (dragPos?.uid === x.f.uid) return dragPos;
+    const p = panel.door?.[x.f.uid];
+    if (p) return p;
+    const cols = Math.max(1, Math.floor((e.W - 80) / 80));
+    return { x: 60 + (k % cols) * 80, y: 80 + Math.floor(k / cols) * 100 };
+  };
+  const setOnDoor = (uid, on) => setPanel((p) => {
+    const o = new Set(p.off || []); on ? o.delete(uid) : o.add(uid);
+    return { ...p, off: [...o] };
+  });
+
   // field wires: a drop from the clamp into the duct under its rail;
   // field devices: one gland each, along the bottom
   const drops = [], fieldDev = new Map();
@@ -45,15 +69,33 @@ export default function PanelView({ rails, wires, pos, byId, fnColor, enclId, se
     });
     if (railEnds.length === 1) {
       const f = ends.find((e2) => !at[e2.uid]);
-      if (f && pos[f.uid]) fieldDev.set(f.uid, pos[f.uid].d);
+      if (f && pos[f.uid] && !doorUids.has(f.uid)) fieldDev.set(f.uid, pos[f.uid].d);
     }
   });
   const glands = [...fieldDev.entries()].map(([uid, d], k, arr) => ({ uid, d, x: px + P.DUCT_W + (L.u.W - P.DUCT_W) * (k + 1) / (arr.length + 1) }));
 
-  const VW = 760, VH = 640, M = 70;
-  const s = Math.min((VW - 2 * M) / e.W, (VH - 2 * M) / e.H);
+  const VW = 860, VH = 640, M = 70, GAPF = 70;
+  const s = Math.min((VW - 2 * M - GAPF) / (2 * e.W), (VH - 2 * M) / e.H);
   const T = (v) => v * s;
-  const W = T(e.W) + 2 * M, H = T(e.H) + 2 * M + 40;
+  const W = 2 * T(e.W) + GAPF + 2 * M, H = T(e.H) + 2 * M + 40;
+  const DX = T(e.W) + GAPF; // the door face is drawn to the right of the plate
+
+  // drag an operator on the door (positions in door mm, from the hinge side)
+  const toMm = (ev) => {
+    const r = svgRef.current.getBoundingClientRect();
+    return { x: (ev.clientX - r.left - M - DX) / s, y: (ev.clientY - r.top - M) / s };
+  };
+  const dragRef = useRef(null);
+  const onMove = (ev) => {
+    const g = dragRef.current; if (!g) return;
+    const m = toMm(ev), half = g.size / 2;
+    setDragPos({ uid: g.uid, x: Math.max(half + 10, Math.min(e.W - half - 10, m.x - g.dx)), y: Math.max(half + 10, Math.min(e.H - half - 10, m.y - g.dy)) });
+  };
+  const onUp = () => {
+    const g = dragRef.current; dragRef.current = null;
+    if (g && dragPos) setPanel((p) => ({ ...p, door: { ...(p.door || {}), [g.uid]: { x: Math.round(dragPos.x), y: Math.round(dragPos.y) } } }));
+    setDragPos(null);
+  };
 
   const pick = (id) => setEncl(id);
   const exportSvg = () => {
@@ -74,7 +116,8 @@ export default function PanelView({ rails, wires, pos, byId, fnColor, enclId, se
         <div style={{ display: "flex", gap: 16, alignItems: "flex-start" }}>
           <div className="scroll" style={{ overflow: "auto", maxHeight: "78vh", flex: "1 1 auto" }}>
             <svg ref={svgRef} width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{ background: "#F6F7F8", borderRadius: 8 }}
-              xmlns="http://www.w3.org/2000/svg" fontFamily="system-ui, sans-serif">
+              xmlns="http://www.w3.org/2000/svg" fontFamily="system-ui, sans-serif"
+              onPointerMove={onMove} onPointerUp={onUp} onPointerLeave={onUp}>
               <g transform={`translate(${M},${M})`}>
                 {/* enclosure body and mounting plate */}
                 <rect x={-6} y={-6} width={T(e.W) + 12} height={T(e.H) + 12} rx="6" fill="#8D959D" />
@@ -132,6 +175,30 @@ export default function PanelView({ rails, wires, pos, byId, fnColor, enclId, se
                   {mm(e.H)}{e.inch ? ` (${inch(e.inch.h)})` : ""}
                 </text>
               </g>
+
+              {/* the door, seen from the front: operators through it */}
+              <g transform={`translate(${M + DX},${M})`} data-testid="panel-door">
+                <rect x={-6} y={-6} width={T(e.W) + 12} height={T(e.H) + 12} rx="6" fill="#8D959D" />
+                <rect x={0} y={0} width={T(e.W)} height={T(e.H)} rx="3" fill={e.mat === "Stainless steel" ? "#D2D6DA" : "#C3C9CE"} />
+                {[0.18, 0.82].map((f) => <rect key={f} x={-9} y={T(e.H * f) - 14} width="6" height="28" rx="2" fill="#5E666E" />)}
+                <rect x={T(e.W) - 14} y={T(e.H / 2) - 18} width="8" height="36" rx="3" fill="#30363C" />
+                <text x={T(e.W) / 2} y={-14} fontSize="10" textAnchor="middle" fill="#30363C">Door (front)</text>
+                {onDoor.map((x, k) => {
+                  const p = doorPos(x, k), sz = doorSize(x.d);
+                  return (
+                    <g key={x.f.uid} transform={`translate(${T(p.x)},${T(p.y)})`} style={{ cursor: "grab" }}
+                      onPointerDown={(ev) => { ev.stopPropagation(); const m = toMm(ev); dragRef.current = { uid: x.f.uid, dx: m.x - p.x, dy: m.y - p.y, size: sz }; }}>
+                      <DoorOperator d={x.d} r={T(sz) / 2} />
+                      <text y={T(sz) / 2 + 11} fontSize="7.5" textAnchor="middle" fill="#30363C">{x.d.id.replace(/^[A-Z]+-/, "").slice(0, 16)}</text>
+                    </g>
+                  );
+                })}
+                {onDoor.length === 0 && (
+                  <text x={T(e.W) / 2} y={T(e.H) / 2} fontSize="10" textAnchor="middle" fill="#5E666E">
+                    Add push-buttons, e-stops, lamps or a disconnect to the drawing to mount them here
+                  </text>
+                )}
+              </g>
             </svg>
           </div>
 
@@ -181,6 +248,18 @@ export default function PanelView({ rails, wires, pos, byId, fnColor, enclId, se
                 ))}
               </tbody>
             </table>
+            {ops.length > 0 && (
+              <div style={{ marginTop: 12 }}>
+                <div style={{ fontSize: 11, color: C.muted, marginBottom: 4 }}>On the door (drag to place)</div>
+                {ops.map((x) => (
+                  <label key={x.f.uid} style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 12, padding: "2px 0" }}>
+                    <input type="checkbox" checked={doorUids.has(x.f.uid)} onChange={(ev) => setOnDoor(x.f.uid, ev.target.checked)} />
+                    <span>{x.d.id}</span><span style={{ color: C.muted }}>{x.d.name}</span>
+                  </label>
+                ))}
+                <div style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>Unticked operators are field devices, with a gland.</div>
+              </div>
+            )}
             <p style={{ color: C.muted, fontSize: 11, marginTop: 10 }}>
               Sizes are from the makers' product pages. Layout rules: 40 mm slotted duct above and below each rail and down the left,
               100 mm terminal height, 10 mm clearances and end stops. Free-placed devices are treated as field devices outside the panel.
@@ -189,6 +268,29 @@ export default function PanelView({ rails, wires, pos, byId, fnColor, enclId, se
         </div>
       </div>
     </div>
+  );
+}
+
+/* Front of a door operator, schematic: e-stop mushroom on a yellow plate,
+ * disconnect handle on its plate, 22 mm button / selector / pilot lamp in
+ * a square bezel. Cap colour from the part name. */
+function DoorOperator({ d, r }) {
+  const n = `${d.id} ${d.name}`.toLowerCase();
+  if (d.kind === "estop") return (
+    <g><circle r={r} fill="#F2C21E" stroke="#B8930A" /><circle r={r * 0.62} fill="#D71920" stroke="#9E1015" /><circle r={r * 0.3} fill="#E8454B" /></g>
+  );
+  if (d.kind === "disconnect") return (
+    <g><rect x={-r} y={-r} width={2 * r} height={2 * r} rx="4" fill="#F2C21E" stroke="#B8930A" />
+      <circle r={r * 0.55} fill="#D71920" /><rect x={-r * 0.75} y={-r * 0.16} width={r * 1.5} height={r * 0.32} rx="3" fill="#B0141A" />
+      <text y={-r * 0.7} fontSize={r * 0.22} textAnchor="middle" fill="#30363C">I</text><text x={-r * 0.72} y={r * 0.1} fontSize={r * 0.22} textAnchor="middle" fill="#30363C">0</text></g>
+  );
+  const cap = /red|stop/.test(n) ? "#D71920" : /green|start/.test(n) ? "#1F9D4D" : /yellow|amber/.test(n) ? "#F2C21E" : /blue|reset/.test(n) ? "#2E6FD0" : /white/.test(n) ? "#F4F5F6" : "#2F343A";
+  const pilot = /pilot|lamp|light/.test(n), sel = /sel/.test(n);
+  return (
+    <g><rect x={-r} y={-r} width={2 * r} height={2 * r} rx="3" fill="#DADDE0" stroke="#8E969E" />
+      <circle r={r * 0.75} fill={pilot ? "#9FE3B0" : cap} stroke="#59616A" strokeWidth="0.6" />
+      {pilot && <circle r={r * 0.45} fill="#E9FBEF" opacity="0.8" />}
+      {sel && <rect x={-r * 0.14} y={-r * 0.62} width={r * 0.28} height={r * 1.24} rx="2" fill="#E6E8EA" transform="rotate(30)" />}</g>
   );
 }
 

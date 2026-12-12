@@ -205,7 +205,11 @@ brand's color) on its right side. Note: these are name-in-color badges,
   dropping into the ducts, one cable gland per field device along the
   bottom. A fit check gives the plate size needed and flags rails that
   are too long; "Smallest Rittal / SCE" picks the smallest that fits. The
-  choice is saved with the project; Export SVG. KX boxes have no mounting
+  choice is saved with the project; Export SVG. **The door** is drawn
+  beside the plate: push-buttons, selectors, pilot lamps, e-stops and
+  disconnect handles in the drawing go on it by default (tick them off to
+  keep them as field devices with a gland) and are dragged into place;
+  their positions are saved with the project. KX boxes have no mounting
   plate: their usable area (base less 20 mm a side) is an assumption, and
   gland sizes are not chosen yet.
 - **Wire routing** (toolbar): *panel ducts* (default) drops each field

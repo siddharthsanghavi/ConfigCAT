@@ -58,7 +58,21 @@ export function sanitizeDoc(raw) {
   } : undefined;
   const sim = sanitizeSim(raw.sim, uids, new Set(wires.map((w) => w.id)));
   // panel: the enclosure chosen in the Panel view (an id string only)
-  const panel = raw.panel && typeof raw.panel.encl === "string" ? { encl: raw.panel.encl.slice(0, 40) } : null;
+  // panel: enclosure id, door positions (mm) of operators, operators kept off the door
+  let panel = null;
+  if (raw.panel && typeof raw.panel === "object") {
+    const pr = raw.panel, door = {};
+    const fuids = new Set(free.map((f) => f.uid));
+    if (pr.door && typeof pr.door === "object")
+      for (const [u, p] of Object.entries(pr.door))
+        if (fuids.has(u) && Number.isFinite(p?.x) && Number.isFinite(p?.y)) door[u] = { x: Math.round(p.x), y: Math.round(p.y) };
+    const off = Array.isArray(pr.off) ? pr.off.filter((u) => fuids.has(u)) : [];
+    panel = {
+      ...(typeof pr.encl === "string" ? { encl: pr.encl.slice(0, 40) } : {}),
+      ...(Object.keys(door).length ? { door } : {}), ...(off.length ? { off } : {}),
+    };
+    if (!Object.keys(panel).length) panel = null;
+  }
   return { v: DOC_V, name: cleanName(raw.name) || DEF_NAME, rails, wires, free, ...(plc ? { plc } : {}), ...(sim ? { sim } : {}), ...(panel ? { panel } : {}) };
 }
 

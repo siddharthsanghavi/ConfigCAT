@@ -1997,7 +1997,8 @@ export default function BeckhoffConfigurator() {
 
       {diagOpen && <DiagramModal rails={rails} free={free} wires={wires} layout={layout} onClose={() => setDiagOpen(false)} />}
       {panelOpen && (
-        <PanelView rails={rails} wires={wires} pos={layout.pos} byId={byId} fnColor={(d) => FN[d?.fn]?.c || "#7A828A"}
+        <PanelView rails={rails} wires={wires} free={free} pos={layout.pos} byId={byId} fnColor={(d) => FN[d?.fn]?.c || "#7A828A"}
+          panel={doc.panel || {}} setPanel={(fn) => update((d) => ({ ...d, panel: fn(d.panel || {}) }))}
           enclId={doc.panel?.encl} setEncl={(id) => update((d) => ({ ...d, panel: { ...(d.panel || {}), encl: id } }))}
           onClose={() => setPanelOpen(false)} C={C} S={S} download={download} />
       )}

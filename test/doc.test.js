@@ -24,6 +24,12 @@ describe("sanitizeDoc", () => {
     } });
     expect(d.sim).toEqual({ faults: [{ kind: "open", wire: "w1" }], probes: [{ uid: "n1", pt: 0, lead: "com" }] });
   });
+  it("keeps the panel: enclosure, door positions of existing operators, off-door list", () => {
+    const d = sanitizeDoc({ ...v1, free: [{ uid: "f1", catId: "EATON-M22-ESTOP", x: 0, y: 0 }],
+      panel: { encl: "AX 1060.000", door: { f1: { x: 80.4, y: 120 }, gone: { x: 1, y: 1 } }, off: ["f1", "gone"], junk: 1 } });
+    expect(d.panel).toEqual({ encl: "AX 1060.000", door: { f1: { x: 80, y: 120 } }, off: ["f1"] });
+    expect("panel" in sanitizeDoc(v1)).toBe(false);
+  });
   it("leaves sim out when there is none", () => {
     expect("sim" in sanitizeDoc(v1)).toBe(false);
   });
