@@ -601,10 +601,14 @@ photos or logo artwork go into the app (see CLAUDE.md conventions).
   (PROFIBUS) are in the catalog with their faces (board 08). They head a
   station, power it and feed its E-bus, but they are not EtherCAT: today
   `station.js` leaves their stations off the EtherCAT bus with an info note.
-  To do: model them as non-EtherCAT heads in topology and validation (a
-  Modbus TCP / PROFINET / EtherNet/IP / PROFIBUS master to cable them to,
-  their own process image, address switch settings), so Simulate can run
-  their terminals.
+  *Done 2026-12-12:* a fieldbus coupler's station runs in Simulate when a
+  port is cabled to a master of the same protocol that is itself on the bus
+  (EL6631 PROFINET, EL6652 EtherNet/IP, EL6731 PROFIBUS) or is the
+  controller (Modbus TCP from the CX / IPC Ethernet port; PROFIBUS from a
+  CX8030 / CX2500-M310). Its terminals are mapped into the process image
+  behind that master. Otherwise a warning names the master to use. EK9160
+  (IoT) is noted as not simulated. Still to do: address-switch settings and
+  a per-protocol image of its own.
 - **Connectors that are drawn but not wirable yet:** EM2042 D-sub 25 (its 16
   outputs), EL6689 SMA antenna, EM37xx pneumatic fittings, EL3475 sensor
   ports, flat-ribbon headers (EL1852 / 186x / 187x / 287x), EM7004 axis plugs,

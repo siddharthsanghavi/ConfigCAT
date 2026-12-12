@@ -13,6 +13,19 @@ import { buildProcessImage, networkToDevice, pdoAddress, variableName } from "..
 import { masterForPart, getMaster } from "../plcsim/masters.js";
 
 const NET_KINDS = new Set(["eth", "fo"]);
+const FB_CABLES = new Set(["eth", "fo", "bus"]);
+const FB_MASTERS = {
+  "PROFINET RT": (d) => d.id === "EL6631",
+  "EtherNet/IP": (d) => d.id === "EL6652",
+  "PROFIBUS": (d) => ["EL6731", "CX8030", "CX2500-M310"].includes(d.id),
+  "Modbus TCP/UDP": (d) => !!d.cx || d.kind === "ipc",
+};
+const FB_HINT = {
+  "PROFINET RT": "an EL6631 PROFINET controller terminal",
+  "EtherNet/IP": "an EL6652 EtherNet/IP scanner terminal",
+  "PROFIBUS": "an EL6731 PROFIBUS master terminal (or a CX8030 / CX2500-M310)",
+  "Modbus TCP/UDP": "the CX or IPC Ethernet port (Modbus TCP client)",
+};
 
 export { ebusSegments } from "../model/ebus.js";
 import { ebusSegments } from "../model/ebus.js";
@@ -174,6 +187,32 @@ export function buildStation(doc, byId, pos, wireById, runtimeId) {
     }
   }
 
+  // fieldbus couplers (EK9xxx, EK3100): their station runs when a port is
+  // cabled to a master of the same protocol that is itself on the bus (an
+  // EL6631 / EL6652 / EL6731 terminal) or is the controller (Modbus TCP from
+  // the CX / IPC Ethernet port; PROFIBUS from a CX8030 / CX2500-M310). The
+  // terminals are then mapped into the process image behind that master.
+  const fbLinks = [];
+  for (const si in segs) {
+    const s = segs[si];
+    if (!s.head || !s.headD?.fbc) continue;
+    const bus = s.headD.fbc.bus;
+    const partners = wires.filter((w) => FB_CABLES.has(wireById[w.type]?.net) && (w.a.uid === s.head || w.b.uid === s.head))
+      .map((w) => (w.a.uid === s.head ? w.b.uid : w.a.uid)).filter((u) => pos[u]);
+    const isMaster = FB_MASTERS[bus];
+    const m = isMaster && partners.find((u) => isMaster(pos[u].d));
+    const ok = m && (reachable.has(m) || m === master?.uid);
+    fbLinks.push({ si: +si, bus, master: m || null, ok: !!ok, partners });
+    if (ok) {
+      for (const uid of s.items) {
+        reachable.add(uid);
+        const d = pos[uid]?.d;
+        if (!d || d.endcap || d.blank || d.fbc) continue;
+        addSlave(uid, d, ioChannels(d));
+      }
+    }
+  }
+
   const network = { name: doc.name, master: runtime.name, cycleTimeUs: runtime.periodMs * 1000, slaves };
   const image = buildProcessImage(network);
   const device = { ...networkToDevice(network, image), name: runtime.name, family: runtime.family,
@@ -189,10 +228,16 @@ export function buildStation(doc, byId, pos, wireById, runtimeId) {
     if (v) { c.address = pdoAddress(v); c.tag = variableName(v); c.analog = v.bitLength > 1; }
   }
   const strays = segs.filter((s) => !s.head).flatMap((s) => s.items);
-  for (const s of segs) {
-    if (s.head && s.headD.fbc)
-      notes.push({ level: "info", msg: `${s.headD.id} on rail ${s.ri + 1} is a ${s.headD.fbc.bus} bus coupler — its network is not simulated yet (v0.2 roadmap), so its terminals are drawn and powered but not on the EtherCAT bus.` });
-    else if (s.head && !reachable.has(s.head))
+  for (const [si, s] of segs.entries()) {
+    const fl = fbLinks.find((x) => x.si === si);
+    if (fl) {
+      const where = `${s.headD.id} on rail ${s.ri + 1}`;
+      if (fl.ok) notes.push({ level: "info", msg: `${where} runs over ${fl.bus} from ${pos[fl.master].d.id}; its terminals are mapped into the process image behind that master.` });
+      else if (!FB_MASTERS[fl.bus]) notes.push({ level: "info", msg: `${where} is a ${fl.bus} coupler: it publishes to a broker / OPC UA client, which is not simulated, so its terminals are not in the process image.` });
+      else if (fl.master) notes.push({ level: "warn", msg: `${where} is cabled to ${pos[fl.master].d.id}, but that master is not on the EtherCAT bus, so the ${fl.bus} network has no controller.` });
+      else if (fl.partners.length) notes.push({ level: "warn", msg: `${where} is a ${fl.bus} coupler cabled to ${fl.partners.map((u) => pos[u].d.id).join(", ")}, which is not a ${fl.bus} master. Use ${FB_HINT[fl.bus]}.` });
+      else notes.push({ level: "warn", msg: `${where} is a ${fl.bus} coupler with no cable to a master. Cable its X001 to ${FB_HINT[fl.bus]}.` });
+    } else if (s.head && !reachable.has(s.head))
       notes.push({ level: "warn", msg: `${s.headD.id} on rail ${s.ri + 1} is not cabled to the master — its terminals are not on the bus. Cable its X1 from the previous station's EK1110 / X2.` });
   }
   const unitUids = (u) => (u[0] === "s" ? segs[+u.slice(1)].items : [u.slice(1)]);
