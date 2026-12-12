@@ -197,7 +197,10 @@ brand's color) on its right side. Note: these are name-in-color badges,
   wire, cycle time, bus load, ring delay and expected working counter.
   Exports PNG.
 
-- **Panel view** (toolbar "Panel"): the rails drawn to scale on the
+- **Wiring / Panel tabs and zoom**: the main area switches between the
+  wiring canvas and the panel. Each has its own zoom (−, +, Fit, or
+  Ctrl + mouse wheel, 25–400 %); dragging and wiring work at any zoom.
+- **Panel view** (the "Panel" tab or toolbar button): the rails drawn to scale on the
   mounting plate of a real enclosure: Rittal AX (9 sizes), KX (3), VX25
   (3), and SCE NEMA 1 "N" and NEMA 4/12/4X "EL" (5, in mm and inches) with
   their subpanels. Every size was read on the maker's product page. 40 mm

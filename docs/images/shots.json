@@ -6,7 +6,7 @@
       "file": "docs/images/hero.png",
       "width": 3360,
       "height": 2000,
-      "kb": 1239,
+      "kb": 1243,
       "caption": "A wired two-station cell: TwinSAFE group, EtherCAT chained through a servo drive, IP67 box and valve terminal"
     },
     {
@@ -14,7 +14,7 @@
       "file": "docs/images/wiring.png",
       "width": 2760,
       "height": 790,
-      "kb": 415,
+      "kb": 393,
       "caption": "Wire tool mid-connection — press two points and the right cable is chosen for you"
     },
     {
@@ -36,9 +36,9 @@
     {
       "scene": "panel",
       "file": "docs/images/panel.png",
-      "width": 2432,
-      "height": 1174,
-      "kb": 168,
+      "width": 1608,
+      "height": 1626,
+      "kb": 87,
       "caption": "Panel view: the rails to scale on a Rittal AX mounting plate with wiring ducts and glands, and the door with its operators"
     },
     {
@@ -54,7 +54,7 @@
       "file": "docs/images/simulate.png",
       "width": 3360,
       "height": 2520,
-      "kb": 1456,
+      "kb": 1437,
       "caption": "Simulate: a TwinCAT master runs the I/O check program; the sensor lights its input LED, the stack light follows the output"
     },
     {
@@ -62,7 +62,7 @@
       "file": "docs/images/faults.png",
       "width": 3360,
       "height": 2520,
-      "kb": 1442,
+      "kb": 1423,
       "caption": "Fault injection: the photo-eye is stuck on, so its input reads 1 with nothing in front of it"
     },
     {
@@ -70,7 +70,7 @@
       "file": "docs/images/meter.png",
       "width": 3360,
       "height": 2520,
-      "kb": 1393,
+      "kb": 1374,
       "caption": "Multimeter: probes on the EK1100's Up supply read 24 V DC; the panel also logs a live-dead-live test"
     },
     {
@@ -78,15 +78,15 @@
       "file": "docs/images/scope.png",
       "width": 3360,
       "height": 2520,
-      "kb": 1284,
+      "kb": 1266,
       "caption": "Oscilloscope: CH1 on the photo-eye's output while it sees, loses and sees its target"
     },
     {
       "scene": "cable-move",
       "file": "docs/images/cable-move.png",
       "width": 2112,
-      "height": 1810,
-      "kb": 918,
+      "height": 1738,
+      "kb": 919,
       "caption": "Moving a cable: pick a plug up off its port; the free ports it fits are ringed and the plug snaps in"
     },
     {
@@ -126,7 +126,7 @@
       "file": "docs/images/projects.png",
       "width": 1312,
       "height": 694,
-      "kb": 114,
+      "kb": 113,
       "caption": "Named projects saved in the browser, plus JSON save and import"
     },
     {

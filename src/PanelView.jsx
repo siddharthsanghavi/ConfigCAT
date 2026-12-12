@@ -18,7 +18,7 @@ const inch = (v) => `${(+v).toFixed(v % 1 ? 2 : 0)}″`;
 export const DOOR_KINDS = new Set(["btn", "estop", "disconnect"]);
 const doorSize = (d) => d.kind === "estop" ? 60 : d.kind === "disconnect" ? 76 : 30;
 
-export default function PanelView({ rails, wires, free = [], pos, byId, fnColor, panel = {}, enclId, setEncl, setPanel, onClose, C, S, download }) {
+export default function PanelView({ rails, wires, free = [], pos, byId, fnColor, panel = {}, enclId, setEncl, setPanel, onClose, C, S, download, inline = false, zoom = 1 }) {
   const svgRef = useRef(null);
   const auto = useMemo(() => smallestFit(rails, byId, "Rittal") || smallestFit(rails, byId) || ENCLOSURES[0], [rails, byId]);
   const e = enclosureById[enclId] || auto;
@@ -75,7 +75,7 @@ export default function PanelView({ rails, wires, free = [], pos, byId, fnColor,
   const glands = [...fieldDev.entries()].map(([uid, d], k, arr) => ({ uid, d, x: px + P.DUCT_W + (L.u.W - P.DUCT_W) * (k + 1) / (arr.length + 1) }));
 
   const VW = 860, VH = 640, M = 70, GAPF = 70;
-  const s = Math.min((VW - 2 * M - GAPF) / (2 * e.W), (VH - 2 * M) / e.H);
+  const s = Math.min((VW - 2 * M - GAPF) / (2 * e.W), (VH - 2 * M) / e.H) * zoom;
   const T = (v) => v * s;
   const W = 2 * T(e.W) + GAPF + 2 * M, H = T(e.H) + 2 * M + 40;
   const DX = T(e.W) + GAPF; // the door face is drawn to the right of the plate
@@ -104,17 +104,18 @@ export default function PanelView({ rails, wires, free = [], pos, byId, fnColor,
   };
 
   return (
-    <div style={S.modalWrap} onClick={onClose}>
-      <div style={{ ...S.modal, maxWidth: "96vw", width: 1180 }} onClick={(ev) => ev.stopPropagation()} data-testid="panel-view">
+    <div style={inline ? { padding: "46px 16px 16px" } : S.modalWrap} onClick={inline ? undefined : onClose}>
+      <div style={inline ? { background: "#fff", borderRadius: 10, padding: 16, border: `1px solid ${C.line}` } : { ...S.modal, maxWidth: "96vw", width: 1180 }}
+        onClick={(ev) => ev.stopPropagation()} data-testid="panel-view">
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
           <span style={{ ...S.inspId, fontSize: 16 }}>Panel · {e.brand} {e.id}</span>
           <div style={{ display: "flex", gap: 8 }}>
             <button style={S.btnGhost} onClick={exportSvg}>Export SVG</button>
-            <button style={S.btnGhost} onClick={onClose}>✕ Close</button>
+            {!inline && <button style={S.btnGhost} onClick={onClose}>✕ Close</button>}
           </div>
         </div>
-        <div style={{ display: "flex", gap: 16, alignItems: "flex-start" }}>
-          <div className="scroll" style={{ overflow: "auto", maxHeight: "78vh", flex: "1 1 auto" }}>
+        <div style={{ display: "flex", gap: 16, alignItems: "flex-start", flexWrap: inline ? "wrap" : "nowrap" }}>
+          <div className="scroll" style={{ overflow: "auto", maxHeight: inline ? "none" : "78vh", flex: "1 1 auto", minWidth: inline ? Math.min(W, 520) : 0 }}>
             <svg ref={svgRef} width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{ background: "#F6F7F8", borderRadius: 8 }}
               xmlns="http://www.w3.org/2000/svg" fontFamily="system-ui, sans-serif"
               onPointerMove={onMove} onPointerUp={onUp} onPointerLeave={onUp}>

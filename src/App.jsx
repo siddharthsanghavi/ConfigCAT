@@ -427,7 +427,11 @@ export default function BeckhoffConfigurator() {
   };
   const [hover, setHover] = useState(null);
   const [showWires, setShowWires] = useState(true);
-  const [panelOpen, setPanelOpen] = useState(false);
+  // main view: the wiring canvas or the to-scale panel; each has its own zoom
+  const [view, setView] = useState("wiring");
+  const [zoomW, setZoomW] = useState(1), [zoomP, setZoomP] = useState(1);
+  const zoom = view === "panel" ? zoomP : zoomW, setZoom = view === "panel" ? setZoomP : setZoomW;
+  const clampZ = (z) => Math.max(0.25, Math.min(4, Math.round(z * 100) / 100));
   // field-wire routing style, kept per browser: panel ducts / short runs / direct
   const [routing, setRouting] = useState(() => { try { return localStorage.getItem("sec.routing") || "duct"; } catch { return "duct"; } });
   useEffect(() => { try { localStorage.setItem("sec.routing", routing); } catch {} }, [routing]);
@@ -1077,7 +1081,7 @@ export default function BeckhoffConfigurator() {
   // rail index from Y, insertion index from X (optionally ignoring a dragged item)
   const svgXY = (e) => {
     const r = svgRef.current.getBoundingClientRect();
-    return { x: e.clientX - r.left, y: e.clientY - r.top };
+    return { x: (e.clientX - r.left) / zoomW, y: (e.clientY - r.top) / zoomW };
   };
   const dropTarget = (x, y, excludeUid) => {
     let ri = Math.round((y - RAIL_TOP - TH / 2) / (TH + RAIL_GAP));
@@ -1317,7 +1321,7 @@ export default function BeckhoffConfigurator() {
           <button style={S.btnGhost} onClick={exportXlsx} title="Export the BOM as an Excel spreadsheet">Excel</button>
           <button style={S.btnGhost} onClick={exportXml} title="Export a TwinCAT-style device list (compare against EtherCAT > Scan)">XML</button>
           <button style={S.btnGhost} onClick={() => setDiagOpen(true)} title="Generate a compact electrical connection diagram">Diagram</button>
-          <button style={S.btnGhost} onClick={() => setPanelOpen(true)} title="Lay the rails out to scale in a Rittal or SCE enclosure">Panel</button>
+          <button style={{ ...S.btnGhost, ...(view === "panel" ? S.btnOn : null) }} onClick={() => setView((v) => (v === "panel" ? "wiring" : "panel"))} title="Lay the rails out to scale in a Rittal or SCE enclosure">Panel</button>
           <button style={S.btnGhost} onClick={() => setTopoOpen(true)} title="Show the EtherCAT network topology (master → couplers → terminals → next station)">Topology</button>
           <button style={S.btnGhost} onClick={() => { update(() => ({ name: DEF_NAME, rails: [{ id: "r1", items: [] }], wires: [], free: [] })); setSelected(null); setPending(null); setSelWire(null); setActiveRail(0); }}>Clear all</button>
           <button style={S.btnGhost} onClick={() => setAboutOpen(true)}
@@ -1457,7 +1461,29 @@ export default function BeckhoffConfigurator() {
         </aside>
 
         <div style={{ display: "flex", flexDirection: "column", minWidth: 0, minHeight: 0 }}>
-        <main style={{ ...S.stage, flex: 1, minHeight: 0 }} className="scroll">
+        <div style={{ display: "flex", gap: 4, padding: "6px 10px 0", background: C.bg }} role="tablist">
+          {[["wiring", "Wiring"], ["panel", "Panel"]].map(([k, t]) => (
+            <button key={k} role="tab" aria-selected={view === k} onClick={() => setView(k)}
+              style={{ ...S.btnGhost, borderBottomLeftRadius: 0, borderBottomRightRadius: 0, ...(view === k ? { background: "#fff", fontWeight: 700 } : { opacity: 0.75 }) }}>{t}</button>
+          ))}
+        </div>
+        <main style={{ ...S.stage, flex: 1, minHeight: 0, position: "relative" }} className="scroll"
+          onWheel={(e) => { if (e.ctrlKey) { e.preventDefault(); setZoom((z) => clampZ(z * (e.deltaY < 0 ? 1.1 : 1 / 1.1))); } }}>
+          <div style={{ position: "sticky", top: 8, height: 0, zIndex: 7, display: "flex", justifyContent: "flex-end", paddingRight: 12 }}>
+            <div data-testid="zoom" style={{ display: "flex", gap: 2, alignItems: "center", background: "#fff", border: `1px solid ${C.line}`, borderRadius: 8, padding: 2, boxShadow: "0 1px 4px rgba(0,0,0,0.12)", height: 30 }}>
+              <button style={{ ...S.btnGhost, padding: "2px 9px" }} title="Zoom out (Ctrl + wheel)" onClick={() => setZoom((z) => clampZ(z / 1.25))}>−</button>
+              <span style={{ fontSize: 12, minWidth: 42, textAlign: "center" }}>{Math.round(zoom * 100)}%</span>
+              <button style={{ ...S.btnGhost, padding: "2px 9px" }} title="Zoom in (Ctrl + wheel)" onClick={() => setZoom((z) => clampZ(z * 1.25))}>+</button>
+              <button style={{ ...S.btnGhost, padding: "2px 9px" }} title="Back to 100%" onClick={() => setZoom(1)}>Fit</button>
+            </div>
+          </div>
+          {view === "panel" && (
+            <PanelView inline zoom={zoomP} rails={rails} wires={wires} free={free} pos={layout.pos} byId={byId} fnColor={(d) => FN[d?.fn]?.c || "#7A828A"}
+              panel={doc.panel || {}} setPanel={(fn) => update((d) => ({ ...d, panel: fn(d.panel || {}) }))}
+              enclId={doc.panel?.encl} setEncl={(id) => update((d) => ({ ...d, panel: { ...(d.panel || {}), encl: id } }))}
+              onClose={() => setView("wiring")} C={C} S={S} download={download} />
+          )}
+          <div style={{ display: view === "panel" ? "none" : "block" }}>
           {simOn && (meter.on || scope.on) && (
             <div style={{ position: "sticky", top: 0, height: 0, zIndex: 6 }}>
               {meter.on && (
@@ -1472,7 +1498,8 @@ export default function BeckhoffConfigurator() {
               )}
             </div>
           )}
-          <svg ref={svgRef} xmlns="http://www.w3.org/2000/svg" width={layout.canvasW} height={layout.canvasH} style={{ display: "block" }}
+          <svg ref={svgRef} xmlns="http://www.w3.org/2000/svg" width={layout.canvasW * zoomW} height={layout.canvasH * zoomW}
+            viewBox={`0 0 ${layout.canvasW} ${layout.canvasH}`} style={{ display: "block" }}
             onDragOver={(e) => e.preventDefault()} onDrop={onCanvasDrop}
             onPointerMove={onCanvasPointerMove} onPointerUp={endCanvasDrag}
             onPointerLeave={() => { if (!cableDragRef.current) endCanvasDrag(); }}>
@@ -1745,6 +1772,7 @@ export default function BeckhoffConfigurator() {
               return <g pointerEvents="none">{[a, b].map((q, i) => <circle key={i} cx={q.x} cy={q.y} r="6" fill="none" stroke="#D71920" strokeWidth="2" strokeDasharray="3 2" />)}</g>;
             })()}
           </svg>
+          </div>
         </main>
         {simOn && (
           <SimPanel sim={sim} code={sim.code} setCode={(code) => setPlc({ code })}
@@ -1996,12 +2024,6 @@ export default function BeckhoffConfigurator() {
       </div>
 
       {diagOpen && <DiagramModal rails={rails} free={free} wires={wires} layout={layout} onClose={() => setDiagOpen(false)} />}
-      {panelOpen && (
-        <PanelView rails={rails} wires={wires} free={free} pos={layout.pos} byId={byId} fnColor={(d) => FN[d?.fn]?.c || "#7A828A"}
-          panel={doc.panel || {}} setPanel={(fn) => update((d) => ({ ...d, panel: fn(d.panel || {}) }))}
-          enclId={doc.panel?.encl} setEncl={(id) => update((d) => ({ ...d, panel: { ...(d.panel || {}), encl: id } }))}
-          onClose={() => setPanelOpen(false)} C={C} S={S} download={download} />
-      )}
       {topoOpen && <TopologyModal rails={rails} free={free} wires={wires} pos={layout.pos} onClose={() => setTopoOpen(false)} />}
       {aboutOpen && <AboutModal onClose={() => setAboutOpen(false)} />}
       {projOpen && (

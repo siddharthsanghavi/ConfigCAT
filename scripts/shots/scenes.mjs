@@ -176,7 +176,7 @@ export const SCENES = [
       { press: "Panel" },
       { expect: { text: "✓ Fits" } },
       { expect: { text: "On the door" } },
-      { shot: { name: "panel", region: "modal",
+      { shot: { name: "panel", region: "[data-testid=\"panel-view\"]",
         caption: "Panel view: the rails to scale on a Rittal AX mounting plate with wiring ducts and glands, and the door with its operators" } },
     ],
   },
