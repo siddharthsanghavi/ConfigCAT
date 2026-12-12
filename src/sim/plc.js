@@ -7,9 +7,9 @@
  * is how TwinCAT maps I/O. Every channel also gets an automatic I/O variable
  * (Term3_In1, Term4_Out2, …) so a program works without declaring anything. */
 
-import { Controller } from "../plcsim/runtime.js";
-import { TagDB, ELEMENTARY, isFbType, parseTime } from "../plcsim/types.js";
-import { ioPoints } from "../plcsim/devices.js";
+import { Controller } from "@plcsim/runtime.js";
+import { TagDB, ELEMENTARY, isFbType, parseTime } from "@plcsim/types.js";
+import { ioPoints } from "@plcsim/devices.js";
 
 // blank out a matched span but keep its newlines, so ST error lines still match the editor
 const blank = (s) => s.replace(/[^\n]/g, " ");

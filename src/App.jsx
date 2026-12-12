@@ -11,7 +11,7 @@ import { WIRES, wireById } from "./model/wires.js";
 import { sanitizeDoc, droppedBy, cleanName, DEF_NAME, DOC_V } from "./model/doc.js";
 import { ebusLayout, ebusBudget } from "./model/ebus.js";
 import { buildStation } from "./sim/station.js";
-import { frameStats, dcDelays } from "./plcsim/ecat/model.js";
+import { frameStats, dcDelays } from "@plcsim/ecat/model.js";
 import { cableSchedule, scheduleCsv } from "./model/schedule.js";
 import { spareCapacity, spareText } from "./model/spare.js";
 import PanelView from "./PanelView.jsx";

@@ -9,7 +9,7 @@
  * With no master in the drawing, a TwinCAT runtime on the engineering PC is
  * assumed on the first coupler whose X1 is free — the usual bench setup. */
 
-import { buildProcessImage, networkToDevice, pdoAddress, variableName } from "../plcsim/ecat/model.js";
+import { buildProcessImage, networkToDevice, pdoAddress, variableName } from "@plcsim/ecat/model.js";
 import { masterForPart, getMaster } from "../plcsim/masters.js";
 
 const NET_KINDS = new Set(["eth", "fo"]);
