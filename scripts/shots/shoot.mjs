@@ -112,6 +112,25 @@ async function drag(page, [ua, pa], [ub, pb], hold = false) {
   if (after !== before + 1) throw new Error(`drag ${ua}:${pa} -> ${ub}:${pb} made no cable`);
 }
 
+// pick a plugged cable end up at port A and plug it into B (real mouse);
+// the cable count must not change and a cable must now end on B
+async function moveCable(page, [ua, pa], [ub, pb], hold = false) {
+  await setWireMode(page, false);
+  const before = ((await readDoc(page)).wires || []).length;
+  const la = await point(page, ua, pa), lb = await point(page, ub, pb);
+  const A = await centre(la), B = await centre(lb);
+  await page.mouse.move(A.x, A.y);
+  await page.mouse.down();
+  // hold: stop just short of B, inside the snap radius, button still down
+  await page.mouse.move(hold ? B.x + 9 : B.x, hold ? B.y + 9 : B.y, { steps: 14 });
+  if (hold) return;
+  await page.mouse.up();
+  await page.waitForTimeout(80);
+  const doc = await readDoc(page), ptB = Number(await lb.getAttribute("data-pt"));
+  if ((doc.wires || []).length !== before) throw new Error(`moving ${ua}:${pa} changed the cable count`);
+  if (!doc.wires.some((w) => (w.a.uid === ub && w.a.pt === ptB) || (w.b.uid === ub && w.b.pt === ptB))) throw new Error(`no cable ends on ${ub}:${pb} after the move`);
+}
+
 async function selectDevice(page, uid) {
   await setWireMode(page, false);
   await page.locator(`main [data-uid="${uid}"]`).first().dispatchEvent("click");
@@ -198,6 +217,8 @@ async function runStep(page, step, scene, results) {
       return page.waitForTimeout(80);
     }
     case "dragHold": return drag(page, arg[0], arg[1], true);
+    case "moveCable": return moveCable(page, arg[0], arg[1]);
+    case "moveCableHold": return moveCable(page, arg[0], arg[1], true);
     case "pending": // leave a wire half-made, so the shot shows the tool mid-use
       await setWireMode(page, true);
       return (await point(page, arg[0], arg[1])).dispatchEvent("pointerdown");

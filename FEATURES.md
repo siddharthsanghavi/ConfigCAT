@@ -113,7 +113,10 @@ and exporting documentation. Deliverable: **`Sids-EtherCAT-Configurator.html`**
   port or clamp, drag, and drop on another point; the cable is chosen as
   above. The cable in the hand shows its plug (RJ45 / M8 / M12 / fibre /
   PC plug) or a ferrule for field wire. The wire tool's click-click flow
-  still works.
+  still works. Press a port that already has a cable to pick its plug up
+  and move it. While a network cable is in the hand, the free ports it fits
+  are ringed in green and the plug snaps into one within ~22 px; a port it
+  does not fit refuses it with a message.
 - **Realistic connector cables**: RJ45, M8, M12, fibre, PC and D-sub
   cables hang in a soft curve from real plugs (clear RJ45 body with gold
   contacts, latch and coloured boot; knurled M8 / M12 nuts) with a round

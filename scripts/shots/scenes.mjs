@@ -245,6 +245,27 @@ export const SCENES = [
     ],
   },
   {
+    name: "cable-move",
+    doc: CELL,
+    steps: [
+      { wires: CELL_WIRES },
+      { wireMode: false },
+      { moveCableHold: [["u20", "X1"], ["u1", "X2"]] },   // the RJ45 patch cable into station 2 picked up, over the EK1100's free X2
+      { shot: { name: "cable-move", region: "canvas",
+        caption: "Moving a cable: pick a plug up off its port; the free ports it fits are ringed and the plug snaps in" } },
+    ],
+  },
+  {
+    name: "cable-move-done",
+    doc: CELL,
+    steps: [
+      { wires: CELL_WIRES },
+      { wireMode: false },
+      { moveCable: [["u20", "X1"], ["u1", "X2"]] },
+      { expect: { text: "moved to" } },
+    ],
+  },
+  {
     name: "palette",
     doc: CELL,
     steps: [

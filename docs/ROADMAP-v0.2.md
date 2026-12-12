@@ -537,8 +537,8 @@ photos or logo artwork go into the app (see CLAUDE.md conventions).
 - **Realistic, drag-and-drop cables.** *Started 2026-11-09:* drag from any
   point and drop on another (no wire tool), hanging connector cables with
   RJ45 / M8 / M12 / fibre / PC / D-sub plugs, ferrule on field wire in the
-  hand. Still to do: drag an existing cable end to another port, highlight
-  the ports a cable fits while dragging, snap. Original brief:
+  hand. *Done 2026-12-12:* drag an existing cable end to another port,
+  green rings on the free ports a cable fits while dragging, snap. Original brief:
   Cables should be easier to use and
   look real: drag a cable from one port and drop it on another (no separate
   wire mode for the common case), drag an existing cable end to move it to a

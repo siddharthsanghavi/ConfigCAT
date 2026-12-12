@@ -66,6 +66,14 @@
       "caption": "Oscilloscope: CH1 on the photo-eye's output while it sees, loses and sees its target"
     },
     {
+      "scene": "cable-move",
+      "file": "docs/images/cable-move.png",
+      "width": 2112,
+      "height": 1864,
+      "kb": 916,
+      "caption": "Moving a cable: pick a plug up off its port; the free ports it fits are ringed and the plug snaps in"
+    },
+    {
       "scene": "palette",
       "file": "docs/images/palette.png",
       "width": 488,

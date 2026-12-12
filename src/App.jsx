@@ -615,6 +615,15 @@ export default function BeckhoffConfigurator() {
     if (!wireMode) {
       if (simOn || !e) return false;
       e.preventDefault(); // no text selection while the cable is in the hand
+      // a network port holds one plug: pressing an occupied port picks that
+      // cable's end up, to move it; a clamp starts a new cable
+      const here = resolveEnd({ uid, pt });
+      const held = here?.p.port && wires.find((w) => (w.a.uid === uid && w.a.pt === pt) || (w.b.uid === uid && w.b.pt === pt));
+      if (held) {
+        const far = held.a.uid === uid && held.a.pt === pt ? held.b : held.a;
+        cableDragRef.current = { a: far, move: held.id, from: { uid, pt }, sx: e.clientX, sy: e.clientY, moved: false };
+        return true;
+      }
       cableDragRef.current = { a: { uid, pt }, sx: e.clientX, sy: e.clientY, moved: false };
       return true;
     }
@@ -629,6 +638,7 @@ export default function BeckhoffConfigurator() {
       if (!cd) return false;
       cableDragRef.current = null; setCableCursor(null);
       if (!cd.moved || (cd.a.uid === uid && cd.a.pt === pt)) return true;
+      if (cd.move) { moveWireEnd(cd, { uid, pt }); return true; }
       completeWire(cd.a, { uid, pt });
       return true;
     }
@@ -636,6 +646,40 @@ export default function BeckhoffConfigurator() {
     if (pending.uid === uid && pending.pt === pt) return true; // same point → click-click flow continues
     completeWire(pending, { uid, pt });
     return true;
+  };
+  // move a held cable end to another point, if the cable fits there
+  const moveWireEnd = (cd, to) => {
+    if (to.uid === cd.from.uid && to.pt === cd.from.pt) return;
+    const w = wires.find((x) => x.id === cd.move); if (!w) return;
+    const A = resolveEnd(cd.a), B = resolveEnd(to);
+    if (!A || !B || !feasibleWireIds(A, B).includes(w.type)) {
+      showFlash(`✕ a ${wireById[w.type].name} does not fit ${B ? `${B.d.id}·${B.p.label}` : "there"}`);
+      return;
+    }
+    if (B.p.port && wires.some((x) => x.id !== w.id && ((x.a.uid === to.uid && x.a.pt === to.pt) || (x.b.uid === to.uid && x.b.pt === to.pt)))) {
+      showFlash("✕ that port already has a cable"); return;
+    }
+    const fromA = w.a.uid === cd.from.uid && w.a.pt === cd.from.pt;
+    setWiresW((ws) => ws.map((x) => (x.id === w.id ? { ...x, [fromA ? "a" : "b"]: to } : x)));
+    showFlash(`✓ moved to ${B.d.id}·${B.p.label}`);
+  };
+  // ports a cable in the hand fits (free ones), for highlighting and snapping
+  const fitPorts = (cd) => {
+    if (!cd) return [];
+    const src = resolveEnd(cd.a); if (!src?.p.port) return [];
+    const moving = cd.move && wires.find((w) => w.id === cd.move);
+    const type = moving ? moving.type : null;
+    const busy = new Set();
+    wires.forEach((w) => { if (w.id !== cd.move) { busy.add(`${w.a.uid}:${w.a.pt}`); busy.add(`${w.b.uid}:${w.b.pt}`); } });
+    const out = [];
+    for (const uid in layout.pos) {
+      layout.pos[uid].geom.pts.forEach((p, i) => {
+        if (!p.port || busy.has(`${uid}:${i}`) || (uid === cd.a.uid && i === cd.a.pt)) return;
+        const f = feasibleWireIds(src, { d: layout.pos[uid].d, p, inst: layout.pos[uid].inst });
+        if (type ? f.includes(type) : f.length) { const q = absPoint(uid, i); if (q) out.push({ uid, pt: i, x: q.x, y: q.y }); }
+      });
+    }
+    return out;
   };
   const deleteWire = (id) => { setWiresW((w) => w.filter((x) => x.id !== id)); if (selWire === id) setSelWire(null); };
   const setWireLabel = (id, label) => setWiresW((w) => w.map((x) => (x.id === id ? { ...x, label } : x)));
@@ -1031,7 +1075,11 @@ export default function BeckhoffConfigurator() {
     if (cd) {
       if (!cd.moved && Math.hypot(e.clientX - cd.sx, e.clientY - cd.sy) < 5) return;
       cd.moved = true;
-      setCableCursor(svgXY(e));
+      const c = svgXY(e);
+      if (!cd.fits) cd.fits = fitPorts(cd);
+      const near = cd.fits.reduce((b, q) => { const dd = Math.hypot(q.x - c.x, q.y - c.y); return dd < 22 && (!b || dd < b.dd) ? { ...q, dd } : b; }, null);
+      cd.snap = near;
+      setCableCursor(near ? { x: near.x, y: near.y, snap: true } : c);
       return;
     }
     if (wireMode) {
@@ -1052,11 +1100,24 @@ export default function BeckhoffConfigurator() {
     const { x, y } = svgXY(e);
     setDragVis({ uid: dr.uid, x, y, ...dropTarget(x, y, dr.uid) });
   };
+  // a cable in the hand survives the pointer passing over an overlay (hover
+  // panels, toasts); it ends on the next pointer-up anywhere on the page
+  const endDragRef = useRef(null);
+  useEffect(() => {
+    const up = () => { if (cableDragRef.current) endDragRef.current?.(); };
+    window.addEventListener("pointerup", up);
+    return () => window.removeEventListener("pointerup", up);
+  }, []);
   const endCanvasDrag = () => {
     const cd = cableDragRef.current;
     if (cd) {
       cableDragRef.current = null; setCableCursor(null);
-      if (cd.moved) showFlash("Drop the cable on a connection point to plug it in");
+      if (cd.moved && cd.snap) {
+        const to = { uid: cd.snap.uid, pt: cd.snap.pt };
+        if (cd.move) moveWireEnd(cd, to); else completeWire(cd.a, to);
+        return;
+      }
+      if (cd.moved) showFlash(cd.move ? "Cable left where it was: drop it on a free port it fits" : "Drop the cable on a connection point to plug it in");
       return;
     }
     const df = dragFreeRef.current;
@@ -1092,6 +1153,7 @@ export default function BeckhoffConfigurator() {
     }
     setDragVis(null);
   };
+  endDragRef.current = endCanvasDrag;
 
   const selLoc = selected ? findTerm(selected) : null;
   const selFree = selected && !selLoc ? findFree(selected) : null;
@@ -1353,7 +1415,8 @@ export default function BeckhoffConfigurator() {
           )}
           <svg ref={svgRef} xmlns="http://www.w3.org/2000/svg" width={layout.canvasW} height={layout.canvasH} style={{ display: "block" }}
             onDragOver={(e) => e.preventDefault()} onDrop={onCanvasDrop}
-            onPointerMove={onCanvasPointerMove} onPointerUp={endCanvasDrag} onPointerLeave={endCanvasDrag}>
+            onPointerMove={onCanvasPointerMove} onPointerUp={endCanvasDrag}
+            onPointerLeave={() => { if (!cableDragRef.current) endCanvasDrag(); }}>
             <defs>
               <linearGradient id="railg" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0" stopColor="#F1F3F4" /><stop offset="0.22" stopColor="#C9CDD2" />
@@ -1428,6 +1491,7 @@ export default function BeckhoffConfigurator() {
             })}
 
             {showWires && wires.map((w, wi) => {
+              if (cableCursor && cableDragRef.current?.move === w.id) return null;
               const A = absPoint(w.a.uid, w.a.pt), B = absPoint(w.b.uid, w.b.pt);
               if (!A || !B) return null;
               const t = wireById[w.type];
@@ -1523,6 +1587,7 @@ export default function BeckhoffConfigurator() {
             {showWires && wires.map((w) => {
               const t = wireById[w.type];
               if (!isCable(t)) return null;
+              if (cableCursor && cableDragRef.current?.move === w.id) return null;
               const A = absPoint(w.a.uid, w.a.pt), B = absPoint(w.b.uid, w.b.pt);
               if (!A || !B || !(A.free || B.free)) return null;
               const cab = cableLook(t, A, B);
@@ -1540,11 +1605,14 @@ export default function BeckhoffConfigurator() {
               const P = absPoint(cableDragRef.current.a.uid, cableDragRef.current.a.pt);
               const src = resolveEnd(cableDragRef.current.a);
               if (!P || !src) return null;
-              const t = wireById[previewWireType(src.p)];
-              const Q = { x: cableCursor.x, y: cableCursor.y, free: P.free, loose: true };
+              const mv = cableDragRef.current.move && wires.find((w) => w.id === cableDragRef.current.move);
+              const t = wireById[mv ? mv.type : previewWireType(src.p)];
+              const Q = { x: cableCursor.x, y: cableCursor.y, free: P.free, loose: !cableCursor.snap };
+              const fits = cableDragRef.current.fits || [];
               const cab = cableLook(t, P, Q);
               return (
                 <g pointerEvents="none" opacity="0.92">
+                  {fits.map((q) => <circle key={`${q.uid}:${q.pt}`} cx={q.x} cy={q.y} r="13" fill="rgba(37,163,122,.12)" stroke="#25A37A" strokeWidth="1.6" strokeDasharray="4 3" />)}
                   {cab ? <CableBody d={cab.d} t={t} /> : (
                     <path d={`M ${P.x} ${P.y} Q ${(P.x + Q.x) / 2} ${Math.max(P.y, Q.y) + 30} ${Q.x} ${Q.y}`} fill="none" stroke={t.stroke} strokeWidth={t.w} strokeLinecap="round" />
                   )}
