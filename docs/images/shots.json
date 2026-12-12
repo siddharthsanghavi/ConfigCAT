@@ -70,8 +70,16 @@
       "file": "docs/images/ladder.png",
       "width": 3360,
       "height": 2520,
-      "kb": 1436,
+      "kb": 1437,
       "caption": "Ladder MAIN: the photo-eye's input energises rung 0 (green lamp on) and opens rung 1 (red lamp off); power flow is drawn live"
+    },
+    {
+      "scene": "fbd",
+      "file": "docs/images/fbd.png",
+      "width": 3360,
+      "height": 2520,
+      "kb": 1454,
+      "caption": "FBD MAIN: the photo-eye input drives the green lamp directly and the red lamp through a NOT; live values on the wires"
     },
     {
       "scene": "faults",

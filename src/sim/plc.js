@@ -72,7 +72,9 @@ export function createPlc(station, code, main = null) {
   }
   const project = {
     name: station.network.name, device: station.device, tags,
-    routines: [main?.lang === "LD" ? { name: "MAIN", lang: "LD", rungs: main.rungs || [] } : { name: "MAIN", lang: "ST", code: body }], mainRoutine: "MAIN",
+    routines: [main?.lang === "LD" ? { name: "MAIN", lang: "LD", rungs: main.rungs || [] }
+      : main?.lang === "FBD" ? { name: "MAIN", lang: "FBD", blocks: main.blocks || [] }
+      : { name: "MAIN", lang: "ST", code: body }], mainRoutine: "MAIN",
     taskPeriodMs: station.runtime.periodMs,
   };
   const ctrl = new Controller(project);

@@ -32,6 +32,17 @@ function sanitizeRungs(rs) {
     .map((r) => ({ id: r.id.slice(0, 24), comment: typeof r.comment === "string" ? r.comment.slice(0, 200) : "", elements: list(r.elements, 0) }));
 }
 
+// FBD blocks: { id, type, x, y, tag, ins: { pin: { src: {b,p} | null, lit, inv } } }
+function sanitizeBlocks(bs) {
+  const str = (v, n) => String(v ?? "").slice(0, n);
+  return bs.slice(0, 500).filter((b) => b && typeof b.id === "string" && /^[A-Z_]{2,8}$/.test(b.type || ""))
+    .map((b) => ({ id: str(b.id, 24), type: b.type, x: Math.round(+b.x || 0), y: Math.round(+b.y || 0), tag: str(b.tag, 64),
+      ...(Array.isArray(b.pins) ? { pins: b.pins.slice(0, 16).map((x) => str(x, 12)) } : {}),
+      ins: Object.fromEntries(Object.entries(b.ins && typeof b.ins === "object" ? b.ins : {}).slice(0, 16).map(([pin, w]) => [str(pin, 12), {
+        src: w?.src && typeof w.src.b === "string" ? { b: str(w.src.b, 24), p: str(w.src.p, 12) } : null,
+        lit: str(w?.lit, 64), inv: !!w?.inv }])) }));
+}
+
 // saved simulation state: plain records only, capped so a corrupt file
 // can't blow up memory
 function sanitizeSim(raw, uids, wireIds) {
@@ -71,7 +82,8 @@ export function sanitizeDoc(raw) {
   const plc = raw.plc && typeof raw.plc === "object" ? {
     code: typeof raw.plc.code === "string" ? raw.plc.code.slice(0, 200000) : undefined,
     runtime: typeof raw.plc.runtime === "string" ? raw.plc.runtime : undefined,
-    lang: raw.plc.lang === "LD" ? "LD" : undefined,
+    lang: ["LD", "FBD"].includes(raw.plc.lang) ? raw.plc.lang : undefined,
+    fbd: Array.isArray(raw.plc.fbd) && JSON.stringify(raw.plc.fbd).length < 400000 ? sanitizeBlocks(raw.plc.fbd) : undefined,
     ld: Array.isArray(raw.plc.ld) && JSON.stringify(raw.plc.ld).length < 400000 ? sanitizeRungs(raw.plc.ld) : undefined,
   } : undefined;
   const sim = sanitizeSim(raw.sim, uids, new Set(wires.map((w) => w.id)));

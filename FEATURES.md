@@ -319,6 +319,10 @@ disconnects on the canvas to operate them; the docked panel holds the rest.
   tags; power flow drawn live while it runs. Timers and counters need a
   `VAR` declaration (e.g. `T1 : TON;`) in the Structured Text tab, which
   applies to every language.
+- **FBD**: or switch MAIN to FBD. PLCSIM's block canvas: VAR_IN /
+  VAR_OUT, Boolean, compare, math, timers, counters, edges, latches.
+  Click an output pin then an input pin to wire; click a wire to cut it;
+  drag blocks by their header. Live values on the wires.
 - **Program**: Structured Text with `PROGRAM`/`VAR … END_VAR` and
   `name AT %IX0.3 : BOOL;` mapping. Every channel also gets an automatic
   variable (`Term3_In1`, `Term4_Out2`…). Download with Ctrl+Enter. Compile

@@ -36,3 +36,28 @@ describe("ladder MAIN", () => {
     expect(d.plc.ld).toEqual(rungs);
   });
 });
+
+describe("FBD MAIN", () => {
+  const { doc, pos } = heroDoc();
+  const S = buildStation(doc, byId, pos, wireById, undefined);
+  const di = S.chans.find((c) => c.r === "di" && c.tag), dq = S.chans.find((c) => c.r === "do" && c.tag);
+  const blocks = [
+    { id: "f1", type: "VAR_IN", x: 0, y: 0, tag: di.tag, ins: {} },
+    { id: "f2", type: "NOT", x: 200, y: 0, tag: "", ins: { IN: { src: { b: "f1", p: "OUT" }, lit: "", inv: false } } },
+    { id: "f3", type: "VAR_OUT", x: 400, y: 0, tag: dq.tag, ins: { IN: { src: { b: "f2", p: "OUT" }, lit: "", inv: false } } },
+  ];
+  it("VAR_IN -> NOT -> VAR_OUT inverts the input onto the output", () => {
+    const p = createPlc(S, "", { lang: "FBD", blocks });
+    expect(p.errors).toEqual([]);
+    p.ctrl.mode = "RUN";
+    p.ctrl.io.inputs.set(di.address, false); p.ctrl.scan(1);
+    expect(p.ctrl.io.outputs.get(dq.address)).toBe(true);
+    p.ctrl.io.inputs.set(di.address, true); p.ctrl.scan(1);
+    expect(p.ctrl.io.outputs.get(dq.address)).toBe(false);
+  });
+  it("blocks survive save and load", () => {
+    const d = sanitizeDoc({ ...doc, plc: { lang: "FBD", fbd: blocks } });
+    expect(d.plc.lang).toBe("FBD");
+    expect(d.plc.fbd).toEqual(blocks);
+  });
+});
