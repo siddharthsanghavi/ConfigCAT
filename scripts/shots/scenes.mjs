@@ -277,6 +277,34 @@ export const SCENES = [
     ],
   },
   {
+    name: "sfc",
+    doc: { ...CELL, plc: { lang: "SFC", sfc: {
+      steps: [
+        { id: "s1", name: "Idle", initial: true, actions: [{ q: "N", target: "Term14_Out1" }] },
+        { id: "s2", name: "PartSeen", initial: false, actions: [{ q: "N", target: "Term14_Out3" }] },
+      ],
+      transitions: [
+        { id: "s3", from: "s1", to: "s2", cond: "Term13_In1" },
+        { id: "s4", from: "s2", to: "s1", cond: "NOT Term13_In1" },
+      ] } } },
+    viewport: { width: 1680, height: 1260 },
+    steps: [
+      { wires: CELL_WIRES },
+      { wire: [["f1", "+"], ["u20", "+"]] },
+      { wire: [["f1", M], ["u20", M]] },
+      { wire: [["f7", "C"], ["f1", M]] },
+      { wireMode: false },
+      { press: "▶ Simulate" },
+      { expect: { text: "PLC RUN" } },
+      { press: "Program (SFC)" },
+      { expect: { text: "Loaded and running." } },
+      { actuate: "f4" },
+      { wait: 400 },
+      { shot: { name: "sfc", region: "viewport",
+        caption: "SFC MAIN: the photo-eye moves the chart from Idle (red lamp) to PartSeen (green lamp); the active step is highlighted live" } },
+    ],
+  },
+  {
     name: "faults",
     doc: { ...CELL, sim: { faults: [{ kind: "stuckOn", uid: "f4" }] } },
     viewport: { width: 1680, height: 1260 },

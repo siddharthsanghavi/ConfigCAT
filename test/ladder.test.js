@@ -61,3 +61,27 @@ describe("FBD MAIN", () => {
     expect(d.plc.fbd).toEqual(blocks);
   });
 });
+
+describe("SFC MAIN", () => {
+  const { doc, pos } = heroDoc();
+  const S = buildStation(doc, byId, pos, wireById, undefined);
+  const di = S.chans.find((c) => c.r === "di" && c.tag), dq = S.chans.find((c) => c.r === "do" && c.tag);
+  const chart = {
+    steps: [{ id: "s1", name: "Idle", initial: true, actions: [] }, { id: "s2", name: "Run", initial: false, actions: [{ q: "N", target: dq.tag }] }],
+    transitions: [{ id: "s3", from: "s1", to: "s2", cond: di.tag }, { id: "s4", from: "s2", to: "s1", cond: `NOT ${di.tag}` }],
+  };
+  it("steps to Run when the input is on and drives the N action", () => {
+    const p = createPlc(S, "", { lang: "SFC", ...chart });
+    expect(p.errors).toEqual([]);
+    p.ctrl.mode = "RUN";
+    p.ctrl.io.inputs.set(di.address, false); p.ctrl.scan(1); p.ctrl.scan(1);
+    expect(p.ctrl.io.outputs.get(dq.address)).toBeFalsy();
+    p.ctrl.io.inputs.set(di.address, true); p.ctrl.scan(1); p.ctrl.scan(1);
+    expect(p.ctrl.io.outputs.get(dq.address)).toBe(true);
+  });
+  it("chart survives save and load; dangling transitions dropped", () => {
+    const d = sanitizeDoc({ ...doc, plc: { lang: "SFC", sfc: { ...chart, transitions: [...chart.transitions, { id: "x", from: "s1", to: "gone", cond: "TRUE" }] } } });
+    expect(d.plc.lang).toBe("SFC");
+    expect(d.plc.sfc).toEqual(chart);
+  });
+});

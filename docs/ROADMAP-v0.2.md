@@ -185,9 +185,10 @@ bits, timers, counters, compare and math, branches, an operand box with
 tag suggestions and live power flow; rungs are saved in `doc.plc.ld`.
 FBD too (`src/sim/FbdEditor.jsx`: PLCSIM's canvas, block palette,
 click-to-wire, drag, properties, live values; saved in `doc.plc.fbd`).
-Still to do from this section: the SFC
-editors, right-click forcing on the canvas, inspector tag values, and the
-schema v2 bump.
+And SFC (`src/sim/SfcEditor.jsx`: steps, N/S/R/P actions,
+transitions with ST conditions, live active step; saved in `doc.plc.sfc`).
+Still to do from this section: right-click forcing on the canvas and
+inspector tag values (schema v2 is done, M0).
 
 - **Data path, with no file round-trip:** `fromConfigCat(doc)` →
   `buildProcessImage` → `networkToDevice` → `new Controller(project)`. In

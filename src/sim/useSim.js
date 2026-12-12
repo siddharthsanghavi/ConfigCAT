@@ -223,7 +223,7 @@ export function useSim({ enabled, doc, byId, pos, wireById, runtimeId, code, mai
   }, [station, circuit]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return {
-    station, view, errors, download, code: effCode, dirty: loadedCode !== null && loadedCode !== progKey, power: plc.current?.ctrl?.power, tagNames: plc.current ? [...plc.current.project.tags.tags.keys()] : (station?.chans || []).map((c) => c.tag).filter(Boolean),
+    station, view, errors, download, code: effCode, dirty: loadedCode !== null && loadedCode !== progKey, power: plc.current?.ctrl?.power, plcState: plc.current?.ctrl?.state, tagNames: plc.current ? [...plc.current.project.tags.tags.keys()] : (station?.chans || []).map((c) => c.tag).filter(Boolean),
     plcRun, setPlcRun, esm, setEsm, actuate, releaseAll, forces: forceList, setForce,
     clearFault: () => { plc.current?.ctrl.clearFault(); },
     scope: { ring: ring.current, now: () => simTime.current, run: scopeRun, setRun: setScopeRun, clear: () => ring.current.clear() },

@@ -323,6 +323,9 @@ disconnects on the canvas to operate them; the docked panel holds the rest.
   VAR_OUT, Boolean, compare, math, timers, counters, edges, latches.
   Click an output pin then an input pin to wire; click a wire to cut it;
   drag blocks by their header. Live values on the wires.
+- **SFC**: or switch MAIN to SFC. Steps with N / S / R / P actions,
+  transitions with Structured Text conditions, one active step at a time,
+  highlighted live.
 - **Program**: Structured Text with `PROGRAM`/`VAR … END_VAR` and
   `name AT %IX0.3 : BOOL;` mapping. Every channel also gets an automatic
   variable (`Term3_In1`, `Term4_Out2`…). Download with Ctrl+Enter. Compile

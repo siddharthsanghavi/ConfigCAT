@@ -32,6 +32,20 @@ function sanitizeRungs(rs) {
     .map((r) => ({ id: r.id.slice(0, 24), comment: typeof r.comment === "string" ? r.comment.slice(0, 200) : "", elements: list(r.elements, 0) }));
 }
 
+// SFC chart: { steps: [{ id, name, initial, actions: [{ q, target }] }], transitions: [{ id, from, to, cond }] }
+function sanitizeChart(c) {
+  const str = (v, n) => String(v ?? "").slice(0, n);
+  const steps = (Array.isArray(c.steps) ? c.steps : []).slice(0, 300).filter((s) => s && typeof s.id === "string")
+    .map((s) => ({ id: str(s.id, 24), name: str(s.name, 32), initial: !!s.initial,
+      actions: (Array.isArray(s.actions) ? s.actions : []).slice(0, 32).filter((a) => a && ["N", "S", "R", "P", "C"].includes(a.q))
+        .map((a) => ({ q: a.q, target: str(a.target, 64) })) }));
+  const ids = new Set(steps.map((s) => s.id));
+  const transitions = (Array.isArray(c.transitions) ? c.transitions : []).slice(0, 600)
+    .filter((t) => t && typeof t.id === "string" && ids.has(t.from) && ids.has(t.to))
+    .map((t) => ({ id: str(t.id, 24), from: t.from, to: t.to, cond: str(t.cond, 400) }));
+  return { steps, transitions };
+}
+
 // FBD blocks: { id, type, x, y, tag, ins: { pin: { src: {b,p} | null, lit, inv } } }
 function sanitizeBlocks(bs) {
   const str = (v, n) => String(v ?? "").slice(0, n);
@@ -82,7 +96,8 @@ export function sanitizeDoc(raw) {
   const plc = raw.plc && typeof raw.plc === "object" ? {
     code: typeof raw.plc.code === "string" ? raw.plc.code.slice(0, 200000) : undefined,
     runtime: typeof raw.plc.runtime === "string" ? raw.plc.runtime : undefined,
-    lang: ["LD", "FBD"].includes(raw.plc.lang) ? raw.plc.lang : undefined,
+    lang: ["LD", "FBD", "SFC"].includes(raw.plc.lang) ? raw.plc.lang : undefined,
+    sfc: raw.plc.sfc && typeof raw.plc.sfc === "object" && JSON.stringify(raw.plc.sfc).length < 400000 ? sanitizeChart(raw.plc.sfc) : undefined,
     fbd: Array.isArray(raw.plc.fbd) && JSON.stringify(raw.plc.fbd).length < 400000 ? sanitizeBlocks(raw.plc.fbd) : undefined,
     ld: Array.isArray(raw.plc.ld) && JSON.stringify(raw.plc.ld).length < 400000 ? sanitizeRungs(raw.plc.ld) : undefined,
   } : undefined;

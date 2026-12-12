@@ -70,7 +70,7 @@
       "file": "docs/images/ladder.png",
       "width": 3360,
       "height": 2520,
-      "kb": 1437,
+      "kb": 1438,
       "caption": "Ladder MAIN: the photo-eye's input energises rung 0 (green lamp on) and opens rung 1 (red lamp off); power flow is drawn live"
     },
     {
@@ -78,8 +78,16 @@
       "file": "docs/images/fbd.png",
       "width": 3360,
       "height": 2520,
-      "kb": 1454,
+      "kb": 1455,
       "caption": "FBD MAIN: the photo-eye input drives the green lamp directly and the red lamp through a NOT; live values on the wires"
+    },
+    {
+      "scene": "sfc",
+      "file": "docs/images/sfc.png",
+      "width": 3360,
+      "height": 2520,
+      "kb": 1428,
+      "caption": "SFC MAIN: the photo-eye moves the chart from Idle (red lamp) to PartSeen (green lamp); the active step is highlighted live"
     },
     {
       "scene": "faults",

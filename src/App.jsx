@@ -988,7 +988,8 @@ export default function BeckhoffConfigurator() {
   }, [simOn, wires, layout]);
   const meterWire = meter.wire ? wires.find((w) => w.id === meter.wire) : null;
   const sim = useSim({ enabled: simOn, doc, byId, pos: layout.pos, wireById, runtimeId: doc.plc?.runtime, code: doc.plc?.code,
-    main: doc.plc?.lang === "LD" ? { lang: "LD", rungs: doc.plc.ld || [] } : doc.plc?.lang === "FBD" ? { lang: "FBD", blocks: doc.plc.fbd || [] } : null,
+    main: doc.plc?.lang === "LD" ? { lang: "LD", rungs: doc.plc.ld || [] } : doc.plc?.lang === "FBD" ? { lang: "FBD", blocks: doc.plc.fbd || [] }
+      : doc.plc?.lang === "SFC" ? { lang: "SFC", ...(doc.plc.sfc || { steps: [], transitions: [] }) } : null,
     meter: meter.on ? { mode: meter.mode, red: meter.red, black: meter.black, wire: meterWire } : null,
     scope: scope.on ? scope.chans : null });
   // new sources: start the trace over
@@ -1842,6 +1843,7 @@ export default function BeckhoffConfigurator() {
             lang={doc.plc?.lang || "ST"} setLang={(lang) => setPlc({ lang: lang === "ST" ? undefined : lang })}
             rungs={doc.plc?.ld || []} setRungs={(ld) => setPlc({ ld })}
             blocks={doc.plc?.fbd || []} setBlocks={(fbd) => setPlc({ fbd })}
+            chart={doc.plc?.sfc} setChart={(sfc) => setPlc({ sfc })}
             runtimeId={doc.plc?.runtime} setRuntime={(runtime) => setPlc({ runtime: runtime || undefined })}
             onReset={() => setPlc({ code: undefined })}
             faults={doc.sim?.faults || []} setFaults={setFaults} faultTargets={faultTargets}

@@ -74,6 +74,7 @@ export function createPlc(station, code, main = null) {
     name: station.network.name, device: station.device, tags,
     routines: [main?.lang === "LD" ? { name: "MAIN", lang: "LD", rungs: main.rungs || [] }
       : main?.lang === "FBD" ? { name: "MAIN", lang: "FBD", blocks: main.blocks || [] }
+      : main?.lang === "SFC" ? { name: "MAIN", lang: "SFC", steps: main.steps || [], transitions: main.transitions || [] }
       : { name: "MAIN", lang: "ST", code: body }], mainRoutine: "MAIN",
     taskPeriodMs: station.runtime.periodMs,
   };
