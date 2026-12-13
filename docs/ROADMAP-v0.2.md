@@ -275,7 +275,11 @@ CodePLC-style practice built on M1–M4.
 
 - **Work orders:** a scenario file holds a design, hidden faults, a
   symptom ("Conveyor won't start, stack light red") and a success
-  condition. They can be authored in-app and saved like projects.
+  condition. They can be authored in-app and saved like projects. *Done 2026-12-13:* four built-in work orders on the benches (Starter
+  benches → Work orders), and "Make work order" in the Faults tab turns the
+  injected faults into one, saved with the project. While one is open the
+  Faults tab is a report form with a timer; a right report repairs the
+  fault, wrong ones are counted (`src/model/workorders.js`).
 - **LOTO mode:** isolate (disconnect + PSU off), lock, prove dead with the
   meter (live-dead-live), repair, restore. Steps are logged and scored, and
   measuring Ω live or opening a terminal without proving dead is flagged.
