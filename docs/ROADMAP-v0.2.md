@@ -294,7 +294,9 @@ CodePLC-style practice built on M1–M4.
   sign-off line (`src/model/checkout.js`).
 - **Starter benches** (roadmap #29): trainer-bench templates — a single
   station with lamps and buttons, a conveyor cell, a safety cell — to start
-  from.
+  from. *Done 2026-12-13:* "Starter benches" in the toolbar opens one of three
+  wired, programmed benches (`src/model/benches.js`, built by
+  `src/model/build.js` from device ids and clamp / channel names).
 - **Simple HMI panel:** buttons, lamps and numeric displays bound to tags,
   docked beside the canvas.
 - **Machine animation:** a 2D conveyor/cylinder bound to motor/valve outputs

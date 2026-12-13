@@ -14,6 +14,8 @@ import { buildStation, railPointRole, freeSlaveChannels } from "./sim/station.js
 import { buildCircuit } from "./sim/electrical.js";
 import { traceSignal } from "./sim/trace.js";
 import { checkoutRows, checkoutSummary, checkoutCsv } from "./model/checkout.js";
+import { buildDoc } from "./model/build.js";
+import { BENCHES } from "./model/benches.js";
 import { frameStats, dcDelays } from "@plcsim/ecat/model.js";
 import { cableSchedule, scheduleCsv } from "./model/schedule.js";
 import { spareCapacity, spareText } from "./model/spare.js";
@@ -442,6 +444,7 @@ export default function BeckhoffConfigurator() {
   // M5 signal trace: click a point to follow its conductor to the PLC
   const [traceOn, setTraceOn] = useState(false);
   const [ckOpen, setCkOpen] = useState(false);
+  const [benchOpen, setBenchOpen] = useState(false);
   const [traceAt, setTraceAt] = useState(null);
   const [routing, setRouting] = useState(() => { try { return localStorage.getItem("sec.routing") || "duct"; } catch { return "duct"; } });
   useEffect(() => { try { localStorage.setItem("sec.routing", routing); } catch {} }, [routing]);
@@ -1403,6 +1406,7 @@ export default function BeckhoffConfigurator() {
           <button style={S.btnGhost} onClick={() => setCkOpen(true)} title="Commissioning sheet: walk every I/O channel, record pass / fail">I/O checkout</button>
           <button style={{ ...S.btnGhost, ...(view === "panel" ? S.btnOn : null) }} onClick={() => setView((v) => (v === "panel" ? "wiring" : "panel"))} title="Lay the rails out to scale in a Rittal or SCE enclosure">Panel</button>
           <button style={S.btnGhost} onClick={() => setTopoOpen(true)} title="Show the EtherCAT network topology (master → couplers → terminals → next station)">Topology</button>
+          <button style={S.btnGhost} onClick={() => setBenchOpen(true)} title="Start from a trainer-bench template">Starter benches</button>
           <button style={S.btnGhost} onClick={() => { update(() => ({ name: DEF_NAME, rails: [{ id: "r1", items: [] }], wires: [], free: [] })); setSelected(null); setPending(null); setSelWire(null); setActiveRail(0); }}>Clear all</button>
           <button style={S.btnGhost} onClick={() => setAboutOpen(true)}
             title="Version, data sources, trademarks and accuracy notice">About</button>
@@ -2211,6 +2215,26 @@ export default function BeckhoffConfigurator() {
         </aside>
       </div>
 
+      {benchOpen && (
+        <div style={S.modalWrap} onClick={() => setBenchOpen(false)}>
+          <div data-testid="benches" style={{ ...S.modal, width: 620, maxWidth: "94vw" }} onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
+              <span style={{ ...S.inspId, fontSize: 16 }}>Starter benches</span>
+              <button style={S.btnGhost} onClick={() => setBenchOpen(false)}>&#10005; Close</button>
+            </div>
+            <div style={{ fontSize: 12, color: C.muted, marginBottom: 10 }}>Wired and programmed, ready for Simulate. Opening one replaces the canvas (Undo brings yours back).</div>
+            {BENCHES.map((b) => (
+              <div key={b.id} style={{ border: `1px solid ${C.line}`, borderRadius: 8, padding: "10px 12px", marginBottom: 8, display: "flex", gap: 12, alignItems: "center" }}>
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontWeight: 700, fontSize: 13 }}>{b.title}</div>
+                  <div style={{ fontSize: 12, color: C.muted, marginTop: 2 }}>{b.blurb}</div>
+                </div>
+                <button style={S.btnGhost} onClick={() => { openDoc(sanitizeDoc(buildDoc(b.spec, byId))); setBenchOpen(false); showFlash(`Opened ${b.title}`); }}>Open</button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
       {ckOpen && (
         <CheckoutModal rows={ckRows} results={doc.checkout || {}} setCheck={setCheck} project={projName}
           simOn={simOn} live={sim.view?.io || {}} forces={sim.forces || {}}

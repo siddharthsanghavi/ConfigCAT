@@ -6,7 +6,7 @@
       "file": "docs/images/hero.png",
       "width": 3360,
       "height": 2000,
-      "kb": 1246,
+      "kb": 1248,
       "caption": "A wired two-station cell: TwinSAFE group, EtherCAT chained through a servo drive, IP67 box and valve terminal"
     },
     {
@@ -62,7 +62,7 @@
       "file": "docs/images/simulate.png",
       "width": 3360,
       "height": 2520,
-      "kb": 1440,
+      "kb": 1443,
       "caption": "Simulate: a TwinCAT master runs the I/O check program; the sensor lights its input LED, the stack light follows the output"
     },
     {
@@ -70,7 +70,7 @@
       "file": "docs/images/ladder.png",
       "width": 3360,
       "height": 2520,
-      "kb": 1441,
+      "kb": 1443,
       "caption": "Ladder MAIN: the photo-eye's input energises rung 0 (green lamp on) and opens rung 1 (red lamp off); power flow is drawn live"
     },
     {
@@ -78,7 +78,7 @@
       "file": "docs/images/fbd.png",
       "width": 3360,
       "height": 2520,
-      "kb": 1458,
+      "kb": 1460,
       "caption": "FBD MAIN: the photo-eye input drives the green lamp directly and the red lamp through a NOT; live values on the wires"
     },
     {
@@ -86,7 +86,7 @@
       "file": "docs/images/sfc.png",
       "width": 3360,
       "height": 2520,
-      "kb": 1431,
+      "kb": 1433,
       "caption": "SFC MAIN: the photo-eye moves the chart from Idle (red lamp) to PartSeen (green lamp); the active step is highlighted live"
     },
     {
@@ -94,7 +94,7 @@
       "file": "docs/images/faults.png",
       "width": 3360,
       "height": 2520,
-      "kb": 1471,
+      "kb": 1473,
       "caption": "Fault injection: the photo-eye is stuck on, so its input reads 1 with nothing in front of it; output 2 is forced on from the canvas (right-click), so the amber lamp lights"
     },
     {
@@ -102,7 +102,7 @@
       "file": "docs/images/trace.png",
       "width": 3360,
       "height": 2520,
-      "kb": 1321,
+      "kb": 1323,
       "caption": "Signal trace: click the photo-eye's output and its conductor lights up through to the EL1008 input, with the process-image address and tag"
     },
     {
@@ -122,11 +122,27 @@
       "caption": "Beckhoff PS power supplies (board 09): PS1000, PS2000 (incl. EtherCAT -1001), PS3000 and PS9700 DC/DC, at their real widths"
     },
     {
+      "scene": "bench",
+      "file": "docs/images/benches.png",
+      "width": 1312,
+      "height": 690,
+      "kb": 85,
+      "caption": "Starter benches: wired, programmed trainer templates"
+    },
+    {
+      "scene": "bench",
+      "file": "docs/images/bench.png",
+      "width": 3360,
+      "height": 2200,
+      "kb": 784,
+      "caption": "Bench 1 running: Start pressed, the program latches Run, pilot lamp 1 and the amber light come on"
+    },
+    {
       "scene": "meter",
       "file": "docs/images/meter.png",
       "width": 3360,
       "height": 2520,
-      "kb": 1377,
+      "kb": 1379,
       "caption": "Multimeter: probes on the EK1100's Up supply read 24 V DC; the panel also logs a live-dead-live test"
     },
     {
@@ -134,7 +150,7 @@
       "file": "docs/images/scope.png",
       "width": 3360,
       "height": 2520,
-      "kb": 1269,
+      "kb": 1272,
       "caption": "Oscilloscope: CH1 on the photo-eye's output while it sees, loses and sees its target"
     },
     {
