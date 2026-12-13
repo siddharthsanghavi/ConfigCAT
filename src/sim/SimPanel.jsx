@@ -7,7 +7,7 @@ import SfcEditor, { emptyChart } from "./SfcEditor.jsx";
 import { useState, useEffect } from "react";
 import { MASTERS, FAMILY_LABEL } from "../plcsim/masters.js";
 import { WIRE_FAULTS, DEVICE_FAULTS } from "./faults.js";
-import { elapsed } from "../model/workorders.js";
+import { elapsed, LOTO_STEPS, lotoScore } from "../model/workorders.js";
 
 const C = { ink: "#1C2126", muted: "#69727C", line: "#D9DDE1", panel: "#FFFFFF", bg: "#F6F7F8", brand: "#D71920", ok: "#1F7A4D", warn: "#9A6A00" };
 const mono = "ui-monospace,Menlo,Consolas,monospace";
@@ -268,8 +268,24 @@ function FaultTab({ faults, setFaults, targets, workorder, onReport, onAuthor, o
           <button style={btn} onClick={onEndWorkOrder}>{done ? "Close work order" : "Give up (show faults)"}</button>
         </div>
         <div style={{ background: "#FFF8E6", border: "1px solid #F2D58A", borderRadius: 6, padding: "6px 9px", marginBottom: 10 }}>{workorder.symptom}</div>
+        {workorder.loto && (
+          <div data-testid="loto" style={{ display: "flex", gap: 16, flexWrap: "wrap", marginBottom: 10 }}>
+            <div>
+              {LOTO_STEPS.map(([k, l], i) => (
+                <div key={k} style={{ display: "flex", gap: 6, alignItems: "center", color: workorder.loto.steps[k] ? C.ok : C.muted }}>
+                  <span style={{ width: 16, fontWeight: 800 }}>{workorder.loto.steps[k] ? "\u2713" : `${i + 1}.`}</span>{l}
+                </div>
+              ))}
+            </div>
+            <div style={{ minWidth: 220 }}>
+              <div style={{ fontWeight: 700 }}>Score {lotoScore(workorder)} / 100</div>
+              {workorder.loto.flags.map((f) => <div key={f} style={{ color: C.brand, marginTop: 3 }}>{"\u26A0"} {f}</div>)}
+              <div style={{ color: C.muted, marginTop: 4, fontSize: 11.5 }}>Lock the disconnect below. Prove dead in the meter: log a known live source, the circuit under test, then the known source again.</div>
+            </div>
+          </div>
+        )}
         {done ? (
-          <div style={{ color: C.ok, fontWeight: 700 }}>Work order complete: {workorder.total} fault{workorder.total > 1 ? "s" : ""} found in {elapsed(workorder)} with {workorder.wrong} wrong report{workorder.wrong === 1 ? "" : "s"}. The design now runs as drawn.</div>
+          <div style={{ color: C.ok, fontWeight: 700 }}>{workorder.loto ? `Score ${lotoScore(workorder)} / 100. ` : ""}Work order complete: {workorder.total} fault{workorder.total > 1 ? "s" : ""} found in {elapsed(workorder)} with {workorder.wrong} wrong report{workorder.wrong === 1 ? "" : "s"}. The design now runs as drawn.</div>
         ) : (
           <>
             <div style={{ color: C.muted, marginBottom: 6 }}>Find the fault with the meter, the trace and the I/O list, then report it. A right report repairs it.</div>

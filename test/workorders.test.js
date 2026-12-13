@@ -25,3 +25,33 @@ describe("work orders", () => {
     expect(elapsed(r.workorder)).toBe("3:07");
   });
 });
+
+import { lotoUpdate, lotoScore, flagLoto } from "../src/model/workorders.js";
+describe("lockout work order", () => {
+  const wo = WORK_ORDERS.find((w) => w.id === "wo5");
+  const t = (s) => `2026-12-13T10:0${s}:00.000Z`;
+  it("done in order scores 100", () => {
+    let d = workOrderDoc(wo, byId, t(0)), o = d.workorder;
+    o = lotoUpdate(o, { isolated: true, locked: false, proven: false }, t(1));
+    o = lotoUpdate(o, { isolated: true, locked: true, proven: false }, t(2));
+    o = lotoUpdate(o, { isolated: true, locked: true, proven: true }, t(3));
+    const r = reportFault(d.sim.faults, o, { kind: "open", wire: d.sim.faults[0].wire }, t(4), true);
+    expect(r.workorder.doneAt).toBeUndefined();          // not done until restored
+    o = lotoUpdate(r.workorder, { isolated: true, locked: true, proven: true }, t(5));
+    expect(o.doneAt).toBeUndefined();
+    o = lotoUpdate(o, { isolated: false, locked: false, proven: false }, t(6));
+    expect(o.doneAt).toBe(t(6));
+    expect(Object.keys(o.loto.steps)).toEqual(["isolated", "locked", "proven", "repaired", "restored"]);
+    expect(lotoScore(o)).toBe(100);
+    expect(sanitizeDoc({ ...d, workorder: o }).workorder.loto.steps.proven).toBe(t(3));
+  });
+  it("repairing live and Ω on a live circuit are flagged; skipped steps cost", () => {
+    const d = workOrderDoc(wo, byId, t(0));
+    let o = flagLoto(d.workorder, "Measured Ω on a live circuit");
+    o = flagLoto(o, "Measured Ω on a live circuit");             // once only
+    const r = reportFault(d.sim.faults, o, { kind: "open", wire: d.sim.faults[0].wire }, t(1), false);
+    o = lotoUpdate(r.workorder, { isolated: false, locked: false, proven: false }, t(2));
+    expect(o.loto.flags).toHaveLength(2);
+    expect(lotoScore(o)).toBe(100 - 50 - 30);
+  });
+});

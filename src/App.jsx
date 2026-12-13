@@ -16,7 +16,8 @@ import { traceSignal } from "./sim/trace.js";
 import { checkoutRows, checkoutSummary, checkoutCsv } from "./model/checkout.js";
 import { buildDoc } from "./model/build.js";
 import { BENCHES } from "./model/benches.js";
-import { WORK_ORDERS, workOrderDoc, reportFault, authorWorkOrder } from "./model/workorders.js";
+import { WORK_ORDERS, workOrderDoc, reportFault, authorWorkOrder, lotoUpdate, flagLoto } from "./model/workorders.js";
+import { proveDead } from "./sim/meter.js";
 import { frameStats, dcDelays } from "@plcsim/ecat/model.js";
 import { cableSchedule, scheduleCsv } from "./model/schedule.js";
 import { spareCapacity, spareText } from "./model/spare.js";
@@ -1056,6 +1057,21 @@ export default function BeckhoffConfigurator() {
   const scopeSig = JSON.stringify(scope.chans.map((c) => c && [c.src, c.uid, c.pt, c.key]));
   useEffect(() => { sim.scope.clear(); }, [scopeSig]); // eslint-disable-line react-hooks/exhaustive-deps
   const scopeTags = useMemo(() => (sim.station ? sim.station.chans.filter((c) => c.address).map((c) => ({ key: c.key, label: `${c.address} ${c.name || c.key}` })) : []), [sim.station]);
+  // lockout / tagout work orders follow the isolation, the lock and the meter's prove-dead log
+  const lockList = doc.sim?.locks || [];
+  const lotoState = {
+    isolated: simOn && disconnects.length > 0 && disconnects.every((x) => sim.view?.dev?.[x.uid]?.act),
+    locked: disconnects.length > 0 && disconnects.every((x) => lockList.includes(x.uid)),
+    proven: proveDead(meter.log).ok,
+  };
+  useEffect(() => {
+    if (!doc.workorder?.loto) return;
+    setDoc((d) => { const w = lotoUpdate(d.workorder, lotoState); return w === d.workorder ? d : { ...d, workorder: w }; });
+  }, [doc.workorder?.loto ? 1 : 0, lotoState.isolated, lotoState.locked, lotoState.proven]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (doc.workorder?.loto && meter.on && meter.mode === "ohm" && sim.view?.meter?.warn)
+      setDoc((d) => { const w = flagLoto(d.workorder, "Measured Ω on a live circuit"); return w === d.workorder ? d : { ...d, workorder: w }; });
+  }, [sim.view?.meter?.warn, meter.mode, meter.on]); // eslint-disable-line react-hooks/exhaustive-deps
   // a blown meter fuse stays blown until it is replaced
   useEffect(() => { if (sim.view?.meter?.blown && !meter.blown) setMeter((m) => ({ ...m, blown: true })); }, [sim.view?.meter?.blown]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!simOn) { setMeter((m) => ({ ...m, on: false })); setScope((s) => ({ ...s, on: false, pick: null })); } }, [simOn]);
@@ -1951,7 +1967,7 @@ export default function BeckhoffConfigurator() {
             faults={doc.sim?.faults || []} setFaults={setFaults} faultTargets={faultTargets}
             workorder={doc.workorder || null}
             onReport={(guess) => {
-              const r = reportFault(doc.sim?.faults || [], doc.workorder, guess);
+              const r = reportFault(doc.sim?.faults || [], doc.workorder, guess, undefined, lotoState.isolated && lotoState.locked && lotoState.proven);
               setDoc((d) => ({ ...d, sim: { ...(d.sim || {}), faults: r.faults }, workorder: r.workorder }));
               return r.hit;
             }}

@@ -120,4 +120,41 @@ export const BENCHES = [
       ].join("\n") },
     },
   },
+  {
+    id: "mains",
+    title: "Bench 4 · Mains-fed station",
+    blurb: "240 V through the Q1 main disconnect into a PS1011 24 V supply on the rail. The bench for lockout / tagout practice.",
+    spec: {
+      name: "Bench 4 · Mains-fed station",
+      rails: [["PS1011-2410-0000", "EK1100", "EL1008", "EL2008", "EL9011"]],
+      free: [
+        { uid: "ac", catId: "SOURCE-1P240" }, { uid: "q1", catId: "EATON-P1" },
+        { uid: "b1", catId: "EATON-M22-BTN" }, { uid: "b2", catId: "EATON-M22-BTN" },
+        { uid: "l1", catId: "EATON-M22-PILOT" }, { uid: "k1", catId: "EATON-DILM" },
+      ],
+      wires: [
+        [["ac", "L"], ["q1", "L1"], "bk"], [["ac", "N"], ["q1", "L2"], "bu"],
+        [["q1", "T1"], ["r1t1", "L"], "bk"], [["q1", "T2"], ["r1t1", "N"], "bu"],
+        [["r1t1", "+"], ["r1t2", "24V"], "rd"], [["r1t1", M], ["r1t2", "0V"], "bk"], [["r1t1", "+"], ["r1t2", "+"], "rd"], [["r1t1", M], ["r1t2", M], "bk"],
+        [["r1t1", "+"], ["b1", "13"]], [["b1", "14"], ["r1t3", "In1"]],   // Start: NO
+        [["r1t1", "+"], ["b2", "21"]], [["b2", "22"], ["r1t3", "In2"]],   // Stop: NC
+        [["r1t4", "Out1"], ["l1", "X1"]], [["l1", "X2"], ["r1t1", M]],    // run lamp
+        [["r1t4", "Out2"], ["k1", "A1"]], [["k1", "A2"], ["r1t1", M]],    // motor contactor
+      ],
+      plc: { code: [
+        "PROGRAM MAIN",
+        "(* Bench 4: Start (In1) / Stop (In2, NC) latch Run; the run lamp and the",
+        "   motor contactor follow it. Q1 isolates the whole station. *)",
+        "VAR",
+        "    Run : BOOL;",
+        "END_VAR",
+        "",
+        "IF Term2_In1 AND Term2_In2 THEN Run := TRUE; END_IF;",
+        "IF NOT Term2_In2 THEN Run := FALSE; END_IF;",
+        "Term3_Out1 := Run;",
+        "Term3_Out2 := Run;",
+        "END_PROGRAM",
+      ].join("\n") },
+    },
+  },
 ];

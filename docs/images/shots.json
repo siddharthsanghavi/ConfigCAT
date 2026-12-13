@@ -125,8 +125,8 @@
       "scene": "bench",
       "file": "docs/images/benches.png",
       "width": 1312,
-      "height": 1306,
-      "kb": 166,
+      "height": 1630,
+      "kb": 212,
       "caption": "Starter benches: wired, programmed trainer templates"
     },
     {
@@ -144,6 +144,14 @@
       "height": 2200,
       "kb": 800,
       "caption": "Work order WO-102: the belt won't start; the trainee has the symptom, a timer and a report form, the fault stays hidden"
+    },
+    {
+      "scene": "loto",
+      "file": "docs/images/loto.png",
+      "width": 3360,
+      "height": 2200,
+      "kb": 875,
+      "caption": "WO-105 under lockout: Q1 opened and locked, the station is dead; next, prove dead with the meter"
     },
     {
       "scene": "meter",

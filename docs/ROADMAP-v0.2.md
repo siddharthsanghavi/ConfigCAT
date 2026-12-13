@@ -282,7 +282,13 @@ CodePLC-style practice built on M1–M4.
   fault, wrong ones are counted (`src/model/workorders.js`).
 - **LOTO mode:** isolate (disconnect + PSU off), lock, prove dead with the
   meter (live-dead-live), repair, restore. Steps are logged and scored, and
-  measuring Ω live or opening a terminal without proving dead is flagged.
+  measuring Ω live or opening a terminal without proving dead is flagged. *Done 2026-12-13:* Bench 4 (240 V through Q1 into a PS1011) and work
+  order WO-105. A lockout order shows the five steps, ticked from the live
+  state: Q1 open, Q1 locked, the meter's live-dead-live log, every fault
+  reported, lock off and Q1 closed. Repairing before the station is isolated,
+  locked and proven dead, and measuring Ω on a live circuit, are flagged;
+  the score is 100 less 25 per flag, 10 per skipped step and 5 per wrong
+  report. "Opening a terminal" isn't modelled: repair is the report.
 - **Signal trace** ("trace a field device to the PLC"): click a sensor and
   highlight its whole net through to the channel, process-image address and
   tag. *Done 2026-12-12:* "⌖ Trace signal" in the toolbar; click any clamp or
