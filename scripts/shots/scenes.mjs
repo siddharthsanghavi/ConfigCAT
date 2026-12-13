@@ -64,7 +64,7 @@ const TOPO = {
   rails: [
     rail("r1", ["EK1100", "EL1008", "EL2008", "EK1122", "EL9410", "EK1110", "EL9011"], "t", 1),
     rail("r2", ["EK1101-0010", "EL1904", "EL2904", "EL6910", "EL9011"], "t", 20),
-    rail("r3", ["PS1011-2410", "EL1008", "EL9011"], "t", 30),   // no coupler: off the network
+    rail("r3", ["PS1011-2410-0000", "EL1008", "EL9011"], "t", 30),   // no coupler: off the network
   ],
   free: [
     { uid: "g1", catId: "ABB-ACS355", x: 60, y: 900 },
@@ -357,6 +357,21 @@ export const SCENES = [
       { wait: 400 },
       { shot: { name: "checkout", region: "[data-testid=\"checkout\"]",
         caption: "I/O checkout: every channel with its address, tag and field wiring; inputs live, outputs forced from the row, pass / fail and notes saved with the project" } },
+    ],
+  },
+  {
+    name: "psu",
+    doc: { name: "Power supplies", wires: [], free: [], rails: [
+      rail("r1", ["PS1111-2402-0002", "PS1111-2403-0000", "PS1111-2403-0002", "PS1061-2405-0000", "PS1021-2405-0000", "PS1061-2410-0000", "PS1011-2410-0000", "PS1061-2420-0000", "PS1011-2420-0000"], "a"),
+      rail("r2", ["PS2001-2405-0000", "PS2001-2410-0000", "PS2001-4810-0000", "PS2031-2410-0000", "PS2001-2420-0000", "PS2001-2410-1001", "PS2001-4810-1001", "PS2001-2420-1001"], "b"),
+      rail("r3", ["PS3001-2410-0001", "PS3031-4810-0001", "PS3001-2420-0001", "PS3011-4820-0000", "PS3031-2420-0001", "PS3031-4820-0000"], "c"),
+      rail("r4", ["PS3011-2440-0000", "PS3031-2440-0000", "PS9711-2410-0000", "PS9731-2410-0000", "PS9771-2440-0000"], "e"),
+    ] },
+    viewport: { width: 2400, height: 1900 },
+    steps: [
+      { wait: 300 },
+      { shot: { name: "psu", region: "stage",
+        caption: "Beckhoff PS power supplies (board 09): PS1000, PS2000 (incl. EtherCAT -1001), PS3000 and PS9700 DC/DC, at their real widths" } },
     ],
   },
   {

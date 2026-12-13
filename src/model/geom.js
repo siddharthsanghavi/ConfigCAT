@@ -242,6 +242,22 @@ export function cxLayout(d, W) {
   return { P, lw: W - 53 };
 }
 
+/* Beckhoff PS power supplies (board 09): DC outputs in the black top band
+ * (+ + − −), mains / DC inputs in the black bottom band, the DC OK relay
+ * contact 13 / 14 on the front. Shared by pointGeom and PsuFace. */
+export const PSU = { top: 58, bot: 64 };
+export function psuLayout(d, W) {
+  const row = (labels, y) => {
+    const n = labels.length, pitch = Math.min(34, (W - 16) / n), x0 = W / 2 - (pitch * (n - 1)) / 2;
+    return labels.map((label, i) => ({ x: x0 + i * pitch, y, label }));
+  };
+  const inLabels = d.psIn === "3ph" ? ["L1", "L2", "L3", "\u23DA"] : d.psIn === "dc" ? ["IN+", "IN\u2212"] : ["N", "L", "\u23DA"];
+  const out = row(["+", "+", "\u2212", "\u2212"], 30);
+  const inp = row(inLabels, TH - 34);
+  const relay = d.psRelay ? [{ x: W - 30, y: 150, label: "13" }, { x: W - 30, y: 172, label: "14" }] : [];
+  return { out, inp, relay };
+}
+
 export function pointGeom(d) {
   const W = Math.round(d.w * PX_PER_MM);
   const pts = [];
@@ -388,10 +404,8 @@ export function pointGeom(d) {
     return { W, pts, block: { cplr: true, bx: blk ? bx : null, cols: c12, cxk: k } };
   }
   if (d.psu) {
-    ["L", "N", "\u23DA"].forEach((lb, i) => pts.push({ x: W * 0.25 + i * W * 0.25, y: 78, label: lb, size: 7.5, col: i > 0 ? 1 : 0 }));
-    const oc = [W * 0.32, W * 0.68];
-    [["+", "+"], ["\u2212", "\u2212"]].forEach((pair, r) => pair.forEach((lb, ci) =>
-      pts.push({ x: oc[ci], y: 196 + r * 42, label: lb, size: 8.5, col: ci })));
+    const L = psuLayout(d, W);
+    for (const c of [...L.out, ...L.inp, ...L.relay]) pts.push({ x: c.x, y: c.y, label: c.label, size: 7.5, col: 0 });
     return { W, pts };
   }
   if (d.fused) {

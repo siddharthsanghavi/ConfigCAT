@@ -22,7 +22,7 @@
       "file": "docs/images/topology.png",
       "width": 1764,
       "height": 2320,
-      "kb": 204,
+      "kb": 205,
       "caption": "EtherCAT topology in the style of TwinCAT: E-bus and RJ45 links, a junction drop line, and devices that are not on the network"
     },
     {
@@ -112,6 +112,14 @@
       "height": 2340,
       "kb": 533,
       "caption": "I/O checkout: every channel with its address, tag and field wiring; inputs live, outputs forced from the row, pass / fail and notes saved with the project"
+    },
+    {
+      "scene": "psu",
+      "file": "docs/images/psu.png",
+      "width": 4200,
+      "height": 3664,
+      "kb": 2203,
+      "caption": "Beckhoff PS power supplies (board 09): PS1000, PS2000 (incl. EtherCAT -1001), PS3000 and PS9700 DC/DC, at their real widths"
     },
     {
       "scene": "meter",

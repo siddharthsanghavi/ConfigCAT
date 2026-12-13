@@ -13,7 +13,7 @@ export function classifyPoint(d, label) {
   if (d.psu) {
     if (label === "+") return "p24";
     if (label === "−") return "gnd";
-    if (label === "L" || label === "N") return "ac";
+    if (label === "L" || label === "N" || /^L[123]$/.test(label)) return "ac";
     if (label === "⏚") return "pe";
     return null;
   }

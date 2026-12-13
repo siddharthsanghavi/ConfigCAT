@@ -557,7 +557,7 @@ in the catalog (12 mm, 8- and 16-point, from beckhoff.com). Still to add:
 | 6 | Wide and special EL (done, board 06) | 45 incl. 10 ED | EL6614, EL6731, EL7041, EL7211-0010, ED7062 |
 | 7 | Embedded PCs (CX) (in the app, board 07) | 64 | CX7000, CX8190, CX9020, CX5130, CX2033 + CX2100 |
 | 7b | Missed parts from beckhoff.com (board 08) | 268 | EK9000, EK1100-0008, EKM1101, EL6689, EL1862, EL9222-9482, ED9410, EM7004 |
-| 8 | Power supplies | 8 | PS1011-2410, PS2001-4810, PS3021-2440 |
+| 8 | Power supplies (in the app, board 09) | 28 | PS1011-2410-0000, PS2001-2420-1001, PS3031-2440-0000, PS9711-2410-0000 |
 | 9 | EtherCAT Box IP67 | 14 | EP1008-0001, EP2338-0001, EP3174-0002 |
 | 10 | Drives and motors | 6 | AX5103, AX5203, AX8100, AX8206, AM8031 |
 | 11 | IPCs, panels, switches | 25 | C6015, C6030, C6920, CP2915, CU2008 |

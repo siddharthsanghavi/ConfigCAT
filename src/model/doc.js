@@ -74,7 +74,11 @@ function sanitizeSim(raw, uids, wireIds) {
 
 // accept only known parts / resolvable wire endpoints from stored or loaded JSON
 // parts renamed after a catalog check (board 06): old id -> current id
-const RENAMED = { EL7222: "EL7211-0010" };
+const RENAMED = { EL7222: "EL7211-0010",
+  // power supplies before the beckhoff.com check (2026-12-12): nearest real part
+  "PS1011-2401": "PS1111-2402-0002", "PS1011-2405": "PS1021-2405-0000", "PS1011-2410": "PS1011-2410-0000",
+  "PS1021-2420": "PS1011-2420-0000", "PS2001-4810": "PS2001-4810-0000", "PS3011-2410": "PS2031-2410-0000",
+  "PS3021-2420": "PS3031-2420-0001", "PS3021-2440": "PS3031-2440-0000" };
 export function sanitizeDoc(raw) {
   // a file from a newer version still loads; what this version does not
   // know about is dropped below

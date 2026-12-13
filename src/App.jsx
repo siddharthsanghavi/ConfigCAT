@@ -22,6 +22,7 @@ import { panelsOf, doorAssign, plateAssign, railPanelOf, setDoorOf, setPlateOf, 
 import { resolveId, bomRows as bomRowsOf, cableRows as cableRowsOf, bomText, panelRows } from "./model/bom.js";
 import {
   C24, ED, EKM_PTS, EKM_X3, EL12, FEED12, FEED_GROUPS, FUSED, HD16, PIN_LEDS, PIN_TABS, PX_PER_MM, RAIL_GAP, RAIL_PAD_X, RAIL_TOP, RAIL_Y, TH, TS_MODS, cxLayout, edPointY, feedGroupsFor, fk, freeGeom, plugY, pointGeom, portCount,
+  psuLayout, PSU,
 } from "./model/geom.js";
 
 /* ------------------------------------------------------------------ *
@@ -4436,33 +4437,58 @@ function M8({ cx, cy }) {
 
 /* --- PS-series power supply ------------------------------------------ */
 function PsuFace({ d, W, sim = null }) {
-  const oc = [W * 0.32, W * 0.68];
+  // board 09: black bands top (DC out) and bottom (input), silver front,
+  // DC OK LED, output adjust, DC OK contact 13 / 14 (from the product pictures)
+  const L = psuLayout(d, W);
+  const ok = !sim || sim.ok, ovl = !!sim?.overload;
+  const ser = d.psSer || "";
+  const spring = /PS2000|PS3000/.test(ser) && !/screw/.test(d.desc || "");
+  const clamp = (c) => (
+    <g key={c.label + c.x}>
+      <rect x={c.x - 12} y={c.y - 11} width="24" height="22" rx="2" fill="#2A2D30" stroke="#121416" strokeWidth="0.8" />
+      {spring || d.psPush
+        ? <><rect x={c.x - 6} y={c.y - 7} width="12" height="9" rx="1" fill="#0B0C0D" /><rect x={c.x - 5} y={c.y + 4} width="10" height="4" rx="1" fill={d.psPush ? M.org : "#4A4F54"} /></>
+        : <><circle cx={c.x} cy={c.y} r="7" fill="#9EA4AA" stroke="#5E6368" strokeWidth="0.8" /><path d={`M ${c.x - 4.5} ${c.y} H ${c.x + 4.5} M ${c.x} ${c.y - 4.5} V ${c.y + 4.5}`} stroke="#3B3F43" strokeWidth="1.6" /></>}
+    </g>
+  );
+  const lbl = (c, y) => <text key={"t" + c.label + c.x} x={c.x} y={y} fill="#F2F3F4" fontSize="8" fontWeight="700" textAnchor="middle" fontFamily="system-ui">{c.label}</text>;
+  const midY = TH / 2;
   return (
     <g>
-      <text x="10" y="24" fill={C.brand} fontSize="8.5" fontWeight="800" fontFamily="system-ui" style={{ letterSpacing: "0.4px" }}>BECKHOFF</text>
-      <text x="10" y="35" fill={M.txt} fontSize="6.6" fontWeight="700" fontFamily="ui-monospace,monospace">{d.id}</text>
-      <text x="10" y="44" fill={M.txtDim} fontSize="4.8" fontFamily="system-ui">{d.out}</text>
-      {/* DC OK LED */}
-      <rect x={W - 34} y="18" width="24" height="12" rx="2" fill={M.winFrame} stroke={M.winEdge} strokeWidth="0.6" />
-      <rect x={W - 31} y="21" width="7" height="4" rx="1" fill={!sim || sim.ok ? M.ledOn : sim.overload ? "#FF3B30" : M.ledOff}>
-        {sim?.overload && <animate attributeName="opacity" values="1;0" dur="0.5s" calcMode="discrete" repeatCount="indefinite" />}
-      </rect>
-      <text x={W - 22} y="26" fill={M.txt} fontSize="4.2" fontFamily="system-ui">DC OK</text>
-      {/* AC input tabs */}
-      <text x="10" y="60" fill={M.txtDim} fontSize="4.6" fontFamily="system-ui">AC INPUT 100-240 V</text>
-      {["L", "N", "\u23DA"].map((lb, i) => (
-        <Tab key={lb + i} x={W * 0.25 + i * W * 0.25} y={50} color={lb === "\u23DA" ? "kh" : "gy"} text={lb} w={13} h={8.5} />
-      ))}
-      {/* vent slits */}
-      {Array.from({ length: 9 }).map((_, i) => (
-        <rect key={i} x={W * 0.18} y={104 + i * 7} width={W * 0.64} height="2.6" rx="1.3" fill="rgba(0,0,0,0.14)" />
-      ))}
-      {/* DC output tabs */}
-      <text x="10" y="178" fill={M.txtDim} fontSize="4.6" fontFamily="system-ui">24 V DC OUTPUT</text>
-      <Tab x={oc[0]} y={168 - 0} color="red" text="+" w={14} h={8.5} />
-      <Tab x={oc[1]} y={168 - 0} color="red" text="+" w={14} h={8.5} />
-      <Tab x={oc[0]} y={210} color="blue" text="\u2212" w={14} h={8.5} />
-      <Tab x={oc[1]} y={210} color="blue" text="\u2212" w={14} h={8.5} />
+      {/* top band: DC output */}
+      <rect x="0" y="0" width={W} height={PSU.top} fill="#1E2023" />
+      <text x={W / 2} y="10" fill="#C9CDD1" fontSize="6" textAnchor="middle" fontFamily="system-ui">DC {d.psuV}V {d.psuA}A</text>
+      {L.out.map(clamp)}
+      {L.out.map((c) => lbl(c, 53))}
+      {/* front */}
+      <text transform={`translate(16 ${midY + 10}) rotate(-90)`} fill="#3A3F44" fontSize="11" fontWeight="600" fontFamily="system-ui" style={{ letterSpacing: "0.5px" }}>POWER SUPPLY</text>
+      <text x={W - 44} y="84" fill="#2E3236" fontSize="6" textAnchor="end" fontFamily="system-ui">DC ok</text>
+      <circle cx={W - 30} cy="82" r="5.5" fill={ok && !ovl ? M.ledOn : M.ledOff} stroke="rgba(0,0,0,0.3)" strokeWidth="0.6" />
+      {ser === "PS3000" && <>
+        <text x={W - 44} y="100" fill="#2E3236" fontSize="6" textAnchor="end" fontFamily="system-ui">Overload</text>
+        <circle cx={W - 30} cy="98" r="5.5" fill={ovl ? "#FF3B30" : M.ledOff} stroke="rgba(0,0,0,0.3)" strokeWidth="0.6">
+          {ovl && <animate attributeName="opacity" values="1;0" dur="0.5s" calcMode="discrete" repeatCount="indefinite" />}
+        </circle>
+      </>}
+      {/* output adjust: pot on PS1000 / PS9700, a slide cover on PS2000 / PS3000 */}
+      {/PS2000|PS3000/.test(ser)
+        ? <><rect x={W - 42} y="112" width="22" height="14" rx="2" fill="#2A2D30" /><text x={W - 46} y="122" fill="#2E3236" fontSize="5.6" textAnchor="end" fontFamily="system-ui">{d.psuV === 48 ? "48–56V" : "24–28V"}</text></>
+        : <><circle cx={W - 30} cy="118" r="6" fill="#A7ADB3" stroke="#6B7076" strokeWidth="0.8" /><path d={`M ${W - 34} ${118} H ${W - 26}`} stroke="#4B5055" strokeWidth="1.4" /><text x={W - 42} y="120" fill="#2E3236" fontSize="5.6" textAnchor="end" fontFamily="system-ui">{d.psuV === 48 ? "48–56V" : "24–28V"}</text></>}
+      {/* DC OK relay contact */}
+      {L.relay.length > 0 && <>
+        <rect x={W - 44} y="138" width="28" height="46" rx="2" fill="#1E2023" />
+        {L.relay.map((c) => <text key={"r" + c.label} x={W - 49} y={c.y + 2} fill="#2E3236" fontSize="6" textAnchor="end" fontFamily="system-ui">{c.label}</text>)}
+        <text x={W - 30} y="194" fill="#2E3236" fontSize="5.4" textAnchor="middle" fontFamily="system-ui">DC ok</text>
+      </>}
+      {d.psEcat && [0, 1].map((k) => <rect key={k} x={W / 2 - 34 + k * 36} y="206" width="32" height="26" rx="2" fill="#1E2023" stroke="#5E6368" strokeWidth="0.8" />)}
+      {d.psEcat && <text x={W / 2} y="244" fill="#2E3236" fontSize="5.6" textAnchor="middle" fontFamily="system-ui">EtherCAT</text>}
+      <text x="12" y={TH - PSU.bot - 22} fill={C.brand} fontSize={W > 180 ? 13 : 10} fontWeight="800" fontFamily="system-ui" style={{ letterSpacing: "0.3px" }}>BECKHOFF</text>
+      <text x="12" y={TH - PSU.bot - 10} fill="#2E3236" fontSize="6" fontFamily="ui-monospace,monospace">{d.id}</text>
+      {/* bottom band: input */}
+      <rect x="0" y={TH - PSU.bot} width={W} height={PSU.bot} fill="#1E2023" />
+      <text x={W / 2} y={TH - PSU.bot + 10} fill="#C9CDD1" fontSize="5.6" textAnchor="middle" fontFamily="system-ui">{d.psInV || "AC 100–240V"}</text>
+      {L.inp.map(clamp)}
+      {L.inp.map((c) => lbl(c, TH - 6))}
     </g>
   );
 }

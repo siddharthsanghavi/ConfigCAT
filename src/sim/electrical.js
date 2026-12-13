@@ -89,8 +89,9 @@ export function buildCircuit(doc, byId, pos, wireById, station) {
         const minus = pts.map((p, i) => (p.label === "−" ? P(uid, i) : null)).filter(Boolean);
         for (let k = 1; k < plus.length; k++) links.push([plus[0], plus[k]]);
         for (let k = 1; k < minus.length; k++) links.push([minus[0], minus[k]]);
-        const L = idx(pts, "L"), N = idx(pts, "N");
-        supplies.push({ uid, plus, minus, acL: L >= 0 ? P(uid, L) : null, acN: N >= 0 ? P(uid, N) : null, acWired: isWired(uid, L) });
+        // 1-phase: L / N; 3-phase: L1 stands for the line; DC/DC (IN+ / IN−): no mains to check
+        const L = idx(pts, "L") >= 0 ? idx(pts, "L") : idx(pts, "L1"), N = idx(pts, "N");
+        supplies.push({ uid, plus, minus, acL: L >= 0 ? P(uid, L) : null, acN: N >= 0 ? P(uid, N) : null, acWired: L >= 0 && isWired(uid, L) });
         continue;
       }
       if (d.coupler || d.cx) { newGroup(uid); head = uid; }
