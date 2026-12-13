@@ -15,7 +15,7 @@ const btn = { border: `1px solid ${C.line}`, background: C.panel, color: C.ink, 
 const on = { background: C.ink, color: "#fff", border: `1px solid ${C.ink}` };
 const head = { fontSize: 10.5, fontWeight: 700, color: C.muted, letterSpacing: 0.4, margin: "0 0 6px" };
 
-export default function SimPanel({ sim, code, setCode, lang = "ST", setLang, rungs = [], setRungs, blocks = [], setBlocks, chart, setChart, runtimeId, setRuntime, onReset, faults = [], setFaults, faultTargets, workorder = null, onReport, onAuthor, onEndWorkOrder, locks = [], setLocks, disconnects = [], meterOn, toggleMeter, scopeOn, toggleScope }) {
+export default function SimPanel({ sim, code, setCode, lang = "ST", setLang, rungs = [], setRungs, blocks = [], setBlocks, chart, setChart, runtimeId, setRuntime, onReset, faults = [], setFaults, faultTargets, workorder = null, onReport, onAuthor, onEndWorkOrder, locks = [], setLocks, disconnects = [], meterOn, toggleMeter, scopeOn, toggleScope, hmiOn, toggleHmi }) {
   const [tab, setTab] = useState("io");
   const { station, view, errors } = sim;
   if (!station) return null;
@@ -54,6 +54,7 @@ export default function SimPanel({ sim, code, setCode, lang = "ST", setLang, run
           {sim.dirty ? "Download changes" : "Download"}
         </button>
         {toggleScope && <button style={{ ...btn, ...(scopeOn ? on : null) }} onClick={toggleScope} title="Trace points and PLC tags over time">Oscilloscope</button>}
+        {toggleHmi && <button style={{ ...btn, ...(hmiOn ? on : null) }} onClick={toggleHmi} title="An operator panel: buttons, lamps and numbers bound to PLC tags">HMI</button>}
         {toggleMeter && <button style={{ ...btn, ...(meterOn ? on : null) }} onClick={toggleMeter} title="Clip a multimeter's probes onto connection points">Multimeter</button>}
         <span style={{ flex: 1 }} />
         {(view?.supplies || []).map((x) => (

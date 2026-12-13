@@ -38,6 +38,9 @@ export function useSim({ enabled, doc, byId, pos, wireById, runtimeId, code, mai
   scopeRunRef.current = scopeRun;
   const meterRef = useRef(meter);
   meterRef.current = meter;
+  // the tags the HMI shows, published every view update
+  const hmiRef = useRef([]);
+  hmiRef.current = (doc.hmi?.items || []).map((i) => i.tag);
   const station = useMemo(
     () => (enabled ? buildStation(doc, byId, pos, wireById, runtimeId) : null),
     [enabled, doc.rails, doc.free, doc.wires, pos, runtimeId] // eslint-disable-line react-hooks/exhaustive-deps
@@ -111,6 +114,14 @@ export function useSim({ enabled, doc, byId, pos, wireById, runtimeId, code, mai
     for (const uid in a) if (actuatorKind(pos[uid]?.d) === "momentary" && a[uid]) { a[uid] = false; changed = true; }
     if (changed) act.current = a;
   };
+  // HMI writes go straight into a memory variable; the program reads it next scan
+  const writeTag = (name, value) => {
+    const t = plc.current?.project.tags.tags.get(name);
+    if (!t || t.dir !== "mem") return false;
+    t.value = t.type === "BOOL" ? !!value : Number(value);
+    return true;
+  };
+  const tagInfo = (name) => { const t = plc.current?.project.tags.tags.get(name); return t ? { type: t.type, dir: t.dir } : null; };
   const setForce = (key, v) => {
     if (v === null || v === undefined) forces.current.delete(key); else forces.current.set(key, v);
     setForceList(Object.fromEntries(forces.current));
@@ -214,6 +225,11 @@ export function useSim({ enabled, doc, byId, pos, wireById, runtimeId, code, mai
       if (mt) v.meter = { ...readMeter(mt.mode, mt.red, mt.black, { cir: Cc, sol, wire: mt.wire }), blown: meterFuseBlows(mt.mode, mt.red, mt.black, sol) };
       const lc = loadCurrents(Cc, sol);
       v.supplies = Cc.supplies.map((x) => ({ uid: x.uid, id: pos[x.uid]?.d?.id, on: !!sol.supplyOn[x.uid], ratedA: pos[x.uid]?.d?.psuA || null, a: +(lc.perSupply[x.uid] || 0).toFixed(3) }));
+      if (p && hmiRef.current.length) {
+        const T = p.project.tags.tags;
+        v.tags = {};
+        for (const n of hmiRef.current) { const t = T.get(n); if (t && (typeof t.value === "boolean" || typeof t.value === "number")) v.tags[n] = t.value; }
+      }
       const sig = JSON.stringify(v);
       if (sig !== lastSig) { lastSig = sig; setView(v); }
     };
@@ -224,7 +240,7 @@ export function useSim({ enabled, doc, byId, pos, wireById, runtimeId, code, mai
 
   return {
     station, view, errors, download, code: effCode, dirty: loadedCode !== null && loadedCode !== progKey, power: plc.current?.ctrl?.power, plcState: plc.current?.ctrl?.state, tagNames: plc.current ? [...plc.current.project.tags.tags.keys()] : (station?.chans || []).map((c) => c.tag).filter(Boolean),
-    plcRun, setPlcRun, esm, setEsm, actuate, releaseAll, forces: forceList, setForce,
+    plcRun, setPlcRun, esm, setEsm, actuate, releaseAll, forces: forceList, setForce, writeTag, tagInfo,
     clearFault: () => { plc.current?.ctrl.clearFault(); },
     scope: { ring: ring.current, now: () => simTime.current, run: scopeRun, setRun: setScopeRun, clear: () => ring.current.clear() },
   };

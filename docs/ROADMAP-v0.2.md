@@ -308,7 +308,12 @@ CodePLC-style practice built on M1–M4.
   wired, programmed benches (`src/model/benches.js`, built by
   `src/model/build.js` from device ids and clamp / channel names).
 - **Simple HMI panel:** buttons, lamps and numeric displays bound to tags,
-  docked beside the canvas.
+  docked beside the canvas. *Done 2026-12-13:* "HMI" in the simulator bar opens an operator panel
+  over the canvas: push buttons and switches write memory BOOLs, lamps show
+  any BOOL, numbers any INT / REAL. Edit mode adds, labels, colours and
+  removes tiles; they save in `doc.hmi` (`src/model/hmi.js`,
+  `src/sim/HmiPanel.jsx`). Bench 1 ships with one (Start, Stop, Running, a
+  start counter).
 - **Machine animation:** a 2D conveyor/cylinder bound to motor/valve outputs
   and sensor inputs, so the program has something to move.
 

@@ -18,6 +18,7 @@ import { buildDoc } from "./model/build.js";
 import { BENCHES } from "./model/benches.js";
 import { WORK_ORDERS, workOrderDoc, reportFault, authorWorkOrder, lotoUpdate, flagLoto } from "./model/workorders.js";
 import { proveDead } from "./sim/meter.js";
+import HmiPanel from "./sim/HmiPanel.jsx";
 import { frameStats, dcDelays } from "@plcsim/ecat/model.js";
 import { cableSchedule, scheduleCsv } from "./model/schedule.js";
 import { spareCapacity, spareText } from "./model/spare.js";
@@ -447,6 +448,7 @@ export default function BeckhoffConfigurator() {
   const [traceOn, setTraceOn] = useState(false);
   const [ckOpen, setCkOpen] = useState(false);
   const [benchOpen, setBenchOpen] = useState(false);
+  const [hmiOn, setHmiOn] = useState(false);
   const [traceAt, setTraceAt] = useState(null);
   const [routing, setRouting] = useState(() => { try { return localStorage.getItem("sec.routing") || "duct"; } catch { return "duct"; } });
   useEffect(() => { try { localStorage.setItem("sec.routing", routing); } catch {} }, [routing]);
@@ -1655,8 +1657,13 @@ export default function BeckhoffConfigurator() {
             );
           })()}
           <div style={{ display: view === "panel" ? "none" : "block" }}>
-          {simOn && (meter.on || scope.on) && (
+          {simOn && (meter.on || scope.on || hmiOn) && (
             <div style={{ position: "sticky", top: 0, height: 0, zIndex: 6 }}>
+              {hmiOn && (
+                <div style={{ position: "absolute", left: 12, top: 10 }}>
+                  <HmiPanel hmi={doc.hmi} setHmi={(hmi) => setDoc((d) => { const { hmi: _h, ...rest } = d; return hmi ? { ...rest, hmi } : rest; })} sim={sim} onClose={() => setHmiOn(false)} />
+                </div>
+              )}
               {meter.on && (
                 <div style={{ position: "absolute", right: 12, top: 10 }}>
                   <MeterPanel meter={meter} setMeter={setMeter} reading={sim.view?.meter} label={meterLabel} onClose={() => setMeter((m) => ({ ...m, on: false }))} />
@@ -1979,6 +1986,7 @@ export default function BeckhoffConfigurator() {
             }}
             locks={doc.sim?.locks || []} setLocks={setLocks} disconnects={disconnects}
             meterOn={meter.on} toggleMeter={() => setMeter((m) => ({ ...m, on: !m.on }))}
+            hmiOn={hmiOn} toggleHmi={() => setHmiOn((x) => !x)}
             scopeOn={scope.on} toggleScope={() => setScope((s) => ({ ...s, on: !s.on, pick: null }))} />
         )}
         </div>

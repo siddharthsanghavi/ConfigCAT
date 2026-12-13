@@ -78,7 +78,7 @@
       "file": "docs/images/fbd.png",
       "width": 3360,
       "height": 2520,
-      "kb": 1460,
+      "kb": 1461,
       "caption": "FBD MAIN: the photo-eye input drives the green lamp directly and the red lamp through a NOT; live values on the wires"
     },
     {
@@ -86,7 +86,7 @@
       "file": "docs/images/sfc.png",
       "width": 3360,
       "height": 2520,
-      "kb": 1433,
+      "kb": 1434,
       "caption": "SFC MAIN: the photo-eye moves the chart from Idle (red lamp) to PartSeen (green lamp); the active step is highlighted live"
     },
     {
@@ -94,7 +94,7 @@
       "file": "docs/images/faults.png",
       "width": 3360,
       "height": 2520,
-      "kb": 1491,
+      "kb": 1492,
       "caption": "Fault injection: the photo-eye is stuck on, so its input reads 1 with nothing in front of it; output 2 is forced on from the canvas (right-click), so the amber lamp lights"
     },
     {
@@ -134,7 +134,7 @@
       "file": "docs/images/bench.png",
       "width": 3360,
       "height": 2200,
-      "kb": 784,
+      "kb": 785,
       "caption": "Bench 1 running: Start pressed, the program latches Run, pilot lamp 1 and the amber light come on"
     },
     {
@@ -154,11 +154,19 @@
       "caption": "WO-105 under lockout: Q1 opened and locked, the station is dead; next, prove dead with the meter"
     },
     {
+      "scene": "hmi",
+      "file": "docs/images/hmi.png",
+      "width": 3360,
+      "height": 2200,
+      "kb": 663,
+      "caption": "Bench 1 with its HMI: Start pressed on the panel, Run latched, the pilot lamp, the amber light and the start counter follow"
+    },
+    {
       "scene": "meter",
       "file": "docs/images/meter.png",
       "width": 3360,
       "height": 2520,
-      "kb": 1379,
+      "kb": 1380,
       "caption": "Multimeter: probes on the EK1100's Up supply read 24 V DC; the panel also logs a live-dead-live test"
     },
     {
@@ -214,7 +222,7 @@
       "file": "docs/images/projects.png",
       "width": 1312,
       "height": 694,
-      "kb": 113,
+      "kb": 114,
       "caption": "Named projects saved in the browser, plus JSON save and import"
     },
     {

@@ -6,6 +6,8 @@ import { buildDoc } from "../src/model/build.js";
 import { BENCHES } from "../src/model/benches.js";
 import { sanitizeDoc } from "../src/model/doc.js";
 import { buildStation } from "../src/sim/station.js";
+import { createPlc } from "../src/sim/plc.js";
+import { sanitizeHmi } from "../src/model/hmi.js";
 import { buildCircuit, solveCircuit, readCircuit } from "../src/sim/electrical.js";
 
 const byId = Object.fromEntries(CATALOG.map((d) => [d.id, d]));
@@ -30,6 +32,16 @@ describe.each(BENCHES.map((b) => [b.id, b]))("bench %s", (_, b) => {
     const used = [...new Set(b.spec.plc.code.match(/Term\d+_(?:In|Out)\d+/g))];
     expect(used.length).toBeGreaterThan(0);
     for (const t of used) expect(tags.has(t), t).toBe(true);
+  });
+  it("its program compiles, and the HMI tiles point at real tags", () => {
+    const p = createPlc(st, b.spec.plc.code);
+    expect(p.errors).toEqual([]);
+    for (const i of b.spec.hmi?.items || []) {
+      const t = p.project.tags.tags.get(i.tag);
+      expect(t, i.tag).toBeTruthy();
+      if (i.kind === "button" || i.kind === "switch") expect(t.dir).toBe("mem");
+    }
+    if (b.spec.hmi) expect(sanitizeDoc(doc).hmi).toEqual(sanitizeHmi(b.spec.hmi));
   });
   it("powers up without shorts", () => {
     const cir = buildCircuit(doc, byId, pos, wireById, st);

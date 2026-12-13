@@ -229,6 +229,7 @@ async function runStep(page, step, scene, results) {
     // operate a push-button, switch or sensor while Simulate is on
     case "actuate": return page.locator(`main [data-uid="${arg}"]`).first().dispatchEvent("pointerdown");
     // by the start of the label, so "Projects" still finds "Projects (4)"
+    case "pointer": return page.locator(arg).first().dispatchEvent("pointerdown");
     case "clickTestId": return page.locator(`[data-testid^="${arg}"]`).first().dispatchEvent("click");
     case "press": return page.getByRole("button", { name: new RegExp(`^${escapeRe(arg)}`) }).first().click();
     case "search": return page.getByPlaceholder(/Search catalog/).fill(arg);

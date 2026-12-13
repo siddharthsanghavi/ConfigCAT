@@ -49,5 +49,5 @@ export function buildDoc(spec, byId) {
     const t = type || (a.p.port || b.p.port ? "cat5e" : la === "+" || la === "24V" ? "rd" : la === "\u2212" || la === "0V" ? "bk" : "bu");
     return { id: `w${k + 1}`, type: t, a: { uid: ua, pt: a.i }, b: { uid: ub, pt: b.i } };
   });
-  return { name: spec.name, rails, free, wires, ...(spec.plc ? { plc: spec.plc } : {}), ...(spec.sim ? { sim: spec.sim } : {}) };
+  return { name: spec.name, rails, free, wires, ...(spec.plc ? { plc: spec.plc } : {}), ...(spec.sim ? { sim: spec.sim } : {}), ...(spec.hmi ? { hmi: spec.hmi } : {}) };
 }
