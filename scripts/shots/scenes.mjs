@@ -328,6 +328,21 @@ export const SCENES = [
     ],
   },
   {
+    name: "trace",
+    doc: CELL,
+    viewport: { width: 1680, height: 1260 },
+    steps: [
+      { wires: CELL_WIRES },
+      { wireMode: false },
+      { press: "⌖ Trace signal" },
+      { probe: ["f4", "BK"] },
+      { expect: { text: "%IX" } },
+      { wait: 300 },
+      { shot: { name: "trace", region: "viewport",
+        caption: "Signal trace: click the photo-eye's output and its conductor lights up through to the EL1008 input, with the process-image address and tag" } },
+    ],
+  },
+  {
     name: "meter",
     doc: CELL,
     viewport: { width: 1680, height: 1260 },

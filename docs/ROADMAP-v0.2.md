@@ -281,7 +281,10 @@ CodePLC-style practice built on M1–M4.
   measuring Ω live or opening a terminal without proving dead is flagged.
 - **Signal trace** ("trace a field device to the PLC"): click a sensor and
   highlight its whole net through to the channel, process-image address and
-  tag.
+  tag. *Done 2026-12-12:* "⌖ Trace signal" in the toolbar; click any clamp or
+  port and its conductor (wires and contacts, whatever their state) is
+  highlighted, with a card naming the channel, address and tag
+  (`src/sim/trace.js`, works with or without Simulate).
 - **I/O checkout / commissioning sheet:** walk every channel (force each
   output, actuate each input), record pass/fail, print as a commissioning
   record. This is real commissioning practice and useful outside training.

@@ -11,6 +11,8 @@ import { WIRES, wireById } from "./model/wires.js";
 import { sanitizeDoc, droppedBy, cleanName, DEF_NAME, DOC_V } from "./model/doc.js";
 import { ebusLayout, ebusBudget } from "./model/ebus.js";
 import { buildStation, railPointRole, freeSlaveChannels } from "./sim/station.js";
+import { buildCircuit } from "./sim/electrical.js";
+import { traceSignal } from "./sim/trace.js";
 import { frameStats, dcDelays } from "@plcsim/ecat/model.js";
 import { cableSchedule, scheduleCsv } from "./model/schedule.js";
 import { spareCapacity, spareText } from "./model/spare.js";
@@ -435,6 +437,9 @@ export default function BeckhoffConfigurator() {
   const zoom = view === "panel" ? zoomP : zoomW, setZoom = view === "panel" ? setZoomP : setZoomW;
   const clampZ = (z) => Math.max(0.25, Math.min(4, Math.round(z * 100) / 100));
   // field-wire routing style, kept per browser: panel ducts / short runs / direct
+  // M5 signal trace: click a point to follow its conductor to the PLC
+  const [traceOn, setTraceOn] = useState(false);
+  const [traceAt, setTraceAt] = useState(null);
   const [routing, setRouting] = useState(() => { try { return localStorage.getItem("sec.routing") || "duct"; } catch { return "duct"; } });
   useEffect(() => { try { localStorage.setItem("sec.routing", routing); } catch {} }, [routing]);
   const [copied, setCopied] = useState(false);
@@ -643,6 +648,7 @@ export default function BeckhoffConfigurator() {
   // returns true when the press was used (the caller then stops it bubbling
   // up to the device, so the device does not start dragging)
   const pointDown = (uid, pt, e) => {
+    if (traceOn && e?.button !== 2) { setTraceAt({ uid, pt }); return true; }
     if (simOn && e?.button === 2) { forceAt(uid, pt); return true; }
     if (simOn && scope.on && scope.pick !== null) {
       setScope((s) => ({ ...s, chans: s.chans.map((c, k) => (k === s.pick ? { src: "pt", uid, pt, vdiv: c?.src === "pt" ? c.vdiv : undefined } : c)), pick: null }));
@@ -871,7 +877,7 @@ export default function BeckhoffConfigurator() {
         if (selWire) deleteWire(selWire);
         else if (selected) remove(selected);
       } else if (e.key === "Escape") {
-        setDetail(null); setPending(null); setWireCursor(null);
+        setDetail(null); setPending(null); setWireCursor(null); setTraceAt(null);
       }
     };
     window.addEventListener("keydown", h);
@@ -1015,6 +1021,13 @@ export default function BeckhoffConfigurator() {
       : doc.plc?.lang === "SFC" ? { lang: "SFC", ...(doc.plc.sfc || { steps: [], transitions: [] }) } : null,
     meter: meter.on ? { mode: meter.mode, red: meter.red, black: meter.black, wire: meterWire } : null,
     scope: scope.on ? scope.chans : null });
+  const traceRes = useMemo(() => {
+    if (!traceAt || !layout.pos[traceAt.uid]) return null;
+    try {
+      const st = sim.station || buildStation(doc, byId, layout.pos, wireById);
+      return traceSignal(buildCircuit(doc, byId, layout.pos, wireById, st), st, traceAt.uid, traceAt.pt);
+    } catch { return null; }
+  }, [traceAt, doc, layout, sim.station]); // eslint-disable-line react-hooks/exhaustive-deps
   // new sources: start the trace over
   const scopeSig = JSON.stringify(scope.chans.map((c) => c && [c.src, c.uid, c.pt, c.key]));
   useEffect(() => { sim.scope.clear(); }, [scopeSig]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -1350,6 +1363,10 @@ export default function BeckhoffConfigurator() {
             <option value="short">Routing: short runs</option>
             <option value="direct">Routing: direct</option>
           </select>
+          <button data-testid="trace-btn" style={{ ...S.btnGhost, ...(traceOn ? S.btnOn : null) }} title="Click any clamp or port to follow its conductor to the I/O channel, address and tag"
+            onClick={() => { setTraceOn((v) => !v); setTraceAt(null); if (wireMode) { setWireMode(false); setPending(null); setWireCursor(null); } }}>
+            {traceOn ? "✕ Exit trace" : "⌖ Trace signal"}
+          </button>
           <button style={S.btnGhost} onClick={addRail}>+ Add rail</button>
           <input style={S.projName} value={projName} onChange={(e) => setProjName(e.target.value.slice(0, 60))}
             onFocus={(e) => e.target.select()} title="Project name — used for the saved file and the in-browser library" />
@@ -1511,6 +1528,31 @@ export default function BeckhoffConfigurator() {
         </div>
         <main style={{ ...S.stage, flex: 1, minHeight: 0, position: "relative" }} className="scroll"
           onWheel={(e) => { if (e.ctrlKey) { e.preventDefault(); setZoom((z) => clampZ(z * (e.deltaY < 0 ? 1.1 : 1 / 1.1))); } }}>
+          {traceOn && view !== "panel" && (() => {
+            const nm = (uid, pt) => { const p = layout.pos[uid]; return p ? `${p.d.id} ${p.geom.pts[pt]?.label ?? pt}` : uid; };
+            return (
+              <div style={{ position: "sticky", top: 8, left: 12, height: 0, zIndex: 7 }}>
+                <div data-testid="trace-card" style={{ width: 300, background: "#fff", border: "1px solid #E9B7F0", borderRadius: 8, padding: "8px 10px", boxShadow: "0 2px 8px rgba(0,0,0,0.15)", fontSize: 12 }}>
+                  <div style={{ fontWeight: 700, color: "#A21CAF", marginBottom: 4 }}>Signal trace</div>
+                  {!traceRes ? <div style={{ color: C.muted }}>Click any clamp or port to follow its conductor. Esc clears.</div> : (
+                    <>
+                      <div>From <b>{nm(traceRes.start.uid, traceRes.start.pt)}</b></div>
+                      <div style={{ color: C.muted, margin: "2px 0 6px" }}>
+                        {traceRes.wires.size} wire{traceRes.wires.size === 1 ? "" : "s"}, {traceRes.points.length} point{traceRes.points.length === 1 ? "" : "s"}
+                        {traceRes.contacts.length ? `, through ${traceRes.contacts.map((u) => layout.pos[u]?.d.id || u).join(", ")} (contacts, any state)` : ""}
+                      </div>
+                      {traceRes.chans.length ? traceRes.chans.map((c) => (
+                        <div key={c.key} style={{ fontFamily: "ui-monospace,Consolas,monospace", fontSize: 11.5, background: "#FDF4FF", borderRadius: 4, padding: "3px 6px", marginBottom: 3 }}>
+                          {layout.pos[c.uid]?.d.id} {c.r.toUpperCase()} {c.ch} → {c.address || "not mapped"} {c.tag ? `· ${c.tag}` : ""}
+                        </div>
+                      )) : <div style={{ color: C.muted }}>No I/O channel on this conductor.</div>}
+                      <div style={{ marginTop: 6, color: C.muted, maxHeight: 90, overflow: "auto" }}>{traceRes.points.map((q) => nm(q.uid, q.pt)).join(" · ")}</div>
+                    </>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
           <div style={{ position: "sticky", top: 8, height: 0, zIndex: 7, display: "flex", justifyContent: "flex-end", paddingRight: 12 }}>
             <div data-testid="zoom" style={{ display: "flex", gap: 2, alignItems: "center", background: "#fff", border: `1px solid ${C.line}`, borderRadius: 8, padding: 2, boxShadow: "0 1px 4px rgba(0,0,0,0.12)", height: 30 }}>
               <button style={{ ...S.btnGhost, padding: "2px 9px" }} title="Zoom out (Ctrl + wheel)" onClick={() => setZoom((z) => clampZ(z / 1.25))}>−</button>
@@ -1702,6 +1744,7 @@ export default function BeckhoffConfigurator() {
                 <g key={w.id} onClick={(e) => { e.stopPropagation(); setSelWire(w.id); setSelected(null); }} style={{ cursor: "pointer" }}>
                   <path d={path} fill="none" stroke="transparent" strokeWidth="12" />
                   {isSel && <path d={path} fill="none" stroke="#1C2126" strokeWidth={t.w + 4} opacity="0.25" />}
+                  {traceRes?.wires.has(w.id) && <path d={path} fill="none" stroke="#D946EF" strokeWidth={t.w + 7} opacity="0.55" strokeLinecap="round" pointerEvents="none" />}
                   {t.ec && <path d={path} fill="none" stroke="#7FE2A9" strokeWidth={t.w + 4} opacity="0.45" strokeLinecap="round" />}
                   {sv && SIM_GLOW[sv.wires[w.id]] && (
                     <path d={path} fill="none" stroke={SIM_GLOW[sv.wires[w.id]]} strokeWidth={t.w + 5} opacity="0.42" strokeLinecap="round" pointerEvents="none" />
@@ -1764,6 +1807,16 @@ export default function BeckhoffConfigurator() {
 
             {/* cables to free devices: drawn again above those devices, so the
                 plug sits in the device's socket instead of behind its body */}
+            {traceRes && (
+              <g data-testid="trace-pts" pointerEvents="none">
+                {traceRes.points.map((q) => {
+                  const P = absPoint(q.uid, q.pt);
+                  if (!P) return null;
+                  const st = q.uid === traceRes.start.uid && q.pt === traceRes.start.pt;
+                  return <circle key={`${q.uid}:${q.pt}`} cx={P.x} cy={P.y} r={st ? 9 : 7} fill="none" stroke="#C026D3" strokeWidth={st ? 3 : 2} />;
+                })}
+              </g>
+            )}
             {showWires && wires.map((w) => {
               const t = wireById[w.type];
               if (!isCable(t)) return null;
