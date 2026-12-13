@@ -30,8 +30,8 @@ export const CELL = {
     { uid: "f3", catId: "AM8031", x: 592, y: 594 },
     { uid: "f4", catId: "BANNER-QS18", x: 724, y: 578 },
     { uid: "f6", catId: "EATON-M22-ESTOP", x: 780, y: 594 },
-    { uid: "f7", catId: "BANNER-TL50", x: 854, y: 540 },
-    { uid: "f8", catId: "EP2338-0001", x: 934, y: 540 },
+    { uid: "f7", catId: "BANNER-TL50", x: 924, y: 560 },
+    { uid: "f8", catId: "EP2338-0001", x: 846, y: 462 },
     { uid: "f9", catId: "SMC-EX600", x: 840, y: 60 },          // above, right of rail 1
   ],
   wires: [],
@@ -45,8 +45,8 @@ export const CELL_WIRES = [
   [["f1", M], ["u20", "0V"]],
   [["u11", "OUT"], ["u20", "X1"]],       // EtherCAT: station 1 -> station 2 ->
   [["u20", "X2"], ["f2", "X1"]],         //   servo drive -> IP67 box -> valve terminal
-  [["f2", "X2"], ["f8", "X1"]],
-  [["f8", "X2"], ["f9", "X1"]],
+  [["f2", "X2"], ["f8", "X40"]],
+  [["f8", "X41"], ["f9", "X1"]],
   [["f2", "OCT"], ["f3", "OCT"]],        // one-cable motor connection
   [["f4", "BK"], ["u21", "1"]],          // sensor -> digital input
   [["u22", "1"], ["f7", "R"]],           // digital outputs -> stack light
@@ -372,6 +372,33 @@ export const SCENES = [
       { wait: 300 },
       { shot: { name: "psu", region: "stage",
         caption: "Beckhoff PS power supplies (board 09): PS1000, PS2000 (incl. EtherCAT -1001), PS3000 and PS9700 DC/DC, at their real widths" } },
+    ],
+  },
+  {
+    name: "epbox",
+    doc: { name: "EtherCAT Box", rails: [rail("r1", ["EK1100", "EL9011"], "a")], wires: [], free: [
+      { uid: "e1", catId: "EP1008-0001", x: 40, y: 440 },
+      { uid: "e2", catId: "EP1018-0001", x: 140, y: 440 },
+      { uid: "e3", catId: "EP2008-0002", x: 240, y: 440 },
+      { uid: "e4", catId: "EP2338-0001", x: 340, y: 440 },
+      { uid: "e5", catId: "EP3174-0002", x: 440, y: 440 },
+      { uid: "e6", catId: "EP3182-1002", x: 540, y: 440 },
+      { uid: "e7", catId: "EP4174-0002", x: 640, y: 440 },
+      { uid: "e8", catId: "EP5151-0002", x: 740, y: 440 },
+      { uid: "e9", catId: "EP7041-0002", x: 840, y: 440 },
+      { uid: "e10", catId: "EPP2334-0061", x: 940, y: 440 },
+      { uid: "e11", catId: "EP1809-0021", x: 40, y: 840 },
+      { uid: "e12", catId: "EP2809-0021", x: 212, y: 840 },
+      { uid: "e13", catId: "EP6224-2022", x: 384, y: 840 },
+      { uid: "e14", catId: "EP7211-0034", x: 556, y: 840 },
+      { uid: "e15", catId: "EQ2339-0022", x: 1040, y: 440 },
+      { uid: "e16", catId: "EP7402-0057", x: 744, y: 840 },
+    ] },
+    viewport: { width: 1800, height: 1500 },
+    steps: [
+      { wait: 300 },
+      { shot: { name: "epbox", region: "stage",
+        caption: "Beckhoff EtherCAT Box IP67 (board 10): 30, 60 and 72 mm housings to scale, EtherCAT IN / OUT at the top, US / UP at the bottom" } },
     ],
   },
   {

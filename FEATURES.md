@@ -379,6 +379,16 @@ disconnects on the canvas to operate them; the docked panel holds the rest.
 ---
 
 ## Recently done
+- **EtherCAT Box (IP67) faces to scale** (board 10): all 16 EP / EPP / EQ
+  boxes drawn in mm from Beckhoff's dimension drawings and product pictures:
+  the stepped housing edges, plates and mounting holes, every socket with
+  its real pin face (3- and 4-pin M8, 5- and 8-pin M12, 7/8", OCT, B23),
+  LEDs, label fields and the printed X40 / X41 (EtherCAT) and X60 / X61
+  (power). Wires attach to the sockets; a two-channel socket takes one wire
+  per pin. EP7402-0057 is landscape with its X40 junction port, EP3182-1002
+  has 2 AI + 2 DO, EP7041-0002 two inputs and an output. Hover a socket for
+  its pin table. Validation now accepts the M8 EtherCAT cords and the B23
+  hybrid cable.
 - **KL LEDs after the product pictures**: older KL terminals (KL1104,
   KL2134, KL3054, KL3204, KL4004, KL9100) have large round LEDs, newer ones
   (KL1408, KL1418, KL2408, KL4404) eight small round LEDs on a grey panel;

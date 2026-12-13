@@ -1,4 +1,5 @@
 import { ebusSegments } from "./model/ebus.js";
+import { WIRES } from "./model/wires.js";
 /* Station validation — MX-System-Designer-style consistency checks.
  * Sources: infosys EtherCAT system documentation (E-bus supply, power
  * contacts ≤ 10 A, potential groups via EL9100/EL9110/EL9150/EL9410,
@@ -92,9 +93,10 @@ const WIRE_RULES = [
 ];
 
 // which wire types are media cables (must match WIRES ids in App.jsx)
-const NET_WIRE = { cat5e: "eth", cat6a: "eth", ecm12: "eth", ecm12rj: "eth", ecp: "eth", fog: "fo", pofd: "fo", oct: "oct", usb: "usb", hdmi: "hdmi", dp: "dp", cpl4: "dp", dvi: "dvi", fbus: "bus" };
+// network cables and the medium each carries, from the cable list itself
+const NET_WIRE = Object.fromEntries(WIRES.filter((w) => w.net).map((w) => [w.id, w.net]));
 // port kind → media
-const PORT_KIND = { rj45: "eth", m12net: "eth", fo: "fo", oct: "oct", usb: "usb", hdmi: "hdmi", dp: "dp", dvi: "dvi", dsub: "bus", dnet: "bus" };
+const PORT_KIND = { rj45: "eth", m12net: "eth", m8net: "eth", m8p: "eth", b23: "eth", fo: "fo", oct: "oct", usb: "usb", hdmi: "hdmi", dp: "dp", dvi: "dvi", dsub: "bus", dnet: "bus" };
 const VIDEO = new Set(["hdmi", "dp", "dvi"]);
 const MEDIA_NAME = { eth: "Ethernet/EtherCAT", fo: "fiber-optic", oct: "OCT motor", usb: "USB", hdmi: "HDMI", dp: "DisplayPort", dvi: "DVI", bus: "fieldbus" };
 

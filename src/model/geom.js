@@ -1,3 +1,4 @@
+import { epLayout, isEpSpec } from "./epbox.js";
 /* Device geometry, no React: housing size, where each connection point
  * sits on a face (pointGeom for rail devices, freeGeom for free-placed
  * ones) and the layout constants the faces in App.jsx draw against.
@@ -676,7 +677,8 @@ export function freeGeom(d) {
       break;
     }
     case "epbox": {
-      // IP67 field box: 2 network M12 at top, IO M8/M12 sockets down the body
+      if (isEpSpec(d)) { pts.push(...epLayout(d).pts); break; }
+      // IP67 field box (third-party listings): generic layout: 2 network M12 at top, IO M8/M12 sockets down the body
       port(W * 0.32, 22, "X1", "m12net", `X1 IN — ${d.etherP ? "EtherCAT P" : "EtherCAT"} (M12 D-coded)`);
       port(W * 0.68, 22, "X2", "m12net", `X2 OUT — ${d.etherP ? "EtherCAT P" : "EtherCAT"} to next box (M12)`);
       const n = d.ioconn || 8, cols = 2, rows = Math.ceil(n / cols);

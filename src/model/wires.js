@@ -20,6 +20,8 @@ export const WIRES = [
   { id: "ecm8", name: "EtherCAT M8 4-pin cable", stroke: "#147047", w: 3.4, net: "eth", conn: "m8", ec: true },
   { id: "ecm8rj", name: "EtherCAT M8↔RJ45 cord", stroke: "#2A8257", w: 3.4, net: "eth", conn: "m8", ec: true },
   { id: "ecp",  name: "EtherCAT P — power over EtherCAT, M8 (ZK700x)", stroke: "#0F7A3D", w: 4.0, net: "eth", conn: "m8", ec: true },
+  { id: "ecm8m12", name: "EtherCAT M8↔M12 D-coded cord", stroke: "#1A7550", w: 3.5, net: "eth", conn: "m8", ec: true },
+  { id: "ecb23", name: "EtherCAT + 24 V hybrid cable, B23 ENP", stroke: "#0D5E3A", w: 5.0, net: "eth", conn: "m12", ec: true },
   { id: "fog",  name: "Glass fiber duplex — SC (ZK109x)", stroke: "#12A5C6", w: 3.2, net: "fo", conn: "sc", ec: true },
   { id: "pofd", name: "POF duplex — versatile link",    stroke: "#F07820", w: 3.2, net: "fo", conn: "vl", ec: true },
   { id: "oct",  name: "OCT motor cable — One Cable Technology (ZK4704)", stroke: "#6B4FD8", w: 4.2, net: "oct", conn: "m12" },

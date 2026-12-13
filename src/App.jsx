@@ -18,6 +18,7 @@ import { buildDoc } from "./model/build.js";
 import { BENCHES } from "./model/benches.js";
 import { WORK_ORDERS, workOrderDoc, reportFault, authorWorkOrder, lotoUpdate, flagLoto } from "./model/workorders.js";
 import { proveDead } from "./sim/meter.js";
+import { epFace, isEpSpec } from "./model/epbox.js";
 import HmiPanel from "./sim/HmiPanel.jsx";
 import MachinePanel from "./sim/MachinePanel.jsx";
 import { frameStats, dcDelays } from "@plcsim/ecat/model.js";
@@ -181,6 +182,9 @@ const NET_FEASIBLE = {
   "m12net+rj45": ["ecm12rj"],
   "m8net+m8net": ["ecm8"],
   "m8net+rj45": ["ecm8rj"],
+  "m12net+m8net": ["ecm8m12"],
+  "m8p+m8p": ["ecp"],
+  "b23+b23": ["ecb23"],
   "fo+fo": ["fog", "pofd"],
   "usb+usb": ["usb"],
   "dp+dp": ["dp", "cpl4"],
@@ -5602,6 +5606,85 @@ function DiagramModal({ rails, free, wires, layout, onClose }) {
   );
 }
 
+/* ---- Beckhoff EtherCAT Box (IP67), to scale ------------------------- */
+// Drawn in mm from Beckhoff's dimension drawings and product pictures (see
+// src/model/epbox.js): the housing outline with its plates, pockets and
+// mounting holes, every socket with its real pin face, the LEDs, the white
+// label fields and the printed text.
+const EP_INS = { black: "#121416", green: "#1C7046", red: "#B3312A", orange: "#D9822B", dark: "#24282C", grey: "#8E959C" };
+function EpSock({ s }) {
+  const hex = s.hex ? Array.from({ length: 6 }, (_, i) => {
+    const a = (Math.PI / 3) * i - Math.PI / 2;
+    return `${(s.x + s.hex * Math.cos(a)).toFixed(2)},${(s.y + s.hex * Math.sin(a)).toFixed(2)}`;
+  }).join(" ") : null;
+  return (
+    <g>
+      {s.drawnOnly && s.title ? <title>{s.title}</title> : null}
+      {hex && <polygon points={hex} fill="#AEB4BA" stroke="#5F666D" strokeWidth="0.25" />}
+      <circle cx={s.x} cy={s.y} r={s.ro} fill="#C4C9CE" stroke="#5F666D" strokeWidth="0.25" />
+      <circle cx={s.x} cy={s.y} r={s.ro - 0.42} fill="none" stroke="#868D94" strokeWidth="0.55" strokeDasharray="0.3 0.42" />
+      <circle cx={s.x} cy={s.y} r={s.rr} fill="#DADEE2" stroke="#7D848B" strokeWidth="0.2" />
+      {s.rg ? <circle cx={s.x} cy={s.y} r={s.rg} fill="#9AA1A8" /> : null}
+      <circle cx={s.x} cy={s.y} r={s.ri} fill={EP_INS[s.ins] || EP_INS.black} />
+      {s.key ? <rect x={s.x - 0.45} y={s.y - s.ri - 0.05} width="0.9" height="0.8" rx="0.15" fill={s.rg ? "#9AA1A8" : "#DADEE2"} /> : null}
+      {s.pins.map(([dx, dy, r], i) => s.male
+        ? <circle key={i} cx={s.x + dx} cy={s.y + dy} r={r} fill="#E3C567" stroke="#7E6626" strokeWidth="0.1" />
+        : <circle key={i} cx={s.x + dx} cy={s.y + dy} r={r} fill="#040505" stroke="#A3AAB1" strokeWidth="0.14" />)}
+    </g>
+  );
+}
+function EpBoxFace({ d, sim }) {
+  const F = epFace(d);
+  const steel = F.tone === "steel";
+  const live = !!sim?.alive;
+  const on = (src) => (src === "live" ? live : typeof src === "number" ? !!sim?.ch?.[src] : false);
+  const P = steel
+    ? { body: "#C3C8CD", edge: "#6F767D", plate: "#D2D6DA", plateEdge: "#8E959C", pocket: "#A6ACB2", cell: "#CBD0D4", line: "#8E959C", txt: "#30353A", ledOff: "#8D949B", ledEdge: "#6F767D", boss: "#B9BEC3" }
+    : { body: "#2A2E32", edge: "#0F1113", plate: "#383D42", plateEdge: "#17191C", pocket: "#1A1D20", cell: "#31363B", line: "#17191C", txt: "#E8EBED", ledOff: "#454B47", ledEdge: "#0B0C0D", boss: "#4A5056" };
+  const LED = { g: "#A6F03C", y: "#FFC83D", r: "#FF4D3D" };
+  return (
+    <g transform={`scale(${F.k})`} fontFamily="Inter, system-ui, sans-serif">
+      {F.stubs.map((st, i) => (
+        <g key={`st${i}`}>
+          <title>{st.title}</title>
+          <rect x={st.side === "L" ? -st.len : F.w} y={st.y - st.d / 2} width={st.len} height={st.d} rx="0.6" fill="#B4BAC0" stroke="#5F666D" strokeWidth="0.25" />
+          <rect x={st.side === "L" ? -st.len : F.w + st.len - 1.8} y={st.y - st.d / 2 - 0.5} width="1.8" height={st.d + 1} rx="0.5" fill={EP_INS[st.cap] || EP_INS.grey} />
+        </g>
+      ))}
+      <path d={F.outline} fill={P.body} stroke={P.edge} strokeWidth="0.3" />
+      {F.cells.map((c, i) => <rect key={`c${i}`} x={c.x} y={c.y} width={c.w} height={c.h} rx="0.8" fill={P.cell} stroke={P.plateEdge} strokeWidth="0.2" />)}
+      {F.plates.map((p, i) => <path key={`p${i}`} d={p} fill={P.plate} stroke={P.plateEdge} strokeWidth="0.2" />)}
+      {F.pockets.map((p, i) => <path key={`k${i}`} d={p} fill={P.pocket} />)}
+      {F.lines.map((p, i) => <path key={`l${i}`} d={p} fill="none" stroke={P.line} strokeWidth="0.3" />)}
+      {F.holes.map((h, i) => (
+        <g key={`h${i}`}>
+          {h.b ? <circle cx={h.x} cy={h.y} r={h.b} fill={P.boss} /> : null}
+          <circle cx={h.x} cy={h.y} r={h.r} fill="#060707" />
+        </g>
+      ))}
+      {F.fields.map((f, i) => <rect key={`f${i}`} x={f.x} y={f.y} width={f.w} height={f.h} rx="0.35" fill="#EEF0F2" />)}
+      {[...F.bus, ...F.pwr, ...F.socks].map((s, i) => <EpSock key={`s${i}`} s={s} />)}
+      {F.leds.map((l, i) => {
+        const lit = on(l.src), c = LED[l.col] || LED.g;
+        return (
+          <g key={`d${i}`}>
+            {lit && <circle cx={l.x} cy={l.y} r={l.r * 2.3} fill={c} opacity="0.35" />}
+            <circle cx={l.x} cy={l.y} r={l.r} fill={lit ? c : P.ledOff} stroke={P.ledEdge} strokeWidth="0.15" />
+          </g>
+        );
+      })}
+      {F.texts.map((t, i) => <text key={`t${i}`} x={t.x} y={t.y} fontSize={t.s} fontWeight={t.w} textAnchor={t.a} fill={t.dark ? "#2A2E32" : P.txt}>{t.t}</text>)}
+    </g>
+  );
+}
+// the clickable area of a connection point drawn on a face: the socket, or
+// the half of it on the point's pin side
+function faceHitPath(h) {
+  if (!h.half) return null;
+  const [cx, cy] = h.half, a1 = h.ang - Math.PI / 2, a2 = h.ang + Math.PI / 2;
+  return `M ${cx + h.r * Math.cos(a1)} ${cy + h.r * Math.sin(a1)} A ${h.r} ${h.r} 0 0 1 ${cx + h.r * Math.cos(a2)} ${cy + h.r * Math.sin(a2)} Z`;
+}
+
 /* ---- free-placed component renderer --------------------------------- */
 function PortGlyph({ x, y, kind, label }) {
   return (
@@ -5896,7 +5979,7 @@ function FreeCompG({ inst, layout, selected, wireMode, pending, wired, sim = nul
           ))}
         </g>
       );
-      case "epbox": return (
+      case "epbox": if (isEpSpec(d)) return <EpBoxFace d={d} sim={sim} />; return (
         <g>
           <rect x="0" y="0" width={W} height={H} rx="6" fill="#2B2F33" stroke="#15181B" strokeWidth="1" />
           <rect x="0" y="0" width={W} height="12" rx="6" fill={brandColor} opacity="0.9" />
@@ -6046,11 +6129,12 @@ function FreeCompG({ inst, layout, selected, wireMode, pending, wired, sim = nul
       filter={selected ? "drop-shadow(0 8px 12px rgba(0,0,0,0.28))" : "drop-shadow(0 2px 4px rgba(0,0,0,0.14))"}>
       {selected && <rect x="-6" y="-6" width={W + 12} height={H + 12} rx="7" fill="none" stroke={C.ink} strokeWidth="1.4" strokeDasharray="5 4" />}
       {face}
-      {/* manufacturer wordmark badge on the right side (brand color) */}
-      <g transform={`translate(${W + 5}, ${H})`}>
+      {/* manufacturer wordmark badge on the right side (brand color); the
+          to-scale EtherCAT Box faces print it themselves */}
+      {!isEpSpec(d) && <g transform={`translate(${W + 5}, ${H})`}>
         <text x="0" y="0" fill={brandColor} fontSize="7" fontWeight="800" fontFamily="system-ui"
           transform="rotate(-90)" style={{ letterSpacing: "0.4px" }}>{brand.name}</text>
-      </g>
+      </g>}
       {/* backing plates: ground each row of terminals/ports on the housing */}
       {!["wago", "busbar", "switch8", "epbox", "supplybox", "fusebox", "breaker", "disconnect", "valvebank", "scanner", "linaxis", "fan", "cyl", "echain", "spool", "box"].includes(d.kind) && (() => {
         const rows = [];
@@ -6080,7 +6164,15 @@ function FreeCompG({ inst, layout, selected, wireMode, pending, wired, sim = nul
             onPointerUp={(e) => { if (onPointUp(uid, i)) e.stopPropagation(); }}
             onMouseEnter={() => onHover(uid, i)} onMouseLeave={onLeave}
             style={{ cursor: wireMode ? "crosshair" : "grab" }}>
-            {p.port ? (
+            {p.face ? (
+              <g>
+                {p.hit.half
+                  ? <path className="faceHit" d={faceHitPath(p.hit)} fill="transparent"><title>{pointRole(d, p)}</title></path>
+                  : <circle className="faceHit" cx={p.hit.c[0]} cy={p.hit.c[1]} r={p.hit.r} fill="transparent"><title>{pointRole(d, p)}</title></circle>}
+                {isPending && <circle cx={p.hit.half ? p.x : p.hit.c[0]} cy={p.hit.half ? p.y : p.hit.c[1]} r={p.hit.half ? 4 : p.hit.r + 2}
+                  fill="none" stroke="#D71920" strokeWidth="1.4" strokeDasharray="3 2" />}
+              </g>
+            ) : p.port ? (
               <g>
                 <PortGlyph x={p.x} y={p.y} kind={p.port} label={p.label} />
                 {isPending && <rect x={p.x - 12} y={p.y - 10} width="24" height="20" rx="3" fill="none" stroke="#D71920" strokeWidth="1.3" strokeDasharray="3 2" />}
@@ -6095,9 +6187,9 @@ function FreeCompG({ inst, layout, selected, wireMode, pending, wired, sim = nul
                 {isPending && <circle cx={p.x} cy={p.y} r="8.5" fill="none" stroke="#D71920" strokeWidth="1.4" strokeDasharray="3 2" />}
               </g>
             )}
-            <rect x={p.x - 11} y={p.y - 11} width="22" height="22" fill="transparent">
+            {!p.face && <rect x={p.x - 11} y={p.y - 11} width="22" height="22" fill="transparent">
               <title>{pointRole(d, p)}</title>
-            </rect>
+            </rect>}
           </g>
         );
       })}
@@ -6177,5 +6269,6 @@ const CSS = `
   .palItem:hover{border-color:#B7BEC6;box-shadow:0 1px 3px rgba(0,0,0,.06)}
   .wireInput:focus{border-color:#8A929B;box-shadow:0 0 0 2px rgba(28,33,38,.08)}
   .ptHit:hover{stroke:#1C2126;stroke-width:1.4}
+  .faceHit:hover{fill:rgba(255,200,40,.32);stroke:#D9A000;stroke-width:1}
   button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #1C2126;outline-offset:1px}
 `;
