@@ -13,6 +13,7 @@ import { ebusLayout, ebusBudget } from "./model/ebus.js";
 import { buildStation, railPointRole, freeSlaveChannels } from "./sim/station.js";
 import { buildCircuit } from "./sim/electrical.js";
 import { traceSignal } from "./sim/trace.js";
+import { checkoutRows, checkoutSummary, checkoutCsv } from "./model/checkout.js";
 import { frameStats, dcDelays } from "@plcsim/ecat/model.js";
 import { cableSchedule, scheduleCsv } from "./model/schedule.js";
 import { spareCapacity, spareText } from "./model/spare.js";
@@ -439,6 +440,7 @@ export default function BeckhoffConfigurator() {
   // field-wire routing style, kept per browser: panel ducts / short runs / direct
   // M5 signal trace: click a point to follow its conductor to the PLC
   const [traceOn, setTraceOn] = useState(false);
+  const [ckOpen, setCkOpen] = useState(false);
   const [traceAt, setTraceAt] = useState(null);
   const [routing, setRouting] = useState(() => { try { return localStorage.getItem("sec.routing") || "duct"; } catch { return "duct"; } });
   useEffect(() => { try { localStorage.setItem("sec.routing", routing); } catch {} }, [routing]);
@@ -1028,6 +1030,23 @@ export default function BeckhoffConfigurator() {
       return traceSignal(buildCircuit(doc, byId, layout.pos, wireById, st), st, traceAt.uid, traceAt.pt);
     } catch { return null; }
   }, [traceAt, doc, layout, sim.station]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ckRows = useMemo(() => {
+    if (!ckOpen) return [];
+    try {
+      const st = sim.station || buildStation(doc, byId, layout.pos, wireById);
+      return checkoutRows(st, buildCircuit(doc, byId, layout.pos, wireById, st), layout.pos);
+    } catch { return []; }
+  }, [ckOpen, doc.rails, doc.wires, doc.free, layout, sim.station]); // eslint-disable-line react-hooks/exhaustive-deps
+  const setCheck = (key, patch) => update((d) => {
+    const prev = d.checkout?.[key] || {};
+    const next = { ...prev, ...patch, at: new Date().toISOString().slice(0, 16).replace("T", " ") };
+    if (!next.res) delete next.res;
+    if (!next.note) delete next.note;
+    const ck = { ...(d.checkout || {}) };
+    if (next.res || next.note) ck[key] = next; else delete ck[key];
+    const { checkout: _o, ...rest } = d;
+    return Object.keys(ck).length ? { ...rest, checkout: ck } : rest;
+  });
   // new sources: start the trace over
   const scopeSig = JSON.stringify(scope.chans.map((c) => c && [c.src, c.uid, c.pt, c.key]));
   useEffect(() => { sim.scope.clear(); }, [scopeSig]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -1380,6 +1399,7 @@ export default function BeckhoffConfigurator() {
           <button style={S.btnGhost} onClick={exportXlsx} title="Export the BOM as an Excel spreadsheet">Excel</button>
           <button style={S.btnGhost} onClick={exportXml} title="Export a TwinCAT-style device list (compare against EtherCAT > Scan)">XML</button>
           <button style={S.btnGhost} onClick={() => setDiagOpen(true)} title="Generate a compact electrical connection diagram">Diagram</button>
+          <button style={S.btnGhost} onClick={() => setCkOpen(true)} title="Commissioning sheet: walk every I/O channel, record pass / fail">I/O checkout</button>
           <button style={{ ...S.btnGhost, ...(view === "panel" ? S.btnOn : null) }} onClick={() => setView((v) => (v === "panel" ? "wiring" : "panel"))} title="Lay the rails out to scale in a Rittal or SCE enclosure">Panel</button>
           <button style={S.btnGhost} onClick={() => setTopoOpen(true)} title="Show the EtherCAT network topology (master → couplers → terminals → next station)">Topology</button>
           <button style={S.btnGhost} onClick={() => { update(() => ({ name: DEF_NAME, rails: [{ id: "r1", items: [] }], wires: [], free: [] })); setSelected(null); setPending(null); setSelWire(null); setActiveRail(0); }}>Clear all</button>
@@ -2190,6 +2210,12 @@ export default function BeckhoffConfigurator() {
         </aside>
       </div>
 
+      {ckOpen && (
+        <CheckoutModal rows={ckRows} results={doc.checkout || {}} setCheck={setCheck} project={projName}
+          simOn={simOn} live={sim.view?.io || {}} forces={sim.forces || {}}
+          onForce={(key) => { const f = sim.forces[key]; sim.setForce(key, f === undefined ? true : f === true ? false : null); }}
+          onClose={() => setCkOpen(false)} />
+      )}
       {diagOpen && <DiagramModal rails={rails} free={free} wires={wires} layout={layout} onClose={() => setDiagOpen(false)} />}
       {topoOpen && <TopologyModal rails={rails} free={free} wires={wires} pos={layout.pos} onClose={() => setTopoOpen(false)} />}
       {aboutOpen && <AboutModal onClose={() => setAboutOpen(false)} />}
@@ -5184,6 +5210,78 @@ function DiagramSvg({ dref, width, height, nodes, edges, layout, NODE_PAD, NODES
     </svg>
   );
 }
+/* --- I/O checkout (M5): the commissioning sheet. One row per mapped channel
+ * with its field wiring; while simulating, inputs show live and outputs can be
+ * forced from the row. Pass / fail and notes save with the project. ---- */
+function CheckoutModal({ rows, results, setCheck, project, simOn, live, forces, onForce, onClose }) {
+  const [only, setOnly] = useState("all");
+  const sum = checkoutSummary(rows, results);
+  const shown = rows.filter((r) => only === "all" || (only === "open" ? !results[r.key]?.res : results[r.key]?.res === only));
+  const printSheet = () => {
+    const esc = (v) => String(v ?? "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+    const body = rows.map((r) => { const x = results[r.key] || {}; return `<tr><td>${esc(r.address)}</td><td>${esc(r.tag)}</td><td>${r.kind}</td><td>${esc(r.device)} ch ${r.ch}</td><td>${esc(r.field.join(" / "))}</td><td>${esc(x.res || "")}</td><td>${esc(x.note || "")}</td><td>${esc(x.at || "")}</td></tr>`; }).join("");
+    const w = window.open("", "_blank");
+    if (!w) return;
+    w.document.write(`<!doctype html><title>I/O checkout</title><style>body{font:12px system-ui;margin:20px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:3px 6px;text-align:left}</style><h2>I/O checkout — ${esc(project)}</h2><p>${sum.pass} pass · ${sum.fail} fail · ${sum.open} open of ${sum.total} channels</p><table><tr><th>Address</th><th>Tag</th><th>Kind</th><th>Terminal</th><th>Wired to</th><th>Result</th><th>Note</th><th>Checked</th></tr>${body}</table><p style="margin-top:30px">Checked by: ____________________ &nbsp; Date: ____________ &nbsp; Signature: ____________________</p>`);
+    w.document.close(); w.print();
+  };
+  const cell = { padding: "3px 6px", borderBottom: `1px solid ${C.line}`, fontSize: 12, verticalAlign: "middle" };
+  const resBtn = (r, v, col) => {
+    const on = results[r.key]?.res === v;
+    return <button style={{ ...S.btnGhost, padding: "1px 8px", fontSize: 11.5, ...(on ? { background: col, color: "#fff", borderColor: col } : null) }}
+      onClick={() => setCheck(r.key, { res: on ? null : v })}>{v === "pass" ? "Pass" : "Fail"}</button>;
+  };
+  return (
+    <div style={S.modalWrap} onClick={onClose}>
+      <div data-testid="checkout" style={{ ...S.modal, width: 1100, maxWidth: "96vw" }} onClick={(e) => e.stopPropagation()}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8, flexWrap: "wrap" }}>
+          <span style={{ ...S.inspId, fontSize: 16, marginRight: "auto" }}>I/O checkout</span>
+          <span style={{ fontSize: 12.5 }}><b style={{ color: "#16A34A" }}>{sum.pass} pass</b> · <b style={{ color: "#DC2626" }}>{sum.fail} fail</b> · {sum.open} open of {sum.total}</span>
+          <select value={only} onChange={(e) => setOnly(e.target.value)} style={S.btnGhost} aria-label="Filter rows">
+            <option value="all">All channels</option><option value="open">Open only</option><option value="pass">Passed</option><option value="fail">Failed</option>
+          </select>
+          <button style={S.btnGhost} onClick={() => download(`${project || "project"}-io-checkout.csv`, checkoutCsv(rows, results, project), "text/csv")}>Export CSV</button>
+          <button style={S.btnGhost} onClick={printSheet}>Print</button>
+          <button style={S.btnGhost} onClick={onClose}>&#10005; Close</button>
+        </div>
+        <div style={{ fontSize: 12, color: C.muted, marginBottom: 8 }}>
+          {simOn ? "Simulating: actuate each input on the canvas and watch Live; force each output from its row and check the field device." : "Start Simulate to see inputs live and force outputs from here. Results save with the project."}
+        </div>
+        {!rows.length ? <div style={{ padding: 20, color: C.muted }}>No I/O channels on the EtherCAT bus yet.</div> : (
+          <table style={{ borderCollapse: "collapse", width: "100%" }}>
+            <thead><tr style={{ textAlign: "left", fontSize: 11.5, color: C.muted }}>
+              {["Address", "Tag", "Kind", "Terminal", "Wired to", "Live", "Test", "Result", "Note"].map((h) => <th key={h} style={{ ...cell, fontWeight: 600 }}>{h}</th>)}
+            </tr></thead>
+            <tbody>
+              {shown.map((r) => {
+                const x = results[r.key] || {}, v = live[r.key], f = forces[r.key];
+                const dig = r.r === "di" || r.r === "do";
+                return (
+                  <tr key={r.key} style={{ background: x.res === "fail" ? "#FEF2F2" : x.res === "pass" ? "#F0FDF4" : undefined }}>
+                    <td style={{ ...cell, fontFamily: "ui-monospace,Consolas,monospace" }}>{r.address}</td>
+                    <td style={{ ...cell, fontFamily: "ui-monospace,Consolas,monospace" }}>{r.tag}</td>
+                    <td style={cell}>{r.kind}</td>
+                    <td style={cell}>{r.device} ch {r.ch}</td>
+                    <td style={{ ...cell, color: r.field.length ? C.ink : C.muted }}>{r.field.length ? r.field.join(" / ") : "not wired"}</td>
+                    <td style={{ ...cell, fontWeight: 700, color: dig && v ? "#16A34A" : C.muted }}>{simOn ? (dig ? (v ? "ON" : "off") : (v ?? 0)) : "—"}</td>
+                    <td style={cell}>{simOn && r.r === "do" ? (
+                      <button style={{ ...S.btnGhost, padding: "1px 8px", fontSize: 11.5, ...(f !== undefined ? { background: "#FFF6E0" } : null) }} onClick={() => onForce(r.key)}>
+                        {f === undefined ? "Force ON" : f ? "Force OFF" : "Release"}
+                      </button>) : null}</td>
+                    <td style={{ ...cell, whiteSpace: "nowrap" }}>{resBtn(r, "pass", "#16A34A")} {resBtn(r, "fail", "#DC2626")}</td>
+                    <td style={cell}><input defaultValue={x.note || ""} placeholder={x.at ? x.at : ""} onBlur={(e) => { if ((e.target.value || "") !== (x.note || "")) setCheck(r.key, { note: e.target.value.slice(0, 200) }); }}
+                      style={{ width: 150, fontSize: 11.5, border: `1px solid ${C.line}`, borderRadius: 4, padding: "2px 4px" }} /></td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function DiagramModal({ rails, free, wires, layout, onClose }) {
   const dref = useRef(null);
   const NODE_PAD = 26, DRAW_H = 112, NODES_Y = 40, TOP_PAD = 18;

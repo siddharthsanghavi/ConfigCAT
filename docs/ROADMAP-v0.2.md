@@ -287,7 +287,11 @@ CodePLC-style practice built on M1–M4.
   (`src/sim/trace.js`, works with or without Simulate).
 - **I/O checkout / commissioning sheet:** walk every channel (force each
   output, actuate each input), record pass/fail, print as a commissioning
-  record. This is real commissioning practice and useful outside training.
+  record. This is real commissioning practice and useful outside training. *Done 2026-12-12:* "I/O checkout" in the toolbar: one row per mapped
+  channel (address, tag, terminal, what it is wired to), live inputs and
+  per-row output forcing while simulating, pass / fail and a note saved in
+  the project (`doc.checkout`), CSV export and a printable sheet with a
+  sign-off line (`src/model/checkout.js`).
 - **Starter benches** (roadmap #29): trainer-bench templates — a single
   station with lamps and buttons, a conveyor cell, a safety cell — to start
   from.

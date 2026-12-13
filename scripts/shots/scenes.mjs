@@ -343,6 +343,23 @@ export const SCENES = [
     ],
   },
   {
+    name: "checkout",
+    doc: { ...CELL, checkout: { "u21:1": { res: "pass", at: "2026-12-12 09:14" }, "u22:1": { res: "pass", at: "2026-12-12 09:16" }, "u22:2": { res: "fail", note: "amber lamp dim, check wiring", at: "2026-12-12 09:17" } } },
+    viewport: { width: 1680, height: 1260 },
+    steps: [
+      { wires: CELL_WIRES },
+      { wireMode: false },
+      { press: "▶ Simulate" },
+      { expect: { text: "PLC RUN" } },
+      { press: "I/O checkout" },
+      { expect: { text: "Force ON" } },
+      { press: "Force ON" },
+      { wait: 400 },
+      { shot: { name: "checkout", region: "[data-testid=\"checkout\"]",
+        caption: "I/O checkout: every channel with its address, tag and field wiring; inputs live, outputs forced from the row, pass / fail and notes saved with the project" } },
+    ],
+  },
+  {
     name: "meter",
     doc: CELL,
     viewport: { width: 1680, height: 1260 },

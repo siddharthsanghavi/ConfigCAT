@@ -5,13 +5,17 @@
 const PT = /^([^:]+):(\d+)$/;
 
 export function traceSignal(cir, station, uid, pt) {
+  return { ...traceNode(cir, station, `${uid}:${pt}`), start: { uid, pt } };
+}
+
+/* The same, from any circuit node (a channel node such as `ch:u3:2`). */
+export function traceNode(cir, station, start) {
   const parent = {};
   const find = (x) => { while (parent[x] !== undefined && parent[x] !== x) x = parent[x]; return x; };
   const union = (a, b) => { a = find(a); b = find(b); if (a !== b) parent[a] = b; };
   for (const [a, b] of cir.links) union(a, b);
   const through = [];
   for (const s of cir.switches) { union(s.a, s.b); through.push(s); }
-  const start = `${uid}:${pt}`;
   const root = find(start);
   const nodes = new Set();
   const seen = new Set([...Object.keys(parent), start]);
@@ -28,5 +32,5 @@ export function traceSignal(cir, station, uid, pt) {
   for (const d of [...cir.railDo, ...cir.freeDo]) keyAt[d.node] = d.key;
   const keys = new Set([...nodes].map((n) => keyAt[n]).filter(Boolean));
   const chans = (station?.chans || []).filter((c) => keys.has(c.key));
-  return { start: { uid, pt }, nodes, wires, points, contacts, chans };
+  return { nodes, wires, points, contacts, chans };
 }
