@@ -315,7 +315,12 @@ CodePLC-style practice built on M1–M4.
   `src/sim/HmiPanel.jsx`). Bench 1 ships with one (Start, Stop, Running, a
   start counter).
 - **Machine animation:** a 2D conveyor/cylinder bound to motor/valve outputs
-  and sensor inputs, so the program has something to move.
+  and sensor inputs, so the program has something to move. *Done 2026-12-13:* "Machine" in the simulator bar: a conveyor whose
+  belt runs on a bound contactor, drive or valve; parts block the bound
+  photo-eyes as they pass (their inputs follow); a bound valve's cylinder
+  kicks parts off at the end. Auto feed, a part counter and a miss counter;
+  bindings save in `doc.machine` (`src/model/machine.js`,
+  `src/sim/MachinePanel.jsx`). Bench 2 comes bound. **M5 is complete.**
 
 ---
 

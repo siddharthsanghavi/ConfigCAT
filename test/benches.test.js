@@ -68,3 +68,25 @@ describe("bench 1 inputs follow the buttons", () => {
     expect(di({ b3: true })[key("Term2_In3")]).toBe(true);
   });
 });
+
+import { stepBelt, canFeed, sanitizeMachine, EYE_X, BELT_SPEED } from "../src/model/machine.js";
+describe("conveyor machine", () => {
+  it("a part runs down the belt, blocks each eye in turn and is kicked off at the end", () => {
+    let parts = [{ id: 1, x: 0 }], seen = [false, false], kicked = 0;
+    for (let t = 0; t < Math.ceil(1.2 / BELT_SPEED / 0.05); t++) {
+      const atEnd = parts.length && Math.abs(parts[0].x - EYE_X[1]) < 0.03;
+      const r = stepBelt(parts, 0.05, { running: !atEnd, kick: atEnd });
+      parts = r.parts; kicked += r.kicked;
+      r.blocked.forEach((b, i) => { if (b) seen[i] = true; });
+    }
+    expect(seen).toEqual([true, true]);
+    expect(kicked).toBe(1);
+    expect(parts).toHaveLength(0);
+  });
+  it("a stopped belt holds its parts; an unkicked part falls off the end", () => {
+    expect(stepBelt([{ id: 1, x: 0.5 }], 1, { running: false, kick: false }).parts[0].x).toBe(0.5);
+    expect(stepBelt([{ id: 1, x: 1.02 }], 0.5, { running: true, kick: false }).fell).toBe(1);
+    expect(canFeed([{ id: 1, x: 0.05 }])).toBe(false);
+    expect(sanitizeMachine({ motor: "k1", eyes: ["pe1", "x y"], feed: 1 })).toEqual({ motor: "k1", eyes: ["pe1", null], pusher: null, feed: true });
+  });
+});

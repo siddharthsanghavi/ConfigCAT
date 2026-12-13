@@ -100,6 +100,7 @@ export const BENCHES = [
         "Term3_Out4 := NOT Run;                // red",
         "END_PROGRAM",
       ].join("\n") },
+      machine: { motor: "k1", eyes: ["pe1", "pe2"], pusher: "y1", feed: true },
     },
   },
   {

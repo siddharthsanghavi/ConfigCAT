@@ -15,7 +15,7 @@ const btn = { border: `1px solid ${C.line}`, background: C.panel, color: C.ink, 
 const on = { background: C.ink, color: "#fff", border: `1px solid ${C.ink}` };
 const head = { fontSize: 10.5, fontWeight: 700, color: C.muted, letterSpacing: 0.4, margin: "0 0 6px" };
 
-export default function SimPanel({ sim, code, setCode, lang = "ST", setLang, rungs = [], setRungs, blocks = [], setBlocks, chart, setChart, runtimeId, setRuntime, onReset, faults = [], setFaults, faultTargets, workorder = null, onReport, onAuthor, onEndWorkOrder, locks = [], setLocks, disconnects = [], meterOn, toggleMeter, scopeOn, toggleScope, hmiOn, toggleHmi }) {
+export default function SimPanel({ sim, code, setCode, lang = "ST", setLang, rungs = [], setRungs, blocks = [], setBlocks, chart, setChart, runtimeId, setRuntime, onReset, faults = [], setFaults, faultTargets, workorder = null, onReport, onAuthor, onEndWorkOrder, locks = [], setLocks, disconnects = [], meterOn, toggleMeter, scopeOn, toggleScope, hmiOn, toggleHmi, machOn, toggleMachine }) {
   const [tab, setTab] = useState("io");
   const { station, view, errors } = sim;
   if (!station) return null;
@@ -28,11 +28,11 @@ export default function SimPanel({ sim, code, setCode, lang = "ST", setLang, run
   return (
     <div style={{ height: "min(300px, 42vh)", flex: "0 0 auto", borderTop: `1px solid ${C.line}`, background: C.panel, display: "flex", flexDirection: "column", minHeight: 0 }}>
       {/* toolbar */}
-      <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 12px", borderBottom: `1px solid ${C.line}`, flexWrap: "wrap" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "8px 12px", borderBottom: `1px solid ${C.line}`, flexWrap: "wrap" }}>
         <span style={{ fontSize: 11, fontWeight: 800, color: "#fff", background: modeColor, borderRadius: 5, padding: "3px 8px" }}>PLC {mode}</span>
         <select value={station.runtime.id} onChange={(e) => setRuntime(e.target.value)}
           title="EtherCAT master runtime — only controllers that master EtherCAT natively"
-          style={{ ...btn, padding: "4px 6px", maxWidth: 300 }}>
+          style={{ ...btn, padding: "4px 6px", maxWidth: 210 }}>
           {Object.keys(FAMILY_LABEL).map((fam) => (
             <optgroup key={fam} label={FAMILY_LABEL[fam]}>
               {MASTERS.filter((m) => m.family === fam).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
@@ -54,6 +54,7 @@ export default function SimPanel({ sim, code, setCode, lang = "ST", setLang, run
           {sim.dirty ? "Download changes" : "Download"}
         </button>
         {toggleScope && <button style={{ ...btn, ...(scopeOn ? on : null) }} onClick={toggleScope} title="Trace points and PLC tags over time">Oscilloscope</button>}
+        {toggleMachine && <button style={{ ...btn, ...(machOn ? on : null) }} onClick={toggleMachine} title="A conveyor bound to the motor, photo-eyes and pusher: something for the program to move">Machine</button>}
         {toggleHmi && <button style={{ ...btn, ...(hmiOn ? on : null) }} onClick={toggleHmi} title="An operator panel: buttons, lamps and numbers bound to PLC tags">HMI</button>}
         {toggleMeter && <button style={{ ...btn, ...(meterOn ? on : null) }} onClick={toggleMeter} title="Clip a multimeter's probes onto connection points">Multimeter</button>}
         <span style={{ flex: 1 }} />

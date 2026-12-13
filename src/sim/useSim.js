@@ -108,6 +108,8 @@ export function useSim({ enabled, doc, byId, pos, wireById, runtimeId, code, mai
     else if (down) act.current = { ...act.current, [uid]: !act.current[uid] };
     return true;
   };
+  // set a device's actuation directly (the machine animation's photo-eyes)
+  const setAct = (uid, v) => { if (!locks.includes(uid) && !!act.current[uid] !== !!v) act.current = { ...act.current, [uid]: !!v }; };
   const releaseAll = () => {
     const a = { ...act.current };
     let changed = false;
@@ -240,7 +242,7 @@ export function useSim({ enabled, doc, byId, pos, wireById, runtimeId, code, mai
 
   return {
     station, view, errors, download, code: effCode, dirty: loadedCode !== null && loadedCode !== progKey, power: plc.current?.ctrl?.power, plcState: plc.current?.ctrl?.state, tagNames: plc.current ? [...plc.current.project.tags.tags.keys()] : (station?.chans || []).map((c) => c.tag).filter(Boolean),
-    plcRun, setPlcRun, esm, setEsm, actuate, releaseAll, forces: forceList, setForce, writeTag, tagInfo,
+    plcRun, setPlcRun, esm, setEsm, actuate, releaseAll, forces: forceList, setForce, writeTag, tagInfo, setAct,
     clearFault: () => { plc.current?.ctrl.clearFault(); },
     scope: { ring: ring.current, now: () => simTime.current, run: scopeRun, setRun: setScopeRun, clear: () => ring.current.clear() },
   };

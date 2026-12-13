@@ -19,6 +19,7 @@ import { BENCHES } from "./model/benches.js";
 import { WORK_ORDERS, workOrderDoc, reportFault, authorWorkOrder, lotoUpdate, flagLoto } from "./model/workorders.js";
 import { proveDead } from "./sim/meter.js";
 import HmiPanel from "./sim/HmiPanel.jsx";
+import MachinePanel from "./sim/MachinePanel.jsx";
 import { frameStats, dcDelays } from "@plcsim/ecat/model.js";
 import { cableSchedule, scheduleCsv } from "./model/schedule.js";
 import { spareCapacity, spareText } from "./model/spare.js";
@@ -449,6 +450,7 @@ export default function BeckhoffConfigurator() {
   const [ckOpen, setCkOpen] = useState(false);
   const [benchOpen, setBenchOpen] = useState(false);
   const [hmiOn, setHmiOn] = useState(false);
+  const [machOn, setMachOn] = useState(false);
   const [traceAt, setTraceAt] = useState(null);
   const [routing, setRouting] = useState(() => { try { return localStorage.getItem("sec.routing") || "duct"; } catch { return "duct"; } });
   useEffect(() => { try { localStorage.setItem("sec.routing", routing); } catch {} }, [routing]);
@@ -1657,8 +1659,15 @@ export default function BeckhoffConfigurator() {
             );
           })()}
           <div style={{ display: view === "panel" ? "none" : "block" }}>
-          {simOn && (meter.on || scope.on || hmiOn) && (
+          {simOn && (meter.on || scope.on || hmiOn || machOn) && (
             <div style={{ position: "sticky", top: 0, height: 0, zIndex: 6 }}>
+              {machOn && (
+                <div style={{ position: "absolute", left: hmiOn ? 356 : 12, top: 10 }}>
+                  <MachinePanel machine={doc.machine} sim={sim} onClose={() => setMachOn(false)}
+                    devices={(doc.free || []).map((f) => ({ uid: f.uid, kind: byId[f.catId]?.kind, label: `${f.tag || byId[f.catId]?.id} (${f.uid})` }))}
+                    setMachine={(machine) => setDoc((d) => ({ ...d, machine }))} />
+                </div>
+              )}
               {hmiOn && (
                 <div style={{ position: "absolute", left: 12, top: 10 }}>
                   <HmiPanel hmi={doc.hmi} setHmi={(hmi) => setDoc((d) => { const { hmi: _h, ...rest } = d; return hmi ? { ...rest, hmi } : rest; })} sim={sim} onClose={() => setHmiOn(false)} />
@@ -1987,6 +1996,7 @@ export default function BeckhoffConfigurator() {
             locks={doc.sim?.locks || []} setLocks={setLocks} disconnects={disconnects}
             meterOn={meter.on} toggleMeter={() => setMeter((m) => ({ ...m, on: !m.on }))}
             hmiOn={hmiOn} toggleHmi={() => setHmiOn((x) => !x)}
+            machOn={machOn} toggleMachine={() => setMachOn((x) => !x)}
             scopeOn={scope.on} toggleScope={() => setScope((s) => ({ ...s, on: !s.on, pick: null }))} />
         )}
         </div>
@@ -2267,7 +2277,7 @@ export default function BeckhoffConfigurator() {
                   <div style={{ fontWeight: 700, fontSize: 13 }}>{b.title}</div>
                   <div style={{ fontSize: 12, color: C.muted, marginTop: 2 }}>{b.blurb}</div>
                 </div>
-                <button style={S.btnGhost} onClick={() => { openDoc(sanitizeDoc(buildDoc(b.spec, byId))); setBenchOpen(false); showFlash(`Opened ${b.title}`); }}>Open</button>
+                <button data-testid={`bench-open-${b.id}`} style={S.btnGhost} onClick={() => { openDoc(sanitizeDoc(buildDoc(b.spec, byId))); setBenchOpen(false); showFlash(`Opened ${b.title}`); }}>Open</button>
               </div>
             ))}
             <div style={{ fontWeight: 700, fontSize: 12, color: C.muted, margin: "12px 0 6px" }}>WORK ORDERS · find the hidden fault</div>

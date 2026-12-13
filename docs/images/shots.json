@@ -78,7 +78,7 @@
       "file": "docs/images/fbd.png",
       "width": 3360,
       "height": 2520,
-      "kb": 1461,
+      "kb": 1460,
       "caption": "FBD MAIN: the photo-eye input drives the green lamp directly and the red lamp through a NOT; live values on the wires"
     },
     {
@@ -86,7 +86,7 @@
       "file": "docs/images/sfc.png",
       "width": 3360,
       "height": 2520,
-      "kb": 1434,
+      "kb": 1433,
       "caption": "SFC MAIN: the photo-eye moves the chart from Idle (red lamp) to PartSeen (green lamp); the active step is highlighted live"
     },
     {
@@ -94,7 +94,7 @@
       "file": "docs/images/faults.png",
       "width": 3360,
       "height": 2520,
-      "kb": 1492,
+      "kb": 1491,
       "caption": "Fault injection: the photo-eye is stuck on, so its input reads 1 with nothing in front of it; output 2 is forced on from the canvas (right-click), so the amber lamp lights"
     },
     {
@@ -162,6 +162,14 @@
       "caption": "Bench 1 with its HMI: Start pressed on the panel, Run latched, the pilot lamp, the amber light and the start counter follow"
     },
     {
+      "scene": "machine",
+      "file": "docs/images/machine.png",
+      "width": 1004,
+      "height": 548,
+      "kb": 26,
+      "caption": "Bench 2's conveyor: the belt runs on the K1 contactor, parts block the photo-eyes as they pass, and the Y1 pusher kicks each one off at the end"
+    },
+    {
       "scene": "meter",
       "file": "docs/images/meter.png",
       "width": 3360,
@@ -174,7 +182,7 @@
       "file": "docs/images/scope.png",
       "width": 3360,
       "height": 2520,
-      "kb": 1272,
+      "kb": 1273,
       "caption": "Oscilloscope: CH1 on the photo-eye's output while it sees, loses and sees its target"
     },
     {
@@ -222,7 +230,7 @@
       "file": "docs/images/projects.png",
       "width": 1312,
       "height": 694,
-      "kb": 114,
+      "kb": 113,
       "caption": "Named projects saved in the browser, plus JSON save and import"
     },
     {
