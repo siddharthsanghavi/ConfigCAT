@@ -4,9 +4,10 @@ import SfcEditor, { emptyChart } from "./SfcEditor.jsx";
 /* Docked panel shown while Simulate is on: runtime, EtherCAT state, the ST
  * program, live I/O with forcing, and what the simulator noticed. */
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { MASTERS, FAMILY_LABEL } from "../plcsim/masters.js";
 import { WIRE_FAULTS, DEVICE_FAULTS } from "./faults.js";
+import { elapsed } from "../model/workorders.js";
 
 const C = { ink: "#1C2126", muted: "#69727C", line: "#D9DDE1", panel: "#FFFFFF", bg: "#F6F7F8", brand: "#D71920", ok: "#1F7A4D", warn: "#9A6A00" };
 const mono = "ui-monospace,Menlo,Consolas,monospace";
@@ -14,7 +15,7 @@ const btn = { border: `1px solid ${C.line}`, background: C.panel, color: C.ink, 
 const on = { background: C.ink, color: "#fff", border: `1px solid ${C.ink}` };
 const head = { fontSize: 10.5, fontWeight: 700, color: C.muted, letterSpacing: 0.4, margin: "0 0 6px" };
 
-export default function SimPanel({ sim, code, setCode, lang = "ST", setLang, rungs = [], setRungs, blocks = [], setBlocks, chart, setChart, runtimeId, setRuntime, onReset, faults = [], setFaults, faultTargets, locks = [], setLocks, disconnects = [], meterOn, toggleMeter, scopeOn, toggleScope }) {
+export default function SimPanel({ sim, code, setCode, lang = "ST", setLang, rungs = [], setRungs, blocks = [], setBlocks, chart, setChart, runtimeId, setRuntime, onReset, faults = [], setFaults, faultTargets, workorder = null, onReport, onAuthor, onEndWorkOrder, locks = [], setLocks, disconnects = [], meterOn, toggleMeter, scopeOn, toggleScope }) {
   const [tab, setTab] = useState("io");
   const { station, view, errors } = sim;
   if (!station) return null;
@@ -67,7 +68,7 @@ export default function SimPanel({ sim, code, setCode, lang = "ST", setLang, run
       </div>
 
       <div style={{ display: "flex", gap: 4, padding: "6px 12px 0" }}>
-        {[["io", `I/O (${chans.length})`], ["prog", `Program (${lang})`], ["msg", `Messages${nErr ? ` · ${nErr}` : ""}`], ["flt", `Faults${faults.length ? ` · ${faults.length}` : ""}`]].map(([k, l]) => (
+        {[["io", `I/O (${chans.length})`], ["prog", `Program (${lang})`], ["msg", `Messages${nErr ? ` · ${nErr}` : ""}`], ["flt", workorder ? `Work order · ${workorder.found}/${workorder.total}` : `Faults${faults.length ? ` · ${faults.length}` : ""}`]].map(([k, l]) => (
           <button key={k} onClick={() => setTab(k)}
             style={{ ...btn, borderRadius: "7px 7px 0 0", borderBottom: "none", ...(tab === k ? { background: C.bg, fontWeight: 700 } : { color: C.muted }) }}>{l}</button>
         ))}
@@ -128,7 +129,7 @@ export default function SimPanel({ sim, code, setCode, lang = "ST", setLang, run
             </div>
           </div>
         )}
-        {tab === "flt" && setFaults && <FaultTab faults={faults} setFaults={setFaults} targets={faultTargets} />}
+        {tab === "flt" && setFaults && <FaultTab faults={faults} setFaults={setFaults} targets={faultTargets} workorder={workorder} onReport={onReport} onAuthor={onAuthor} onEndWorkOrder={onEndWorkOrder} />}
         {tab === "flt" && setLocks && disconnects.length > 0 && (
           <div style={{ padding: "6px 10px", borderTop: "1px solid #ddd", fontSize: 12 }} data-testid="loto">
             <b>Lockout / tagout</b> — a locked disconnect is held off and can't be switched on from the canvas.
@@ -224,11 +225,16 @@ function IoTable({ chans, station, view, sim }) {
 
 /* Fault injection. Puzzle mode hides which faults are in, so a trainee has
  * to find them from symptoms (and, later, with the multimeter). */
-function FaultTab({ faults, setFaults, targets }) {
+function FaultTab({ faults, setFaults, targets, workorder, onReport, onAuthor, onEndWorkOrder }) {
   const [kind, setKind] = useState("open");
   const [t1, setT1] = useState("");
   const [t2, setT2] = useState("");
   const [hide, setHide] = useState(false);
+  const [woTitle, setWoTitle] = useState("");
+  const [woSym, setWoSym] = useState("");
+  const [last, setLast] = useState(null);
+  const [, tick] = useState(0);
+  useEffect(() => { if (!workorder || workorder.doneAt) return undefined; const t = setInterval(() => tick((x) => x + 1), 1000); return () => clearInterval(t); }, [workorder]);
   const isWire = kind in WIRE_FAULTS || kind === "swap";
   const wires = targets?.wires || [];
   const devs = (targets?.devices || []).filter((d) => d.kinds.includes(kind));
@@ -246,6 +252,44 @@ function FaultTab({ faults, setFaults, targets }) {
     return `${name}: ${f.kind === "swap" ? `${w(f.wire)} ⇄ ${w(f.wire2)}` : f.wire ? w(f.wire) : d}`;
   };
   const sel = { ...btn, padding: "4px 6px", maxWidth: 280 };
+  if (workorder) {
+    const done = !!workorder.doneAt;
+    const report = () => {
+      if (!ok) return;
+      const hit = onReport(isWire ? { kind, wire: t1 } : { kind, uid: t1 });
+      setLast(hit ? "right" : "wrong"); setT1("");
+    };
+    return (
+      <div style={{ padding: 10, fontSize: 12.5 }} data-testid="workorder">
+        <div style={{ display: "flex", gap: 10, alignItems: "baseline", marginBottom: 4 }}>
+          <b style={{ fontSize: 13.5 }}>{workorder.title}</b>
+          <span style={{ color: C.muted }}>{workorder.found} of {workorder.total} found · {workorder.wrong} wrong report{workorder.wrong === 1 ? "" : "s"} · {elapsed(workorder)}</span>
+          <span style={{ flex: 1 }} />
+          <button style={btn} onClick={onEndWorkOrder}>{done ? "Close work order" : "Give up (show faults)"}</button>
+        </div>
+        <div style={{ background: "#FFF8E6", border: "1px solid #F2D58A", borderRadius: 6, padding: "6px 9px", marginBottom: 10 }}>{workorder.symptom}</div>
+        {done ? (
+          <div style={{ color: C.ok, fontWeight: 700 }}>Work order complete: {workorder.total} fault{workorder.total > 1 ? "s" : ""} found in {elapsed(workorder)} with {workorder.wrong} wrong report{workorder.wrong === 1 ? "" : "s"}. The design now runs as drawn.</div>
+        ) : (
+          <>
+            <div style={{ color: C.muted, marginBottom: 6 }}>Find the fault with the meter, the trace and the I/O list, then report it. A right report repairs it.</div>
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+              <select value={kind} onChange={(e) => { setKind(e.target.value); setT1(""); setLast(null); }} style={sel}>
+                <optgroup label="Wire">{Object.entries(WIRE_FAULTS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</optgroup>
+                <optgroup label="Device">{Object.entries(DEVICE_FAULTS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</optgroup>
+              </select>
+              <select value={t1} onChange={(e) => { setT1(e.target.value); setLast(null); }} style={sel}>
+                <option value="">{isWire ? "Which wire…" : "Which device…"}</option>
+                {opts.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+              </select>
+              <button style={{ ...btn, ...(ok ? on : { opacity: 0.5 }) }} disabled={!ok} onClick={report}>Report fault</button>
+              {last && <span style={{ fontWeight: 700, color: last === "right" ? C.ok : C.warn }}>{last === "right" ? "Right: repaired." : "Not that. Keep looking."}</span>}
+            </div>
+          </>
+        )}
+      </div>
+    );
+  }
   return (
     <div style={{ padding: 10, fontSize: 12.5 }}>
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center", marginBottom: 10 }}>
@@ -280,6 +324,14 @@ function FaultTab({ faults, setFaults, targets }) {
             <button style={{ ...btn, padding: "2px 8px" }} onClick={() => setFaults(faults.filter((_, k) => k !== i))}>Remove</button>
           </div>
         ))}
+      {!!faults.length && onAuthor && (
+        <div style={{ display: "flex", gap: 6, alignItems: "center", marginTop: 10, flexWrap: "wrap" }}>
+          <b>Make a work order of these faults:</b>
+          <input value={woTitle} onChange={(e) => setWoTitle(e.target.value)} placeholder="Title (WO-201 · …)" style={{ ...sel, width: 180 }} />
+          <input value={woSym} onChange={(e) => setWoSym(e.target.value)} placeholder="Symptom the operator reports" style={{ ...sel, width: 300, maxWidth: 300 }} />
+          <button style={{ ...btn, ...(woTitle && woSym ? on : { opacity: 0.5 }) }} disabled={!woTitle || !woSym} onClick={() => { onAuthor(woTitle, woSym); setWoTitle(""); setWoSym(""); }}>Make work order</button>
+        </div>
+      )}
       <div style={{ color: C.muted, marginTop: 12, lineHeight: 1.45 }}>
         A high-resistance joint is treated as open under load. A short to PE acts as a short to 0 V, as 0 V is bonded to PE in a PELV 24 V system. Faults are saved with the project.
       </div>

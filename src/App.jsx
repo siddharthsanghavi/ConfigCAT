@@ -16,6 +16,7 @@ import { traceSignal } from "./sim/trace.js";
 import { checkoutRows, checkoutSummary, checkoutCsv } from "./model/checkout.js";
 import { buildDoc } from "./model/build.js";
 import { BENCHES } from "./model/benches.js";
+import { WORK_ORDERS, workOrderDoc, reportFault, authorWorkOrder } from "./model/workorders.js";
 import { frameStats, dcDelays } from "@plcsim/ecat/model.js";
 import { cableSchedule, scheduleCsv } from "./model/schedule.js";
 import { spareCapacity, spareText } from "./model/spare.js";
@@ -1948,6 +1949,18 @@ export default function BeckhoffConfigurator() {
             runtimeId={doc.plc?.runtime} setRuntime={(runtime) => setPlc({ runtime: runtime || undefined })}
             onReset={() => setPlc({ code: undefined })}
             faults={doc.sim?.faults || []} setFaults={setFaults} faultTargets={faultTargets}
+            workorder={doc.workorder || null}
+            onReport={(guess) => {
+              const r = reportFault(doc.sim?.faults || [], doc.workorder, guess);
+              setDoc((d) => ({ ...d, sim: { ...(d.sim || {}), faults: r.faults }, workorder: r.workorder }));
+              return r.hit;
+            }}
+            onAuthor={(title, symptom) => setDoc((d) => ({ ...d, workorder: authorWorkOrder(title, symptom, d.sim?.faults || []) }))}
+            onEndWorkOrder={() => {
+              const done = !!doc.workorder?.doneAt;
+              setDoc((d) => { const { workorder: _w, ...rest } = d; return rest; });
+              showFlash(done ? "Work order closed" : "Work order abandoned: the remaining faults are listed in the Faults tab");
+            }}
             locks={doc.sim?.locks || []} setLocks={setLocks} disconnects={disconnects}
             meterOn={meter.on} toggleMeter={() => setMeter((m) => ({ ...m, on: !m.on }))}
             scopeOn={scope.on} toggleScope={() => setScope((s) => ({ ...s, on: !s.on, pick: null }))} />
@@ -2223,6 +2236,7 @@ export default function BeckhoffConfigurator() {
               <button style={S.btnGhost} onClick={() => setBenchOpen(false)}>&#10005; Close</button>
             </div>
             <div style={{ fontSize: 12, color: C.muted, marginBottom: 10 }}>Wired and programmed, ready for Simulate. Opening one replaces the canvas (Undo brings yours back).</div>
+            <div style={{ fontWeight: 700, fontSize: 12, color: C.muted, margin: "4px 0 6px" }}>BENCHES</div>
             {BENCHES.map((b) => (
               <div key={b.id} style={{ border: `1px solid ${C.line}`, borderRadius: 8, padding: "10px 12px", marginBottom: 8, display: "flex", gap: 12, alignItems: "center" }}>
                 <div style={{ flex: 1 }}>
@@ -2230,6 +2244,16 @@ export default function BeckhoffConfigurator() {
                   <div style={{ fontSize: 12, color: C.muted, marginTop: 2 }}>{b.blurb}</div>
                 </div>
                 <button style={S.btnGhost} onClick={() => { openDoc(sanitizeDoc(buildDoc(b.spec, byId))); setBenchOpen(false); showFlash(`Opened ${b.title}`); }}>Open</button>
+              </div>
+            ))}
+            <div style={{ fontWeight: 700, fontSize: 12, color: C.muted, margin: "12px 0 6px" }}>WORK ORDERS · find the hidden fault</div>
+            {WORK_ORDERS.map((w) => (
+              <div key={w.id} style={{ border: `1px solid ${C.line}`, borderRadius: 8, padding: "10px 12px", marginBottom: 8, display: "flex", gap: 12, alignItems: "center" }}>
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontWeight: 700, fontSize: 13 }}>{w.title}</div>
+                  <div style={{ fontSize: 12, color: C.muted, marginTop: 2 }}>{w.symptom}</div>
+                </div>
+                <button data-testid={`wo-start-${w.id}`} style={S.btnGhost} onClick={() => { openDoc(sanitizeDoc(workOrderDoc(w, byId))); setBenchOpen(false); showFlash(`${w.title}: start Simulate, the Work order tab has the details`); }}>Start</button>
               </div>
             ))}
           </div>

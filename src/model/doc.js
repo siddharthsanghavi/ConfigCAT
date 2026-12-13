@@ -1,4 +1,5 @@
 import { sanitizeCheckout } from "./checkout.js";
+import { sanitizeWorkOrder } from "./workorders.js";
 /* The project document: { v, name, rails, wires, free, plc?, sim? }.
  *
  * sanitizeDoc accepts anything read from storage or a file and returns a
@@ -148,7 +149,8 @@ export function sanitizeDoc(raw) {
   });
   if (panels.length) panel = null;
   const checkout = sanitizeCheckout(raw.checkout);
-  return { v: DOC_V, name: cleanName(raw.name) || DEF_NAME, rails, wires, free, ...(plc ? { plc } : {}), ...(sim ? { sim } : {}), ...(panel ? { panel } : {}), ...(panels.length ? { panels } : {}), ...(checkout ? { checkout } : {}) };
+  const workorder = sanitizeWorkOrder(raw.workorder);
+  return { v: DOC_V, name: cleanName(raw.name) || DEF_NAME, rails, wires, free, ...(plc ? { plc } : {}), ...(sim ? { sim } : {}), ...(panel ? { panel } : {}), ...(panels.length ? { panels } : {}), ...(checkout ? { checkout } : {}), ...(workorder ? { workorder } : {}) };
 }
 
 // counts what sanitizeDoc threw away, so an import can say so out loud
