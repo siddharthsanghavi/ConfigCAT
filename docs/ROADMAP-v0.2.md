@@ -229,7 +229,7 @@ editors in.
 3. Keep them separate and talk over `postMessage` between two tabs. It
    isn't really combined, offers no shared catalog, and makes timing awkward.
 
-### M4 · TwinCAT connector — split across v0.2 / v0.3
+### M4 · TwinCAT connector — v0.2 scope (tiers 2/3 pulled in from v0.3, 2026-12-12)
 Three tiers, from safest to most powerful.
 
 **Tier 1 — files (v0.2 scope)**
@@ -270,7 +270,7 @@ Three tiers, from safest to most powerful.
   The HTML file stays offline-only: the bridge is a separate, opt-in
   program, and nothing in the HTML phones out.
 
-### M5 · Bench and training layer — v0.3
+### M5 · Bench and training layer — v0.2 scope (pulled in from v0.3, 2026-12-12)
 CodePLC-style practice built on M1–M4.
 
 - **Work orders:** a scenario file holds a design, hidden faults, a
