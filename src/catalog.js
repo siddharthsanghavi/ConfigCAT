@@ -18,6 +18,7 @@ import { ELXM, ELXM_GROUPS } from "./catalog-elxm.js";
 import { moreFaces, FACE_GROUPS } from "./catalog-more-faces.js";
 import { PINOUTS, HD_FIX } from "./catalog-pinouts.js";
 import { amCatalog, motorLayout } from "./model/motors.js";
+import { epCatalog } from "./model/epbox-parts.js";
 // TwinSAFE clamp roles (Beckhoff manuals, 2026): clk = the clock (test-pulse)
 // output that feeds a safe input's contact, "Input x+"; the safe input itself
 // is the "Input x−" clamp. usup = an output supply clamp (EK1960 Up1–Up6),
@@ -579,6 +580,7 @@ export const CATALOG = [
   { id: "EP7402-0057", name: "EtherCAT Box Roller Drive", fn: "fld", free: true, kind: "epbox", fw: 383, fh: 132, io: null, ch: 2, motion: true, w: 0, ebus: 0, epMm: [174, 60], desc: "IP67, 2 motor-roller outputs 3.5 A rms + 8 configurable digital I/O (M8 4-pin); EtherCAT + power on B23 hybrid connectors. 60 × 174 × 36.5 mm" },
   { id: "EPP2334-0061", name: "EtherCAT P Box 4 DI/DO", fn: "fld", free: true, kind: "epbox", fw: 66, fh: 189, io: "do", ch: 4, ioLabel: "IO", etherP: true, w: 0, ebus: 0, epMm: [30, 86], desc: "IP67, 4 channels, each a 24 V input or a 0.5 A output, M8 3-pin; EtherCAT P (data + power) in / out M8 P-coded. 30 × 86 × 22 mm" },
   { id: "EQ2339-0022", name: "EtherCAT Box V4A 16-Ch DI/DO", fn: "fld", free: true, kind: "epbox", fw: 158, fh: 352, io: "do", ch: 16, ioLabel: "IO", w: 0, ebus: 0, epMm: [72, 160], desc: "Stainless steel housing, 16 channels each a 24 V input or a 0.5 A output (Σ 4 A), M12 5-pin; EtherCAT M8. 72 × 160 × 43 mm" },
+  ...epCatalog(), // the rest of the EP / EPP / EQ / ER / ERP / EPX range
   /* =================== THIRD-PARTY BRANDED PARTS ====================
    * Representative real part numbers from each maker; drawn faces and
    * electrical specs are approximate. brand → logo badge + colors. */
@@ -1132,6 +1134,29 @@ GROUPS.forEach((g) => { if (MORE_GROUPS[g.key]) g.ids.push(...MORE_GROUPS[g.key]
   GROUPS.splice(at, 0,
     { key: "elx", title: "ELX · intrinsically safe (Ex i)", ids: ELXM_GROUPS.elx },
     { key: "elm", title: "ELM · measurement & servo (metal)", ids: ELXM_GROUPS.elm });
+  // the Beckhoff boxes: by what they do, the special housings and EtherCAT P apart
+  const box = (d) => {
+    const s = d.id.match(/^[A-Z]+/)[0], n = Number(d.id.slice(s.length)[0]);
+    if (s === "EPP") return "boxp";
+    if (s === "ER" || s === "ERP") return "boxr";
+    if (s === "EQ" || s === "EPX") return "boxq";
+    return { 1: "boxd", 2: "boxd", 3: "boxa", 4: "boxa", 5: "boxc", 6: "boxc", 7: "boxm" }[d.twinsafe ? 9 : n] || "boxs";
+  };
+  const groups = [
+    { key: "boxd", title: "EtherCAT Box · digital I/O", ids: [] },
+    { key: "boxa", title: "EtherCAT Box · analog & measurement", ids: [] },
+    { key: "boxc", title: "EtherCAT Box · encoder, serial, IO-Link", ids: [] },
+    { key: "boxm", title: "EtherCAT Box · motion", ids: [] },
+    { key: "boxs", title: "EtherCAT Box · TwinSAFE & system", ids: [] },
+    { key: "boxp", title: "EtherCAT P Box (EPP)", ids: [] },
+    { key: "boxr", title: "EtherCAT Box · die-cast zinc (ER / ERP)", ids: [] },
+    { key: "boxq", title: "EtherCAT Box · stainless steel (EQ) & Ex i (EPX)", ids: [] },
+  ];
+  const boxes = CATALOG.filter((d) => d.kind === "epbox" && d.brand === "beckhoff");
+  const own = new Set(boxes.map((d) => d.id)), iobox = GROUPS.find((g) => g.key === "iobox");
+  iobox.ids = iobox.ids.filter((id) => !own.has(id));
+  for (const d of boxes) groups.find((g) => g.key === box(d)).ids.push(d.id);
+  GROUPS.splice(GROUPS.indexOf(iobox), 0, ...groups);
 }
 GROUPS.forEach((g) => { if (FACE_GROUPS[g.key]) g.ids.push(...FACE_GROUPS[g.key]); });
 {

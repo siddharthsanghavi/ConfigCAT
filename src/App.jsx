@@ -19,7 +19,8 @@ import { buildDoc } from "./model/build.js";
 import { BENCHES } from "./model/benches.js";
 import { WORK_ORDERS, workOrderDoc, reportFault, authorWorkOrder, lotoUpdate, flagLoto } from "./model/workorders.js";
 import { proveDead } from "./sim/meter.js";
-import { epFace, isEpSpec } from "./model/epbox.js";
+import { isEpSpec } from "./model/epbox.js";
+import { EpBoxFace } from "./EpBoxFace.jsx";
 import { isAm } from "./model/motors.js";
 import MotorFace from "./MotorFace.jsx";
 import { movingParts, axesOf } from "./model/motion.js";
@@ -92,6 +93,10 @@ const FN = {
   saf:  { c: "#E8C400", label: "TwinSAFE" },
   // palette-group colors for the branded / mixed sections
   iobox: { c: "#0069B4", label: "IP67 I/O box" },
+  boxd: { c: "#F2B705", label: "Box digital" }, boxa: { c: "#25A37A", label: "Box analog" },
+  boxc: { c: "#7A828C", label: "Box interface" }, boxm: { c: "#8A5CF6", label: "Box motion" },
+  boxs: { c: "#E8C400", label: "Box system" }, boxp: { c: "#C4262E", label: "EtherCAT P Box" },
+  boxr: { c: "#B4AFA6", label: "Zinc box" }, boxq: { c: "#8E959C", label: "Steel / Ex i box" },
   sens: { c: "#25A37A", label: "Sensor" },
   hmi:  { c: "#E8503A", label: "Operator / signaling" },
   safe: { c: "#E8C400", label: "Safety device" },
@@ -149,6 +154,9 @@ const CAT_LABEL = {
   pos: "Position & Encoder", mot: "Motion Terminals", com: "Communication",
   ed: "ED I/O (push-in)", saf: "TwinSAFE", elx: "ELX · Intrinsically safe (Ex i)", elm: "ELM · Measurement & servo (metal)", sys: "System & Power Terminals",
   klbus: "KL Bus Terminals (K-bus)", w750: "WAGO 750 I/O",
+  boxd: "EtherCAT Box · Digital I/O", boxa: "EtherCAT Box · Analog & Measurement", boxc: "EtherCAT Box · Encoder, Serial, IO-Link",
+  boxm: "EtherCAT Box · Motion", boxs: "EtherCAT Box · TwinSAFE & System", boxp: "EtherCAT P Box (EPP)",
+  boxr: "EtherCAT Box · Die-cast Zinc (ER / ERP)", boxq: "EtherCAT Box · Stainless (EQ) & Ex i (EPX)",
   iobox: "IP67 I/O & IO-Link", drv: "Drives & Motors", mtr: "Servomotors", sens: "Sensors",
   hmi: "Operators & Signaling", safe: "Safety Devices", pneu: "Pneumatics & Valves",
   net: "Network & Infrastructure", sw: "Switching & Protection",
@@ -156,7 +164,7 @@ const CAT_LABEL = {
 };
 // controllers first, then rail I/O, then field devices, then supporting kit
 const CAT_ORDER = ["cplr", "epc", "pc", "pnl", "di", "do", "ai", "ao", "ed", "pos", "mot", "com", "saf", "elx", "elm",
-  "sys", "klbus", "w750", "iobox", "drv", "mtr", "sens", "hmi", "safe", "pneu", "net", "sw", "pwr", "src"];
+  "sys", "klbus", "w750", "boxd", "boxa", "boxc", "boxm", "boxs", "boxp", "boxr", "boxq", "iobox", "drv", "mtr", "sens", "hmi", "safe", "pneu", "net", "sw", "pwr", "src"];
 // how many matched parts a search may auto-expand before the palette leaves the
 // company folders closed instead (1500-odd buttons per keystroke is not useful)
 const EXPAND_LIMIT = 250;
@@ -189,6 +197,7 @@ const NET_FEASIBLE = {
   "m12net+m8net": ["ecm8m12"],
   "m8p+m8p": ["ecp"],
   "b23+b23": ["ecb23"],
+  "b17+b17": ["ecb17"],
   "fo+fo": ["fog", "pofd"],
   "usb+usb": ["usb"],
   "dp+dp": ["dp", "cpl4"],
@@ -1156,7 +1165,7 @@ export default function BeckhoffConfigurator() {
     const t = layout.pos[uid]; if (!t) return null;
     const p = t.geom.pts[pt]; if (!p) return null;
     return { d: t.d, label: p.label, port: p.port, role: p.role };
-  }), [rails, wires, layout]);
+  }, free), [rails, free, wires, layout]);
   const nErr = issues.filter((i) => i.level === "error").length;
   const nWarn = issues.length - nErr;
 
@@ -4994,7 +5003,7 @@ function TopologyModal({ rails, free, wires = [], pos, onClose }) {
   // product in it is an EtherCAT device, whatever face it borrows to draw
   const ecFree = useMemo(() => (free || [])
     .map((f) => ({ f, d: byId[f.catId] }))
-    .filter((x) => x.d && (x.d.etg || ["epbox", "iol", "iolhub", "drive", "linaxis"].includes(x.d.kind))), [free]);
+    .filter((x) => x.d && !x.d.passive && (x.d.etg || ["epbox", "iol", "iolhub", "drive", "linaxis"].includes(x.d.kind))), [free]);
 
   // TwinCAT's online topology draws one box per slave top-down: the frame enters
   // a station at the coupler, runs the E-bus terminals in order, leaves over
@@ -5706,77 +5715,6 @@ function DiagramModal({ rails, free, wires, layout, onClose }) {
   );
 }
 
-/* ---- Beckhoff EtherCAT Box (IP67), to scale ------------------------- */
-// Drawn in mm from Beckhoff's dimension drawings and product pictures (see
-// src/model/epbox.js): the housing outline with its plates, pockets and
-// mounting holes, every socket with its real pin face, the LEDs, the white
-// label fields and the printed text.
-const EP_INS = { black: "#121416", green: "#1C7046", red: "#B3312A", orange: "#D9822B", dark: "#24282C", grey: "#8E959C" };
-function EpSock({ s }) {
-  const hex = s.hex ? Array.from({ length: 6 }, (_, i) => {
-    const a = (Math.PI / 3) * i - Math.PI / 2;
-    return `${(s.x + s.hex * Math.cos(a)).toFixed(2)},${(s.y + s.hex * Math.sin(a)).toFixed(2)}`;
-  }).join(" ") : null;
-  return (
-    <g>
-      {s.drawnOnly && s.title ? <title>{s.title}</title> : null}
-      {hex && <polygon points={hex} fill="#AEB4BA" stroke="#5F666D" strokeWidth="0.25" />}
-      <circle cx={s.x} cy={s.y} r={s.ro} fill="#C4C9CE" stroke="#5F666D" strokeWidth="0.25" />
-      <circle cx={s.x} cy={s.y} r={s.ro - 0.42} fill="none" stroke="#868D94" strokeWidth="0.55" strokeDasharray="0.3 0.42" />
-      <circle cx={s.x} cy={s.y} r={s.rr} fill="#DADEE2" stroke="#7D848B" strokeWidth="0.2" />
-      {s.rg ? <circle cx={s.x} cy={s.y} r={s.rg} fill="#9AA1A8" /> : null}
-      <circle cx={s.x} cy={s.y} r={s.ri} fill={EP_INS[s.ins] || EP_INS.black} />
-      {s.key ? <rect x={s.x - 0.45} y={s.y - s.ri - 0.05} width="0.9" height="0.8" rx="0.15" fill={s.rg ? "#9AA1A8" : "#DADEE2"} /> : null}
-      {s.pins.map(([dx, dy, r], i) => s.male
-        ? <circle key={i} cx={s.x + dx} cy={s.y + dy} r={r} fill="#E3C567" stroke="#7E6626" strokeWidth="0.1" />
-        : <circle key={i} cx={s.x + dx} cy={s.y + dy} r={r} fill="#040505" stroke="#A3AAB1" strokeWidth="0.14" />)}
-    </g>
-  );
-}
-function EpBoxFace({ d, sim, running = false }) {
-  const F = epFace(d);
-  const steel = F.tone === "steel";
-  const live = !!sim?.alive;
-  const on = (src) => (src === "live" ? live : src === "run" ? !!sim && running : typeof src === "number" ? !!sim?.ch?.[src] : false);
-  const P = steel
-    ? { body: "#C3C8CD", edge: "#6F767D", plate: "#D2D6DA", plateEdge: "#8E959C", pocket: "#A6ACB2", cell: "#CBD0D4", line: "#8E959C", txt: "#30353A", ledOff: "#8D949B", ledEdge: "#6F767D", boss: "#B9BEC3" }
-    : { body: "#2A2E32", edge: "#0F1113", plate: "#383D42", plateEdge: "#17191C", pocket: "#1A1D20", cell: "#31363B", line: "#17191C", txt: "#E8EBED", ledOff: "#454B47", ledEdge: "#0B0C0D", boss: "#4A5056" };
-  const LED = { g: "#A6F03C", y: "#FFC83D", r: "#FF4D3D" };
-  return (
-    <g transform={`scale(${F.k})`} fontFamily="Inter, system-ui, sans-serif">
-      {F.stubs.map((st, i) => (
-        <g key={`st${i}`}>
-          <title>{st.title}</title>
-          <rect x={st.side === "L" ? -st.len : F.w} y={st.y - st.d / 2} width={st.len} height={st.d} rx="0.6" fill="#B4BAC0" stroke="#5F666D" strokeWidth="0.25" />
-          <rect x={st.side === "L" ? -st.len : F.w + st.len - 1.8} y={st.y - st.d / 2 - 0.5} width="1.8" height={st.d + 1} rx="0.5" fill={EP_INS[st.cap] || EP_INS.grey} />
-        </g>
-      ))}
-      <path d={F.outline} fill={P.body} stroke={P.edge} strokeWidth="0.3" />
-      {F.cells.map((c, i) => <rect key={`c${i}`} x={c.x} y={c.y} width={c.w} height={c.h} rx="0.8" fill={P.cell} stroke={P.plateEdge} strokeWidth="0.2" />)}
-      {F.plates.map((p, i) => <path key={`p${i}`} d={p} fill={P.plate} stroke={P.plateEdge} strokeWidth="0.2" />)}
-      {F.pockets.map((p, i) => <path key={`k${i}`} d={p} fill={P.pocket} />)}
-      {F.lines.map((p, i) => <path key={`l${i}`} d={p} fill="none" stroke={P.line} strokeWidth="0.3" />)}
-      {F.holes.map((h, i) => (
-        <g key={`h${i}`}>
-          {h.b ? <circle cx={h.x} cy={h.y} r={h.b} fill={P.boss} /> : null}
-          <circle cx={h.x} cy={h.y} r={h.r} fill="#060707" />
-        </g>
-      ))}
-      {F.fields.map((f, i) => <rect key={`f${i}`} x={f.x} y={f.y} width={f.w} height={f.h} rx="0.35" fill="#EEF0F2" />)}
-      {[...F.bus, ...F.pwr, ...F.socks].map((s, i) => <EpSock key={`s${i}`} s={s} />)}
-      {F.leds.map((l, i) => {
-        const lit = on(l.src), c = LED[l.col] || LED.g;
-        return (
-          <g key={`d${i}`}>
-            {lit && <circle cx={l.x} cy={l.y} r={l.r * 2.3} fill={c} opacity="0.35" />}
-            <circle cx={l.x} cy={l.y} r={l.r} fill={lit ? c : P.ledOff} stroke={P.ledEdge} strokeWidth="0.15" />
-          </g>
-        );
-      })}
-      {F.texts.map((t, i) => <text key={`t${i}`} x={t.x} y={t.y} fontSize={t.s} fontWeight={t.w} textAnchor={t.a} fill={t.dark ? "#2A2E32" : P.txt}>{t.t}</text>)}
-    </g>
-  );
-}
 // the clickable area of a connection point drawn on a face: the socket, or
 // the half of it on the point's pin side
 function faceHitPath(h) {

@@ -96,7 +96,7 @@ const WIRE_RULES = [
 // network cables and the medium each carries, from the cable list itself
 const NET_WIRE = Object.fromEntries(WIRES.filter((w) => w.net).map((w) => [w.id, w.net]));
 // port kind → media
-const PORT_KIND = { rj45: "eth", m12net: "eth", m8net: "eth", m8p: "eth", b23: "eth", fo: "fo", oct: "oct", usb: "usb", hdmi: "hdmi", dp: "dp", dvi: "dvi", dsub: "bus", dnet: "bus" };
+const PORT_KIND = { rj45: "eth", m12net: "eth", m8net: "eth", m8p: "eth", b23: "eth", b17: "eth", fo: "fo", oct: "oct", usb: "usb", hdmi: "hdmi", dp: "dp", dvi: "dvi", dsub: "bus", dnet: "bus" };
 const VIDEO = new Set(["hdmi", "dp", "dvi"]);
 const MEDIA_NAME = { eth: "Ethernet/EtherCAT", fo: "fiber-optic", oct: "OCT motor", usb: "USB", hdmi: "HDMI", dp: "DisplayPort", dvi: "DVI", bus: "fieldbus" };
 
@@ -134,7 +134,7 @@ export function validateWires(wires, resolve) {
 
 const PC_LIMIT_A = 10; // power contacts rated ≤ 10 A (infosys)
 
-export function validateRails(rails, byId) {
+export function validateRails(rails, byId, free = []) {
   const issues = [];
   const segsAll = ebusSegments(rails, byId);
   const err = (rail, msg) => issues.push({ level: "error", rail, msg });
@@ -285,6 +285,12 @@ export function validateRails(rails, byId) {
     if (d.cx) hasPCHost = true; // an embedded PC can run the TwinCAT Safety PLC
     if (d.twinsafe && !d.tsLogic && d.io) tsNodes.push(d.id);
   }));
+  // TwinSAFE boxes stand beside the rail
+  free.forEach((f) => {
+    const d = byId[f.catId];
+    if (d?.tsLogic) tsLogic = true;
+    else if (d?.twinsafe && d.io) tsNodes.push(d.id);
+  });
   if (tsNodes.length && !tsLogic) {
     const nodes = [...new Set(tsNodes)].join(", ");
     if (hasPCHost) {
@@ -310,8 +316,8 @@ export function validateRails(rails, byId) {
   return issues;
 }
 
-export function validateStation(rails, wires, byId, resolve) {
-  const issues = [...validateRails(rails, byId), ...validateWires(wires, resolve)];
+export function validateStation(rails, wires, byId, resolve, free = []) {
+  const issues = [...validateRails(rails, byId, free), ...validateWires(wires, resolve)];
   const order = { error: 0, warn: 1 };
   issues.sort((a, b) => order[a.level] - order[b.level]);
   return issues;

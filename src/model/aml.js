@@ -22,7 +22,7 @@ import { resolveId } from "./bom.js";
 import { ioChannels, freeSlaveChannels, isSlaveKind } from "../sim/station.js";
 
 const NET = new Set(["eth", "fo"]);
-const PLUGS = new Set(["rj45", "m12net", "m8net", "m8p", "b23", "fo"]);
+const PLUGS = new Set(["rj45", "m12net", "m8net", "m8p", "b23", "b17", "fo"]);
 const DIR = { di: "Input", ai: "Input", do: "Output", ao: "Output" };
 
 /* ---- names of the process objects ------------------------------------ */

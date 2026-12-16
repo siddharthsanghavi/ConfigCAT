@@ -72,7 +72,7 @@ export function ioChannels(d) {
 // I/O channels a free-standing EtherCAT slave exposes, by connection point
 export function freeSlaveChannels(d, pts) {
   const out = [];
-  if (d.kind === "epbox" && !d.iolMaster) {
+  if (d.kind === "epbox") {
     let n = 0;
     pts.forEach((p, i) => { if (p.role && ["di", "do", "ai", "ao"].includes(p.role)) out.push({ pt: i, r: p.role, ch: ++n }); });
   } else if (d.kind === "valvebank" && d.netport) {
@@ -82,7 +82,8 @@ export function freeSlaveChannels(d, pts) {
   return out;
 }
 
-export const isSlaveKind = (d) => d.kind === "epbox" || d.kind === "drive" || (d.kind === "valvebank" && d.netport);
+// a box without EtherCAT (EP9208-1035) is no slave, nor is a PROFINET coupler box
+export const isSlaveKind = (d) => (d.kind === "epbox" && !d.passive && !d.fbc) || d.kind === "drive" || (d.kind === "valvebank" && d.netport);
 
 /**
  * Build the EtherCAT view of a design.
@@ -133,17 +134,23 @@ export function buildStation(doc, byId, pos, wireById, runtimeId) {
   if (master && !master.virtual && !placed && !getMaster(runtimeId))
     notes.push({ level: "info", msg: `${master.part} has no runtime profile of its own yet — using ${runtime.name}.` });
 
-  // walk outward from the master in cabling order
-  const order = [];
-  if (master) {
-    const seen = new Set([master.unit]);
-    const queue = [master.unit];
+  // a free-standing fieldbus coupler (EP9300, ER9320) ends the EtherCAT network:
+  // what hangs off its EtherCAT port belongs to the other fieldbus's master
+  const gateways = free.filter((f) => byId[f.catId]?.fbc && pos[f.uid]);
+  const seen = new Set(gateways.map((f) => `f${f.uid}`));
+  // walk outward in cabling order
+  const walk = (queue) => {
+    const out = [];
+    queue = queue.filter((u) => !seen.has(u));
+    queue.forEach((u) => seen.add(u));
     while (queue.length) {
       const u = queue.shift();
-      order.push(u);
+      out.push(u);
       for (const v of adj[u] || []) if (!seen.has(v)) { seen.add(v); queue.push(v); }
     }
-  }
+    return out;
+  };
+  const order = master ? walk([master.unit]) : [];
 
   // slaves in ring order, each with its PDOs
   const slaves = [];
@@ -168,10 +175,10 @@ export function buildStation(doc, byId, pos, wireById, runtimeId) {
     });
   };
   const reachable = new Set();
-  for (const u of order) {
+  const addUnit = (u) => {
     if (u[0] === "s") {
       const s = segs[+u.slice(1)];
-      if (s.headD?.fbc) continue; // a fieldbus coupler's station is not on the EtherCAT bus
+      if (s.headD?.fbc) return; // a fieldbus coupler's station is not on the EtherCAT bus
       for (const uid of s.items) {
         reachable.add(uid);
         const d = pos[uid]?.d;
@@ -182,10 +189,11 @@ export function buildStation(doc, byId, pos, wireById, runtimeId) {
     } else {
       const uid = u.slice(1);
       reachable.add(uid);
-      const t = pos[uid]; if (!t) continue;
+      const t = pos[uid]; if (!t) return;
       if (isSlaveKind(t.d)) addSlave(uid, t.d, freeSlaveChannels(t.d, t.geom.pts));
     }
-  }
+  };
+  order.forEach(addUnit);
 
   // fieldbus couplers (EK9xxx, EK3100): their station runs when a port is
   // cabled to a master of the same protocol that is itself on the bus (an
@@ -211,6 +219,26 @@ export function buildStation(doc, byId, pos, wireById, runtimeId) {
         addSlave(uid, d, ioChannels(d));
       }
     }
+  }
+
+  // the same for a free-standing coupler box: the boxes cabled to its EtherCAT
+  // port run behind the PROFINET controller on X001 / X002
+  for (const f of gateways) {
+    const { d, geom } = pos[f.uid], bus = d.fbc.bus, partners = [], behind = [];
+    for (const w of wires) {
+      const me = w.a.uid === f.uid ? w.a : w.b.uid === f.uid ? w.b : null;
+      if (!me || !FB_CABLES.has(wireById[w.type]?.net)) continue;
+      const other = me === w.a ? w.b.uid : w.a.uid;
+      if (!pos[other]) continue;
+      if (/^X00/.test(geom.pts[me.pt]?.label)) partners.push(other); else behind.push(unitOf(other));
+    }
+    const isMaster = FB_MASTERS[bus], m = partners.find((u) => isMaster(pos[u].d));
+    if (m && reachable.has(m)) {
+      reachable.add(f.uid);
+      walk(behind).forEach(addUnit);
+      notes.push({ level: "info", msg: `${d.id} runs over ${bus} from ${pos[m].d.id}; the boxes on its X101 are mapped into the process image behind that master.` });
+    } else if (m) notes.push({ level: "warn", msg: `${d.id} is cabled to ${pos[m].d.id}, but that master is not on the EtherCAT bus, so the ${bus} network has no controller.` });
+    else notes.push({ level: "warn", msg: `${d.id} is a ${bus} coupler ${partners.length ? `cabled to ${partners.map((u) => pos[u].d.id).join(", ")}, which is not a ${bus} master` : "with no cable to a master"}. Cable its X001 to ${FB_HINT[bus]}.` });
   }
 
   const network = { name: doc.name, master: runtime.name, cycleTimeUs: runtime.periodMs * 1000, slaves };

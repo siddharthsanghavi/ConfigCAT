@@ -2,18 +2,26 @@ import { describe, it, expect } from "vitest";
 import { CATALOG } from "../src/catalog";
 import { EP_SPEC, EP_PX_PER_MM, epFace, epLayout } from "../src/model/epbox.js";
 import { freeGeom } from "../src/model/geom.js";
-import { freeSlaveChannels } from "../src/sim/station.js";
+import { buildStation, freeSlaveChannels, isSlaveKind } from "../src/sim/station.js";
+import { validateStation } from "../src/validate.js";
+import { pointGeom } from "../src/model/geom.js";
+import { WIRES } from "../src/model/wires.js";
 
 const byId = Object.fromEntries(CATALOG.map((d) => [d.id, d]));
 const k = EP_PX_PER_MM;
 const SIG = ["di", "do", "ai", "ao"];
 const sigPts = (id) => epLayout(byId[id]).pts.filter((p) => SIG.includes(p.role));
 
+// the first two sockets, by the kind of EtherCAT connection
+const BUS = { m8: ["m8net", "X40", "X41"], d: ["m12net", "X40", "X41"], p: ["m8p", "X50", "X51"], "m8>p": ["m8net", "X40", "X50"],
+  "p>m8": ["m8p", "X50", "X41"], b17: ["b17", "X70", "X71"], b23: ["b23", "X70", "X71"], pn: ["m8net", "X101", "X001"] };
+const ODD = { "EP9128-0021": ["m8net", "X01", "X08"], "EP9521-0020": ["m8net", "X1", "X3"] };
+
 describe.each(Object.keys(EP_SPEC))("%s", (id) => {
   const d = byId[id], s = EP_SPEC[id];
   it("is in the catalog at its real size (2.2 px / mm)", () => {
     expect(d?.kind).toBe("epbox");
-    expect([d.fw, d.fh]).toEqual([Math.round(s.w * k), Math.round(s.h * k)]);
+    expect([d.fw, d.fh]).toEqual([Math.round((s.w + 2 * s.lead) * k), Math.round(s.h * k)]);
   });
   it("draws every socket inside the housing, with its pins inside the insert", () => {
     const F = epFace(d);
@@ -31,14 +39,15 @@ describe.each(Object.keys(EP_SPEC))("%s", (id) => {
       expect(p.x).toBeGreaterThan(0); expect(p.x).toBeLessThan(d.fw);
       expect(p.y).toBeGreaterThan(0); expect(p.y).toBeLessThan(d.fh);
     }
-    const bus = { epp: ["m8p", "X1", "X2"], roller: ["b23", "X70", "X71"] }[s.house] || ["m8net", "X40", "X41"];
+    const bus = ODD[id] || BUS[s.bus];
+    if (!bus) { expect(d.passive).toBe(true); expect(g.pts).toHaveLength(0); return; }
     expect(g.pts.slice(0, 2).map((p) => p.label)).toEqual(bus.slice(1));
     expect(g.pts[0].port).toBe(bus[0]);
   });
   it("gives the simulator one channel per signal point, numbered in order", () => {
     const chans = freeSlaveChannels(d, freeGeom(d).pts);
     const pts = sigPts(id);
-    expect(chans).toHaveLength(d.iolMaster ? 0 : pts.length);
+    expect(chans).toHaveLength(pts.length);
     expect(pts.map((p) => p.chn)).toEqual(pts.map((_, i) => i + 1));
     if (SIG.includes(d.io)) expect(pts.filter((p) => p.role === d.io)).toHaveLength(d.ch);
   });
@@ -109,4 +118,32 @@ describe("channel layout", () => {
     expect(pts.find((p) => p.port === "oct")?.label).toBe("X20");
     expect(sigPts("EP7211-0034")).toHaveLength(2);
   });
+});
+
+describe("the boxes on the network", () => {
+  const wireById = Object.fromEntries(WIRES.map((w) => [w.id, w]));
+  const rail = ["CX7000", "EL6631"].map((catId, i) => ({ uid: `r${i}`, catId }));
+  const free = [["cp", "EP9300-0022"], ["b1", "EP1008-0001"], ["b2", "EP2008-0002"]].map(([uid, catId]) => ({ uid, catId, x: 0, y: 0 }));
+  const pos = {};
+  rail.forEach((x) => { pos[x.uid] = { d: byId[x.catId], geom: pointGeom(byId[x.catId]) }; });
+  free.forEach((x) => { pos[x.uid] = { d: byId[x.catId], geom: freeGeom(byId[x.catId]), free: true }; });
+  const pt = (uid, label) => pos[uid].geom.pts.findIndex((p) => p.label === label);
+  const w = (type, a, la, b, lb) => ({ id: a + b, type, a: { uid: a, pt: pt(a, la) }, b: { uid: b, pt: pt(b, lb) } });
+  const behind = [w("ecm8", "cp", "X101", "b1", "X40"), w("ecm8", "b1", "X41", "b2", "X40")];
+  const parts = (wires) => buildStation({ name: "t", rails: [{ items: rail }], free, wires }, byId, pos, wireById).slaves.map((s) => s.part);
+  it("boxes behind a PROFINET coupler run once the coupler is cabled to an EL6631", () => {
+    expect(parts(behind)).not.toContain("EP1008-0001");
+    const on = parts([...behind, { id: "pn", type: "ecm12rj", a: { uid: "r1", pt: 0 }, b: { uid: "cp", pt: pt("cp", "X001") } }]);
+    expect(on.filter((id) => id.startsWith("EP"))).toEqual(["EP1008-0001", "EP2008-0002"]);
+  });
+  it("the power box and the PROFINET couplers are no EtherCAT slaves", () => {
+    for (const id of ["EP9208-1035", "EP9300-0022", "ER9320-0022"]) expect(!!isSlaveKind(byId[id])).toBe(false);
+    expect(isSlaveKind(byId["EP9224-0037"])).toBe(true);
+  });
+  it("a TwinSAFE box asks for a logic, and one with a logic inside satisfies it", () => {
+    const msgs = (...ids) => validateStation([], [], byId, () => null, ids.map((catId, i) => ({ uid: `f${i}`, catId }))).filter((m) => /FSoE|TwinSAFE/.test(m.msg));
+    expect(msgs("EP1908-0002")).toHaveLength(1);
+    expect(msgs("EP1908-0002", "EP1918-0002")).toHaveLength(0);
+  });
+  it("the B17 sockets have their own hybrid cable", () => expect(wireById.ecb17.ec).toBe(true));
 });

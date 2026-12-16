@@ -6,7 +6,7 @@
  * output. Design mode and Simulate share the wiring and differ only in which
  * drives run. */
 const DRIVE_TERMINAL = /^(EL|ED|EJ|EM|ELM)7[0-4]\d\d/;
-const NET_PORTS = new Set(["rj45", "m8net", "m8p", "m12net", "b23"]);
+const NET_PORTS = new Set(["rj45", "m8net", "m8p", "m12net", "b23", "b17"]);
 const MOTOR_POINTS = new Set(["U", "V", "W", "A1", "A2", "B1", "B2"]); // phases, stepper windings
 
 export const isDriveTerminal = (d) => !!d && !d.free && DRIVE_TERMINAL.test(d.id);
