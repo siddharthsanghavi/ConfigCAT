@@ -27,11 +27,11 @@ export const CELL = {
   free: [
     { uid: "f1", catId: "SOURCE-DC24", x: 392, y: 610 },
     { uid: "f2", catId: "AX5103", x: 486, y: 480 },
-    { uid: "f3", catId: "AM8031", x: 592, y: 594 },
-    { uid: "f4", catId: "BANNER-QS18", x: 724, y: 578 },
-    { uid: "f6", catId: "EATON-M22-ESTOP", x: 780, y: 594 },
-    { uid: "f7", catId: "BANNER-TL50", x: 924, y: 560 },
-    { uid: "f8", catId: "EP2338-0001", x: 846, y: 462 },
+    { uid: "f3", catId: "AM8031", x: 690, y: 498 },
+    { uid: "f4", catId: "BANNER-QS18", x: 892, y: 578 },
+    { uid: "f6", catId: "EATON-M22-ESTOP", x: 950, y: 594 },
+    { uid: "f7", catId: "BANNER-TL50", x: 1016, y: 560 },
+    { uid: "f8", catId: "EP2338-0001", x: 600, y: 412 },
     { uid: "f9", catId: "SMC-EX600", x: 840, y: 60 },          // above, right of rail 1
   ],
   wires: [],

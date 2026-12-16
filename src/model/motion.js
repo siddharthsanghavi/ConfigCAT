@@ -1,13 +1,13 @@
 /* Motion: which parts turn.
  * A motor or linear axis follows the drive it is wired to, through its motor
- * cable or its U / V / W leads. The drive is a free-standing one (AX5103, AKD,
+ * cable, its U / V / W leads or its stepper windings. The drive is a free-standing one (AX5103, AKD,
  * CMMT…), a drive terminal (EL70xx stepper, EL72xx servo, EL73xx DC, EL74xx
  * BLDC and their ED / ELM / EM versions) or an EtherCAT Box with a motor
  * output. Design mode and Simulate share the wiring and differ only in which
  * drives run. */
 const DRIVE_TERMINAL = /^(EL|ED|EJ|EM|ELM)7[0-4]\d\d/;
 const NET_PORTS = new Set(["rj45", "m8net", "m8p", "m12net", "b23"]);
-const MOTOR_POINTS = new Set(["U", "V", "W"]);
+const MOTOR_POINTS = new Set(["U", "V", "W", "A1", "A2", "B1", "B2"]); // phases, stepper windings
 
 export const isDriveTerminal = (d) => !!d && !d.free && DRIVE_TERMINAL.test(d.id);
 export const isMotor = (d) => d?.kind === "motor" || d?.kind === "linaxis";

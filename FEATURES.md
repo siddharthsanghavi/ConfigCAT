@@ -47,7 +47,8 @@ and exporting documentation. Deliverable: **`Sids-EtherCAT-Configurator.html`**
   vendors (drives, I/O systems, sensors, gateways, FSoE safety, valve
   manifolds, panels), each linking to its ethercat.org product page.
   Directory parts sit in the same company folders as the curated ones —
-  Beckhoff's *Drives & Motors* holds AX5103 and AX8000 side by side. The
+  Beckhoff's *Drives & Motors* holds AX5103 and AX8000 side by side,
+  *Servomotors* the AM8000 and AM8100. The
   **SRC** filter switches between all parts / curated catalog only / ETG
   directory only, and search matches part number, name, **manufacturer**
   and **device type** ("servo drive", "gateway", "lenze"). Generated from the ETG
@@ -71,7 +72,8 @@ and exporting documentation. Deliverable: **`Sids-EtherCAT-Configurator.html`**
   **cabinet dome** (CU8210-M001 WLAN/mobile antenna). Embedded-PC (CX) and
   Industrial-PC (C-series) coverage expanded (CX8110, CX5140, C6027, C6905).
 - **Beckhoff**: couplers/junctions (EK), embedded PCs (CX), industrial
-  PCs (C6/C7), panels (CP), servo drives/motors (AX/AM), power supplies
+  PCs (C6/C7), panels (CP), servo drives (AX), the whole **AM8000 / AM8100
+  servomotor range** (36 motors, 0.2 to 92 Nm standstill torque), power supplies
   (PS 1-/3-phase), full EL terminal families (DI/DO/AI/AO/encoder/comm/
   motion/system), TwinSAFE, and **EtherCAT Box IP67** (EP/EPP/EQ).
 - **Third-party** (representative real part numbers, approximate specs):
@@ -168,13 +170,25 @@ station has a coupler), and a **motor or linear axis follows the drive it is
 wired to**, through its motor cable or its U / V / W leads. That works from a
 free-standing drive, a drive terminal (EL70xx, EL72xx, EL73xx…) and an
 EtherCAT Box with a motor output (EP7211-0034). Drives show RUN and one
-turning rotor per axis, motors show the shaft's keyway coming round, and
+turning rotor per axis, motors show the shaft's key coming round, and
 linear axes run their full stroke. While simulating, a drive runs only when
 it is powered, on the bus and in OP, and its display shows the EtherCAT state
 (`src/model/motion.js`). Terminal **LEDs
 light only when the device actually receives power** — i.e. it sits in a
 coupler/embedded-PC-fed segment before the end cover. Terminals stranded
 past an end cover (or with no coupler in their segment) stay dark.
+
+### Servomotors
+Beckhoff motors are drawn at an angle, to scale, from the dimension drawings
+in the AM8000 manual: flange, holes, shaft, housing length, connector and its
+place (`src/model/motors.js`, `src/MotorFace.jsx`). Shape of the connector,
+labels and colours are by eye from product pictures.
+- The round view beside the motor is its connector (itec, M23 or M40) with
+  all eight contacts where the manual shows them: U, V, W, ⏚, BR+, BR−,
+  OCT+ and OCT−. Wire single contacts there, or plug the orange one-cable
+  motor lead straight onto the connector.
+- Other makers' motors use typical sizes. Stepper motors have their winding
+  ends A1, A2, B1, B2, named as on the stepper terminals.
 
 ## 7. Manufacturer badges
 Every free component shows a **wordmark badge** (brand name in the

@@ -19,6 +19,8 @@ import { BENCHES } from "./model/benches.js";
 import { WORK_ORDERS, workOrderDoc, reportFault, authorWorkOrder, lotoUpdate, flagLoto } from "./model/workorders.js";
 import { proveDead } from "./sim/meter.js";
 import { epFace, isEpSpec } from "./model/epbox.js";
+import { isAm } from "./model/motors.js";
+import MotorFace from "./MotorFace.jsx";
 import { movingParts, axesOf } from "./model/motion.js";
 import HmiPanel from "./sim/HmiPanel.jsx";
 import MachinePanel from "./sim/MachinePanel.jsx";
@@ -146,14 +148,14 @@ const CAT_LABEL = {
   pos: "Position & Encoder", mot: "Motion Terminals", com: "Communication",
   ed: "ED I/O (push-in)", saf: "TwinSAFE", elx: "ELX · Intrinsically safe (Ex i)", elm: "ELM · Measurement & servo (metal)", sys: "System & Power Terminals",
   klbus: "KL Bus Terminals (K-bus)", w750: "WAGO 750 I/O",
-  iobox: "IP67 I/O & IO-Link", drv: "Drives & Motors", sens: "Sensors",
+  iobox: "IP67 I/O & IO-Link", drv: "Drives & Motors", mtr: "Servomotors", sens: "Sensors",
   hmi: "Operators & Signaling", safe: "Safety Devices", pneu: "Pneumatics & Valves",
   net: "Network & Infrastructure", sw: "Switching & Protection",
   pwr: "Power & Distribution", src: "Power Sources",
 };
 // controllers first, then rail I/O, then field devices, then supporting kit
 const CAT_ORDER = ["cplr", "epc", "pc", "pnl", "di", "do", "ai", "ao", "ed", "pos", "mot", "com", "saf", "elx", "elm",
-  "sys", "klbus", "w750", "iobox", "drv", "sens", "hmi", "safe", "pneu", "net", "sw", "pwr", "src"];
+  "sys", "klbus", "w750", "iobox", "drv", "mtr", "sens", "hmi", "safe", "pneu", "net", "sw", "pwr", "src"];
 // how many matched parts a search may auto-expand before the palette leaves the
 // company folders closed instead (1500-odd buttons per keystroke is not useful)
 const EXPAND_LIMIT = 250;
@@ -969,7 +971,7 @@ export default function BeckhoffConfigurator() {
     const by = dragging ? freeVis.y : t.y;
     // duct = the y level just below this device where its wires may travel
     const duct = t.free ? by + t.geom.H + 24 : RAIL_TOP + t.ri * (TH + RAIL_GAP) + TH + 30;
-    return { x: bx + p.x, y: by + p.y, duct, free: !!t.free, ri: t.free ? -1 : t.ri, sock: p.ang ? "ang" : p.sock || "small", dir: p.ang || 0, sw: p.sw || 0, ps: p.ps || 1 };
+    return { x: bx + p.x, y: by + p.y, duct, free: !!t.free, ri: t.free ? -1 : t.ri, sock: p.ang ? "ang" : p.sock || "small", dir: p.ang || 0, sw: p.sw || 0, ps: p.ps || 1, mot: p.mot };
   };
   const wiredPts = useMemo(() => {
     const s = new Set();
@@ -1811,8 +1813,8 @@ export default function BeckhoffConfigurator() {
                   )}
                   {iolink && <path d={path} fill="none" stroke="#4AA3FF" strokeWidth={t.w + 4} opacity="0.4" strokeLinecap="round" />}
                   {t.shield && <path d={path} fill="none" stroke="#5F656C" strokeWidth={t.w + 2} />}
-                  {cab && <CablePlug x={A.x} y={A.y} t={t} s={cab.sa} sock={A.sock} dir={A.dir} sw={A.sw} />}
-                  {cab && <CablePlug x={B.x} y={B.y} t={t} s={cab.sb} sock={B.sock} dir={B.dir} sw={B.sw} />}
+                  {cab && <CablePlug x={A.x} y={A.y} t={t} s={cab.sa} sock={A.sock} dir={A.dir} sw={A.sw} mot={A.mot} />}
+                  {cab && <CablePlug x={B.x} y={B.y} t={t} s={cab.sb} sock={B.sock} dir={B.dir} sw={B.sw} mot={B.mot} />}
                   {cab ? <CableBody d={path} t={t} /> : <path d={path} fill="none" stroke={t.stroke} strokeWidth={t.w} strokeLinecap="round" strokeLinejoin="round" />}
                   {t.gnye && <path d={path} fill="none" stroke="#F2D703" strokeWidth={t.w} strokeLinecap="round" strokeDasharray="7 9" />}
                   {t.net === "fo" && <path d={path} fill="none" stroke="#FFFFFF" strokeWidth="1" strokeDasharray="5 5" opacity="0.8" />}
@@ -1886,8 +1888,8 @@ export default function BeckhoffConfigurator() {
               const cab = cableLook(t, A, B);
               return (
                 <g key={`top-${w.id}`} pointerEvents="none">
-                  <CablePlug x={A.x} y={A.y} t={t} s={cab.sa} sock={A.sock} dir={A.dir} sw={A.sw} />
-                  <CablePlug x={B.x} y={B.y} t={t} s={cab.sb} sock={B.sock} dir={B.dir} sw={B.sw} />
+                  <CablePlug x={A.x} y={A.y} t={t} s={cab.sa} sock={A.sock} dir={A.dir} sw={A.sw} mot={A.mot} />
+                  <CablePlug x={B.x} y={B.y} t={t} s={cab.sb} sock={B.sock} dir={B.dir} sw={B.sw} mot={B.mot} />
                   <CableBody d={cab.d} t={t} />
                 </g>
               );
@@ -1909,7 +1911,7 @@ export default function BeckhoffConfigurator() {
                   {cab ? <CableBody d={cab.d} t={t} /> : (
                     <path d={`M ${P.x} ${P.y} Q ${(P.x + Q.x) / 2} ${Math.max(P.y, Q.y) + 30} ${Q.x} ${Q.y}`} fill="none" stroke={t.stroke} strokeWidth={t.w} strokeLinecap="round" />
                   )}
-                  {cab ? <CablePlug x={P.x} y={P.y} t={t} s={cab.sa} sock={P.sock} dir={P.dir} sw={P.sw} /> : <WireEnd x={P.x} y={P.y} t={t} />}
+                  {cab ? <CablePlug x={P.x} y={P.y} t={t} s={cab.sa} sock={P.sock} dir={P.dir} sw={P.sw} mot={P.mot} /> : <WireEnd x={P.x} y={P.y} t={t} />}
                   {cab ? <CablePlug x={Q.x} y={Q.y} t={t} s={cab.sb} loose /> : <Ferrule x={Q.x} y={Q.y} />}
                 </g>
               );
@@ -2387,6 +2389,12 @@ function cableExit(P, s) {
   if (P.sock === "ang") return { x: P.x + P.dir * (P.sw / 2 + 13), y: P.y + 1 };
   if (P.sock === "jack") return { x: P.x + 5 * s, y: P.y + 1 * s };
   if (P.sock === "jackL") return { x: P.x - 5 * s, y: P.y + 1 * s };
+  if (P.sock === "mot") {
+    // out of the plug in line with it, over in a curve, and down beside the motor
+    const m = P.mot, e = [P.x + m.ux * m.l, P.y + m.uy * m.l], x = e[0] + 24, y = e[1] + 24;
+    const p = [e, [e[0] + m.ux * 16, e[1] + m.uy * 16], [x, e[1] - 4], [x, y]].map((q) => q.map((v) => +v.toFixed(1)).join(" "));
+    return { x, y, out: `M ${p[0]} C ${p[1]}, ${p[2]}, ${p[3]}`, back: `C ${p[2]}, ${p[1]}, ${p[0]}`, floor: P.duct };
+  }
   return { x: P.x, y: P.y };
 }
 function cableLook(t, A, B) {
@@ -2394,15 +2402,16 @@ function cableLook(t, A, B) {
   const sa = plugScale(A), sb = plugScale(B);
   const a = cableExit(A, sa), b = cableExit(B, sb);
   const dx = b.x - a.x, sg = dx >= 0 ? 1 : -1;
+  const from = a.out || `M ${a.x} ${a.y}`, to = b.back || "";
   // ports nearly above one another: a soft loop bowed to the side
   if (Math.abs(dx) < 30) {
     const k = Math.min(120, 30 + Math.abs(b.y - a.y) * 0.3), bow = (46 - Math.abs(dx)) * sg;
-    return { d: `M ${a.x} ${a.y} C ${a.x + bow} ${a.y + k}, ${b.x + bow} ${b.y + k}, ${b.x} ${b.y}`, sa, sb, midY: Math.max(a.y, b.y) + 0.75 * k };
+    return { d: `${from} C ${a.x + bow} ${a.y + k}, ${b.x + bow} ${b.y + k}, ${b.x} ${b.y} ${to}`, sa, sb, midY: Math.max(a.y, b.y) + 0.75 * k };
   }
   // otherwise the cable hangs straight down from each plug and runs level
   // below the lower one, with rounded bends (no slanted runs across devices)
-  const low = Math.max(a.y, b.y) + 34, r = 12;
-  const d = `M ${a.x} ${a.y} V ${low - r} Q ${a.x} ${low} ${a.x + sg * r} ${low} H ${b.x - sg * r} Q ${b.x} ${low} ${b.x} ${low - r} V ${b.y}`;
+  const low = Math.max(a.floor || a.y + 34, b.floor || b.y + 34), r = 12;
+  const d = `${from} V ${low - r} Q ${a.x} ${low} ${a.x + sg * r} ${low} H ${b.x - sg * r} Q ${b.x} ${low} ${b.x} ${low - r} V ${b.y} ${to}`;
   return { d, sa, sb, midY: low };
 }
 // the cable type a drag preview shows, before the far end is known
@@ -2450,8 +2459,9 @@ function Boot({ top, wTop, len, wEnd, fill }) {
 }
 // the plug seen from the front, sitting in its socket; loose = held at the
 // cursor while dragging (contacts showing)
-function CablePlug({ x, y, t, s = 1, loose = false, sock = "small", dir = 0, sw = 0 }) {
+function CablePlug({ x, y, t, s = 1, loose = false, sock = "small", dir = 0, sw = 0, mot = null }) {
   const cw = t.w + 1.8;
+  if (!loose && mot) return <MotorPlug x={x} y={y} mot={mot} cw={cw} />;
   const boot = t.conn === "rj45" ? t.stroke : "#2A2D31";
   if (!loose) return <SeatedPlug x={x} y={y} t={t} s={s} sock={sock} dir={dir} sw={sw} cw={cw} boot={boot} />;
   let body;
@@ -2501,6 +2511,28 @@ function CablePlug({ x, y, t, s = 1, loose = false, sock = "small", dir = 0, sw 
     );
   }
   return <g transform={`translate(${x} ${y}) scale(${s})`} pointerEvents="none">{body}</g>;
+}
+/* the plug of a motor cable, pointing away from the viewer in line with the
+ * motor's connector; its coupling ring covers the end of the connector */
+function MotorPlug({ x, y, mot, cw }) {
+  const { ux, uy, d, l, over, tilt } = mot, r = d / 2;
+  // a piece of tube from a to b, radius ra to rb, seen from its near end
+  const tube = (a, b, ra, rb) => `M ${a} ${-ra} A ${ra * tilt} ${ra} 0 0 1 ${a} ${ra} L ${b} ${rb} A ${rb * tilt} ${rb} 0 0 0 ${b} ${-rb} Z`;
+  const part = (a, b, ra, rb, fill, hi) => (
+    <g>
+      <path d={tube(a, b, ra, rb)} fill={fill} stroke={shade(fill, 0.55)} strokeWidth="0.6" />
+      <path d={`M ${a + ra * tilt * 0.74} ${-ra * 0.62} L ${b + rb * tilt * 0.74} ${-rb * 0.62}`} stroke={hi} strokeWidth={r * 0.26} opacity="0.5" />
+      <path d={`M ${a + ra * tilt * 0.66} ${ra * 0.72} L ${b + rb * tilt * 0.66} ${rb * 0.72}`} stroke="#000" strokeWidth={r * 0.34} opacity="0.22" />
+    </g>
+  );
+  return (
+    <g transform={`translate(${x} ${y}) rotate(${(Math.atan2(uy, ux) * 180) / Math.PI})`} pointerEvents="none">
+      {part(l * 0.66, l, r * 0.62, cw / 2 + 0.8, "#33363A", "#8A8F94")}
+      {part(l * 0.26, l * 0.7, r * 0.86, r * 0.8, "#4A4E53", "#A4A9AE")}
+      {part(-over, l * 0.3, r, r, "#AEB3B8", "#FFFFFF")}
+      {[-0.7, -0.35, 0, 0.35, 0.7].map((f) => <path key={f} d={`M ${-over + r * tilt * Math.sqrt(1 - f * f) + 1.5} ${r * f} L ${l * 0.3 + r * tilt * Math.sqrt(1 - f * f) - 1.5} ${r * f}`} stroke="#6E747A" strokeWidth="0.7" />)}
+    </g>
+  );
 }
 // boot seen end-on (pointing at the viewer): rounded block, ribs, the cable
 function BootEnd({ x, y, w, h, fill, cw }) {
@@ -5699,7 +5731,7 @@ function PortGlyph({ x, y, kind, label }) {
         </g>
       ) : kind === "oct" ? (
         <g>
-          <circle cx={x} cy={y} r="7.5" fill="#6B4FD8" stroke="#3F2E8A" strokeWidth="1.4" />
+          <circle cx={x} cy={y} r="7.5" fill="#E98A2B" stroke="#9A5410" strokeWidth="1.4" />
           <circle cx={x} cy={y} r="3" fill="#26282B" />
         </g>
       ) : kind === "m12net" ? (
@@ -5746,29 +5778,6 @@ function Spin({ x, y, on, dur = 0.9, children }) {
         {children}
         {on && <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur={`${dur}s`} repeatCount="indefinite" />}
       </g>
-    </g>
-  );
-}
-
-/* a motor shaft seen from the side. A turn shows as the keyway crossing the
- * shaft, narrowing towards the edges, and going round the back. */
-const SHAFT_STEPS = 24;
-function Shaft({ x, y, len, d, on, dur = 0.9 }) {
-  const r = d / 2, at = (deg) => {
-    const a = (deg * Math.PI) / 180, h = Math.max(0, Math.cos(a)) * d * 0.34;
-    return { h, y: r * Math.sin(a) * 0.97 - h / 2 };
-  };
-  const path = Array.from({ length: SHAFT_STEPS + 1 }, (_, i) => at((360 * i) / SHAFT_STEPS - 20));
-  const list = (k) => path.map((p) => +p[k].toFixed(2)).join(";");
-  return (
-    <g transform={`translate(${x}, ${y})`}>
-      <rect x="0" y={-r} width={len} height={d} rx="1.4" fill="#B7BCC2" stroke="#54585C" strokeWidth="0.9" />
-      <rect x="0.6" y={-r * 0.62} width={len - 1.6} height={d * 0.2} fill="#E4E7EA" />
-      <rect x="0.6" y={r * 0.5} width={len - 1.6} height={d * 0.18} fill="#8A9096" />
-      <rect x={len * 0.24} y={path[0].y} width={len * 0.6} height={path[0].h} rx="1" fill="#3A3F45" data-testid="keyway">
-        {on && <animate attributeName="y" values={list("y")} dur={`${dur}s`} repeatCount="indefinite" />}
-        {on && <animate attributeName="height" values={list("h")} dur={`${dur}s`} repeatCount="indefinite" />}
-      </rect>
     </g>
   );
 }
@@ -5852,21 +5861,7 @@ function FreeCompG({ inst, layout, selected, wireMode, pending, moving = false, 
           {d.kind === "conv" && <path d={`M 40 ${H / 2 - 4} h ${W - 80}`} stroke={M.txtDim} strokeWidth="1.4" strokeDasharray="4 3" markerEnd="" />}
         </g>
       );
-      case "motor": {
-        const cy = 41, bx = W - 40; // shaft height, and where the flange starts
-        return (
-          <g>
-            <rect x="0" y={cy - 20} width="10" height="40" rx="2.5" fill="#2A2E33" stroke="#1E2126" strokeWidth="1" />
-            <rect x="6" y={cy - 23} width={bx - 6} height="46" rx="3" fill="#3A3F45" stroke="#1E2126" strokeWidth="1" />
-            {Array.from({ length: 5 }).map((_, i) => (
-              <rect key={i} x="12" y={cy - 18.5 + i * 8.5} width={bx - 18} height="3" rx="1.5" fill="#2A2E33" />
-            ))}
-            <rect x={bx} y={cy - 29} width="10" height="58" rx="1.5" fill="#8A9096" stroke="#54585C" strokeWidth="1" />
-            <rect x={bx + 10} y={cy - 14} width="4" height="28" rx="1" fill="#A3A9AF" stroke="#54585C" strokeWidth="0.8" />
-            <Shaft x={bx + 14} y={cy} len={24} d={12} on={animate} dur={0.9} />
-          </g>
-        );
-      }
+      case "motor": return <MotorFace d={d} on={animate} />;
       case "encf": return (
         <g>
           <circle cx={W / 2} cy={(H - 26) / 2} r={(H - 46) / 2} fill="#B7BCC2" stroke="#7A8086" strokeWidth="1" />
@@ -6174,14 +6169,14 @@ function FreeCompG({ inst, layout, selected, wireMode, pending, moving = false, 
       {face}
       {/* manufacturer wordmark badge on the right side (brand color); the
           to-scale EtherCAT Box faces print it themselves */}
-      {!isEpSpec(d) && <g transform={`translate(${W + 5}, ${H})`}>
+      {!isEpSpec(d) && !isAm(d) && <g transform={`translate(${W + 5}, ${H})`}>
         <text x="0" y="0" fill={brandColor} fontSize="7" fontWeight="800" fontFamily="system-ui"
           transform="rotate(-90)" style={{ letterSpacing: "0.4px" }}>{brand.name}</text>
       </g>}
       {/* backing plates: ground each row of terminals/ports on the housing */}
       {!["wago", "busbar", "switch8", "epbox", "supplybox", "fusebox", "breaker", "disconnect", "valvebank", "scanner", "linaxis", "fan", "cyl", "echain", "spool", "box"].includes(d.kind) && (() => {
         const rows = [];
-        [...geom.pts].sort((a, b) => a.y - b.y).forEach((p) => {
+        geom.pts.filter((p) => !p.face).sort((a, b) => a.y - b.y).forEach((p) => {
           const row = rows.find((r) => Math.abs(r.y - p.y) <= 10 && r.port === !!p.port);
           if (row) { row.pts.push(p); row.y = (row.y + p.y) / 2; }
           else rows.push({ y: p.y, port: !!p.port, pts: [p] });

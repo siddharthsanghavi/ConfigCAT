@@ -24,7 +24,7 @@ export const WIRES = [
   { id: "ecb23", name: "EtherCAT + 24 V hybrid cable, B23 ENP", stroke: "#0D5E3A", w: 5.0, net: "eth", conn: "m12", ec: true },
   { id: "fog",  name: "Glass fiber duplex — SC (ZK109x)", stroke: "#12A5C6", w: 3.2, net: "fo", conn: "sc", ec: true },
   { id: "pofd", name: "POF duplex — versatile link",    stroke: "#F07820", w: 3.2, net: "fo", conn: "vl", ec: true },
-  { id: "oct",  name: "OCT motor cable — One Cable Technology (ZK4704)", stroke: "#6B4FD8", w: 4.2, net: "oct", conn: "m12" },
+  { id: "oct",  name: "OCT motor cable — One Cable Technology (ZK4500 / ZK4704 / ZK4800)", stroke: "#F08A1D", w: 4.2, net: "oct", conn: "m12" },
   { id: "m8s",  name: "M8 3-pin sensor cable (ZK2000-2xxx)", stroke: "#7A5CC4", w: 2.8, conn: "m8" },
   { id: "m12s", name: "M12 A-coded sensor/IO-Link (ZK2000-5xxx)", stroke: "#3E8E8E", w: 3.0, conn: "m12" },
   { id: "m12p", name: "M12 L-coded 24 V power (ZK2020)", stroke: "#6E3B3B", w: 3.6, conn: "m12" },

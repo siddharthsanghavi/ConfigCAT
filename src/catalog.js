@@ -17,6 +17,7 @@ import { MORE, MORE_GROUPS } from "./catalog-more.js";
 import { ELXM, ELXM_GROUPS } from "./catalog-elxm.js";
 import { moreFaces, FACE_GROUPS } from "./catalog-more-faces.js";
 import { PINOUTS, HD_FIX } from "./catalog-pinouts.js";
+import { amCatalog, motorLayout } from "./model/motors.js";
 // TwinSAFE clamp roles (Beckhoff manuals, 2026): clk = the clock (test-pulse)
 // output that feeds a safe input's contact, "Input x+"; the safe input itself
 // is the "Input x−" clamp. usup = an output supply clamp (EK1960 Up1–Up6),
@@ -554,7 +555,7 @@ export const CATALOG = [
   { id: "AX8100", name: "AX8000 Supply Module",   fn: "drv", free: true, kind: "drive", fw: 80, fh: 210, motion: true, io: null, ch: 0, w: 0, ebus: 0, desc: "Multi-axis supply module, feeds DC link to axis modules" },
   { id: "AX8108", name: "AX8000 Axis Module 8A",  fn: "drv", free: true, kind: "drive", fw: 70, fh: 210, motion: true, io: null, ch: 1, w: 0, ebus: 0, desc: "1-axis module, 8 A, OCT" },
   { id: "AX8206", name: "AX8000 2-Axis Module 6A", fn: "drv", free: true, kind: "drive", fw: 70, fh: 210, motion: true, io: null, ch: 2, w: 0, ebus: 0, desc: "2-axis module, 2×6 A, OCT" },
-  { id: "AM8031", name: "Servomotor 1.1 Nm OCT",  fn: "drv", free: true, kind: "motor", fw: 116, fh: 96, motion: true, io: null, ch: 0, w: 0, ebus: 0, desc: "AM8000 synchronous servomotor — One Cable Technology (power + feedback in one OCT cable) or classic U/V/W wiring" },
+  ...amCatalog(), // AM8000 and AM8100 servomotors
   // --- Network infrastructure (beckhoff.com → I/O → infrastructure components) ---
   { id: "CU2008", name: "8-Port Ethernet Switch", fn: "net", free: true, kind: "switch8", fw: 160, fh: 90, io: null, ch: 0, w: 0, ebus: 0, desc: "Unmanaged Gigabit switch, DIN-rail cabinet mount" },
   { id: "CU2005", name: "5-Port Ethernet Switch", fn: "net", free: true, kind: "switch8", nports: 5, fw: 130, fh: 90, io: null, ch: 0, w: 0, ebus: 0, desc: "Unmanaged Gigabit switch, DIN-rail cabinet mount" },
@@ -637,7 +638,7 @@ export const CATALOG = [
   { id: "SIEMENS-3SB-ESTOP", brand: "siemens", name: "SIRIUS E-Stop", fn: "fld", free: true, kind: "estop", fw: 58, fh: 96, io: null, ch: 0, w: 0, ebus: 0, contacts: ["NC", "NC"], safety: true, desc: "22 mm emergency stop, 2 NC" },
   { id: "SIEMENS-3LD", brand: "siemens", name: "SENTRON 3LD Main Switch", fn: "distb", free: true, kind: "disconnect", fw: 84, fh: 108, io: null, ch: 3, w: 0, ebus: 0, desc: "Rotary main/EMERGENCY-OFF disconnect, 3-pole" },
   { id: "SIEMENS-SITOP", brand: "siemens", name: "SITOP PSU 24V 20A", fn: "psu", free: true, kind: "supplybox", fw: 66, fh: 156, io: null, ch: 0, w: 0, ebus: 0, psuV: 24, psuA: 20, desc: "SITOP PSU8200, 3-phase in, 24 V DC 20 A" },
-  { id: "SIEMENS-1FK2", brand: "siemens", name: "1FK2 Servomotor", fn: "drv", free: true, kind: "motor", fw: 116, fh: 96, motion: true, io: null, ch: 0, w: 0, ebus: 0, desc: "Synchronous servomotor (pair with an EtherCAT drive, OCT/classic)" },
+  { id: "SIEMENS-1FK2", brand: "siemens", name: "1FK2 Servomotor", fn: "drv", free: true, kind: "motor", motion: true, io: null, ch: 0, w: 0, ebus: 0, desc: "Synchronous servomotor (pair with an EtherCAT drive, OCT/classic)" },
   // --- Phoenix Contact ---
   { id: "PHOENIX-QUINT", brand: "phoenix", name: "QUINT PSU 24V 20A", fn: "psu", free: true, kind: "supplybox", fw: 66, fh: 156, io: null, ch: 0, w: 0, ebus: 0, psuV: 24, psuA: 20, desc: "QUINT4 power supply, 3-phase, 24 V DC 20 A" },
   { id: "PHOENIX-PLC-RSC", brand: "phoenix", name: "PLC-RSC Relay 24V", fn: "distb", free: true, kind: "relay", fw: 56, fh: 88, io: null, ch: 1, w: 0, ebus: 0, desc: "Pluggable interface relay, 24 V DC coil, 1 CO" },
@@ -674,7 +675,7 @@ export const CATALOG = [
   { id: "ADC-PROSENSE-TMP", brand: "adc", name: "ProSense Temp Transmitter", fn: "fld", free: true, kind: "sensor", fw: 36, fh: 100, io: null, ch: 1, w: 0, ebus: 0, analogOut: true, desc: "RTD temperature transmitter, 4-20 mA" },
   { id: "ADC-FUJI-CONT", brand: "adc", name: "Fuji Contactor 3P", fn: "fld", free: true, kind: "contactor", fw: 84, fh: 104, io: null, ch: 3, w: 0, ebus: 0, desc: "IEC motor contactor, 24 V DC coil" },
   { id: "ADC-MERCURY-DISC", brand: "adc", name: "Mercury Disconnect Switch", fn: "distb", free: true, kind: "disconnect", fw: 84, fh: 108, io: null, ch: 3, w: 0, ebus: 0, desc: "Rotary main disconnect / power shutoff, 3-pole" },
-  { id: "ADC-SURESTEP-MOT", brand: "adc", name: "SureStep Stepper Motor", fn: "drv", free: true, kind: "motor", fw: 110, fh: 96, motion: true, io: null, ch: 0, w: 0, ebus: 0, desc: "NEMA stepper motor (drive from a stepper terminal)" },
+  { id: "ADC-SURESTEP-MOT", brand: "adc", name: "SureStep Stepper Motor", fn: "drv", free: true, kind: "motor", motion: true, io: null, ch: 0, w: 0, ebus: 0, desc: "NEMA stepper motor (drive from a stepper terminal)" },
   // --- Weidmüller ---
   { id: "WEIDMULLER-PRO", brand: "weidmuller", name: "PRO MAX PSU 24V 20A", fn: "psu", free: true, kind: "supplybox", fw: 66, fh: 156, io: null, ch: 0, w: 0, ebus: 0, psuV: 24, psuA: 20, desc: "PRO MAX power supply, 24 V DC 20 A" },
   { id: "WEIDMULLER-TERM", brand: "weidmuller", name: "Klippon Potential Block", fn: "distb", free: true, kind: "busbar", fw: 210, fh: 34, io: null, ch: 8, w: 0, ebus: 0, pol: "24V", desc: "Rail-mount distribution terminal, 8 taps" },
@@ -705,7 +706,7 @@ export const CATALOG = [
   { id: "FESTO-MPA", brand: "festo", name: "MPA Valve Terminal", fn: "fld", free: true, kind: "valvebank", fw: 150, fh: 92, io: null, ch: 8, w: 0, ebus: 0, netport: true, desc: "Modular valve terminal, fieldbus node" },
   { id: "OMRON-E3Z", brand: "omron", name: "E3Z Photoelectric", fn: "fld", free: true, kind: "sensor", fw: 40, fh: 112, io: null, ch: 1, w: 0, ebus: 0, desc: "Photoelectric sensor, PNP, M8/M12" },
   { id: "OMRON-G7Z", brand: "omron", name: "G7Z Power Relay", fn: "fld", free: true, kind: "relay", fw: 62, fh: 96, io: null, ch: 1, w: 0, ebus: 0, desc: "High-power relay, 24 V DC coil" },
-  { id: "KOLLMORGEN-AKM", brand: "kollmorgen", name: "AKM Servomotor", fn: "drv", free: true, kind: "motor", fw: 116, fh: 96, io: null, ch: 0, w: 0, ebus: 0, motion: true, desc: "Synchronous servomotor, pairs with AKD (OCT/classic)" },
+  { id: "KOLLMORGEN-AKM", brand: "kollmorgen", name: "AKM Servomotor", fn: "drv", free: true, kind: "motor", io: null, ch: 0, w: 0, ebus: 0, motion: true, desc: "Synchronous servomotor, pairs with AKD (OCT/classic)" },
 
   /* ===== EXPANDED FAMILY COVERAGE (representative; series ratings are
      exposed as `variants` so one entry covers a whole product line) ===== */
@@ -745,13 +746,13 @@ export const CATALOG = [
   { id: "SMC-D-M9", brand: "smc", name: "D-M9 Cylinder Switch", fn: "fld", free: true, kind: "sensor", fw: 30, fh: 96, io: null, ch: 1, w: 0, ebus: 0, desc: "Solid-state auto switch for cylinders, PNP" },
   // Festo
   { id: "FESTO-CMMT", brand: "festo", name: "CMMT-AS Servo Drive", fn: "drv", free: true, kind: "drive", fw: 92, fh: 210, io: null, ch: 1, w: 0, ebus: 0, motion: true, desc: "CMMT-AS servo drive, EtherCAT-capable" },
-  { id: "FESTO-EMMT", brand: "festo", name: "EMMT-AS Servomotor", fn: "drv", free: true, kind: "motor", fw: 116, fh: 96, io: null, ch: 0, w: 0, ebus: 0, motion: true, desc: "Synchronous servomotor, one-cable capable" },
+  { id: "FESTO-EMMT", brand: "festo", name: "EMMT-AS Servomotor", fn: "drv", free: true, kind: "motor", io: null, ch: 0, w: 0, ebus: 0, motion: true, desc: "Synchronous servomotor, one-cable capable" },
   { id: "FESTO-SPAU", brand: "festo", name: "SPAU Pressure Sensor", fn: "fld", free: true, kind: "sensor", fw: 42, fh: 96, io: null, ch: 1, w: 0, ebus: 0, analogOut: true, desc: "Pressure sensor w/ display, PNP + analog/IO-Link" },
   { id: "FESTO-SFAB", brand: "festo", name: "SFAB Flow Sensor", fn: "fld", free: true, kind: "sensor", fw: 42, fh: 100, io: null, ch: 1, w: 0, ebus: 0, analogOut: true, desc: "Air flow sensor, analog + IO-Link" },
   { id: "FESTO-VAEM", brand: "festo", name: "VAEM Solenoid Driver", fn: "distb", free: true, kind: "box", fw: 60, fh: 96, io: null, ch: 4, w: 0, ebus: 0, ioconn: 4, desc: "Solenoid coil driver module, 24 V DC" },
   // igus
   { id: "IGUS-DRYLIN-ZLW", brand: "igus", name: "drylin ZLW Belt Axis", fn: "drv", free: true, kind: "linaxis", fw: 190, fh: 60, io: null, ch: 0, w: 0, ebus: 0, motion: true, desc: "Motorized toothed-belt linear axis" },
-  { id: "IGUS-MOT-NEMA", brand: "igus", name: "drylin Stepper Motor", fn: "drv", free: true, kind: "motor", fw: 100, fh: 92, io: null, ch: 0, w: 0, ebus: 0, motion: true, desc: "NEMA stepper motor w/ encoder option" },
+  { id: "IGUS-MOT-NEMA", brand: "igus", name: "drylin Stepper Motor", fn: "drv", free: true, kind: "motor", io: null, ch: 0, w: 0, ebus: 0, motion: true, desc: "NEMA stepper motor w/ encoder option" },
   // Leuze
   { id: "LEUZE-PRK", brand: "leuze", name: "PRK Retro-Reflective", fn: "fld", free: true, kind: "sensor", fw: 40, fh: 112, io: null, ch: 1, w: 0, ebus: 0, desc: "Retro-reflective photoelectric sensor, PNP" },
   { id: "LEUZE-IS", brand: "leuze", name: "IS Inductive Sensor", fn: "fld", free: true, kind: "sensor", fw: 36, fh: 112, io: null, ch: 1, w: 0, ebus: 0, desc: "Inductive proximity switch, PNP, M12" },
@@ -763,7 +764,7 @@ export const CATALOG = [
   { id: "SIEMENS-3SE", brand: "siemens", name: "SIRIUS 3SE Position Switch", fn: "fld", free: true, kind: "limit", fw: 52, fh: 96, io: null, ch: 0, w: 0, ebus: 0, desc: "Mechanical position/limit switch" },
   { id: "SIEMENS-3RW", brand: "siemens", name: "SIRIUS 3RW Soft Starter", fn: "fld", free: true, kind: "contactor", fw: 84, fh: 116, io: null, ch: 3, w: 0, ebus: 0, desc: "Soft starter for 3-phase motors, 24 V control" },
   { id: "SIEMENS-SITOP-PSU100", brand: "siemens", name: "SITOP PSU100L 24V", fn: "psu", free: true, kind: "supplybox", fw: 60, fh: 150, io: null, ch: 0, w: 0, ebus: 0, psuV: 24, psuA: 10, desc: "1-phase stabilized supply", variants: [{ s: "0005", d: "24 V / 5 A" }, { s: "0010", d: "24 V / 10 A" }, { s: "0020", d: "24 V / 20 A" }] },
-  { id: "SIEMENS-1FT2", brand: "siemens", name: "1FT2 Servomotor", fn: "drv", free: true, kind: "motor", fw: 116, fh: 96, io: null, ch: 0, w: 0, ebus: 0, motion: true, desc: "Servomotor w/ one-cable connection" },
+  { id: "SIEMENS-1FT2", brand: "siemens", name: "1FT2 Servomotor", fn: "drv", free: true, kind: "motor", io: null, ch: 0, w: 0, ebus: 0, motion: true, desc: "Servomotor w/ one-cable connection" },
   // Phoenix Contact
   { id: "PHOENIX-STEP", brand: "phoenix", name: "STEP POWER PSU", fn: "psu", free: true, kind: "supplybox", fw: 54, fh: 148, io: null, ch: 0, w: 0, ebus: 0, psuV: 24, psuA: 5, desc: "Compact DIN power supply", variants: [{ s: "0003", d: "24 V / 3 A" }, { s: "0005", d: "24 V / 5 A" }, { s: "0010", d: "24 V / 10 A" }] },
   { id: "PHOENIX-VAL", brand: "phoenix", name: "VAL Surge Protection", fn: "distb", free: true, kind: "box", fw: 56, fh: 100, io: null, ch: 0, w: 0, ebus: 0, ioconn: 3, desc: "Surge protective device for power circuits" },
@@ -802,7 +803,7 @@ export const CATALOG = [
   { id: "OMRON-E2E", brand: "omron", name: "E2E Inductive Sensor", fn: "fld", free: true, kind: "sensor", fw: 36, fh: 112, io: null, ch: 1, w: 0, ebus: 0, desc: "Inductive proximity sensor, PNP, M12" },
   { id: "OMRON-F3SG", brand: "omron", name: "F3SG Safety Curtain", fn: "fld", free: true, kind: "curtain", fw: 58, fh: 184, io: null, ch: 0, w: 0, ebus: 0, safety: true, desc: "Type 4 safety light curtain, OSSD" },
   { id: "OMRON-G2R", brand: "omron", name: "G2R Interface Relay", fn: "fld", free: true, kind: "relay", fw: 56, fh: 88, io: null, ch: 1, w: 0, ebus: 0, desc: "Plug-in relay + socket, 24 V DC coil" },
-  { id: "OMRON-1SL", brand: "omron", name: "1S Servomotor", fn: "drv", free: true, kind: "motor", fw: 116, fh: 96, io: null, ch: 0, w: 0, ebus: 0, motion: true, desc: "Sysmac 1S servomotor, one-cable" },
+  { id: "OMRON-1SL", brand: "omron", name: "1S Servomotor", fn: "drv", free: true, kind: "motor", io: null, ch: 0, w: 0, ebus: 0, motion: true, desc: "Sysmac 1S servomotor, one-cable" },
   // AutomationDirect
   { id: "ADC-PROSENSE-PHOTO", brand: "adc", name: "ProSense Photoelectric", fn: "fld", free: true, kind: "sensor", fw: 40, fh: 112, io: null, ch: 1, w: 0, ebus: 0, desc: "Photoelectric sensor, PNP, M12" },
   { id: "ADC-PROSENSE-PRESS", brand: "adc", name: "ProSense Pressure Sensor", fn: "fld", free: true, kind: "sensor", fw: 40, fh: 96, io: null, ch: 1, w: 0, ebus: 0, analogOut: true, desc: "Pressure transmitter, 4-20 mA" },
@@ -1075,13 +1076,16 @@ const x2 = (pins) => pins.flatMap((q) => [{ ...q }, { t: `${q.t || "clamp"} (2nd
 
 // every catalog entry carries a manufacturer; unset → Beckhoff
 CATALOG.forEach((d) => { if (!d.brand) d.brand = "beckhoff"; });
+// a motor is as large as its drawing
+CATALOG.forEach((d) => { if (d.kind === "motor") { const { W, H } = motorLayout(d); d.fw = W; d.fh = H; } });
 
 export const GROUPS = [
   { key: "cplr", title: "Beckhoff · Couplers & Junctions", ids: ["EK1100", "EK1101", "EK1101-0010", "EK1101-0080", "EK1000", "EK1300", "EK1400", "EK1501", "EK1501-0010", "EK1501-0100", "EK1541", "EK1814", "EK1818", "EK1828", "EK1828-0010", "EK1914", "EK1960", "EK1110", "EK1310", "EK1122", "EK1122-0080", "EK1121-0010", "EK1322", "EK1521", "EK1521-0010", "EK1561"] },
   { key: "epc",  title: "Beckhoff · Embedded PCs (rail)", ids: ["CX7000", "CX7031", "CX7050", "CX7051", "CX7080", "CX7291", "CX7293", "CX8010", "CX8030", "CX8031", "CX8050", "CX8051", "CX8080", "CX8090", "CX8091", "CX8093", "CX8095", "CX8110", "CX8180", "CX8190", "CX8191", "CX8200", "CX8210", "CX8280", "CX8290", "CX9020", "CX9240", "CX5120", "CX5130", "CX5140", "CX5230", "CX5240", "CX5330", "CX5340", "CX5620", "CX5630", "CX2033", "CX2043", "CX2042", "CX2062", "CX2072", "CX2100-0004", "CX2100-0014", "CX2100-0022", "CX2100-0024", "CX2100-0904", "CX2100-0914", "CX2500-0030", "CX2500-0031", "CX2500-0060", "CX2500-0061", "CX2500-0062", "CX2500-0070", "CX2500-1060", "CX2500-1061", "CX2500-B310", "CX2500-B510", "CX2500-M310", "CX2500-M510", "CX2500-0021", "CX2550-0010", "CX2550-0020", "CX2550-0179", "CX2550-0279"] },
   { key: "pc",   title: "Beckhoff · Industrial PCs", ids: ["C6015", "C6017", "C6025", "C6030", "C6032", "C6040", "C6650", "C6670", "C6920", "C7015"] },
   { key: "pnl",  title: "Beckhoff · Panels & Panel PCs", ids: ["CP2907", "CP2912", "CP2915", "CP6606", "CP2216"] },
-  { key: "drv",  title: "Beckhoff · Drives & Motors", ids: ["AX5103", "AX5203", "AX8100", "AX8108", "AX8206", "AM8031"] },
+  { key: "drv",  title: "Beckhoff · Drives", ids: ["AX5103", "AX5203", "AX8100", "AX8108", "AX8206"] },
+  { key: "mtr",  title: "Beckhoff · Servomotors", ids: [] },
   { key: "iobox", title: "IP67 I/O Boxes & IO-Link", ids: ["EP1008-0001", "EP1018-0001", "EP1809-0021", "EP2008-0002", "EP2338-0001", "EP2809-0021", "EP3174-0002", "EP3182-1002", "EP4174-0002", "EP5151-0002", "EP6224-2022", "EP7041-0002", "EP7211-0034", "EP7402-0057", "EPP2334-0061", "EQ2339-0022", "MURR-MVK", "MURR-CUBE67", "BALLUFF-BNI", "FESTO-CPX-AP", "TURCK-TBEN", "IFM-AL1350"] },
   { key: "sens", title: "Sensors", ids: ["BANNER-QS18", "BANNER-Q4X", "BANNER-DF", "BALLUFF-BES", "BALLUFF-BOS", "BALLUFF-BIS", "BALLUFF-BMF", "BALLUFF-BTL", "BALLUFF-BNS", "SMC-ISE30", "FESTO-SDE", "LEUZE-HRT", "LEUZE-DCR", "SICK-W4", "SICK-WTB", "SICK-DT35", "SICK-UM30", "SICK-CLV", "SICK-DFS60", "TURCK-BI", "TURCK-NI", "TURCK-PS", "TURCK-RU", "IFM-IG", "IFM-PN", "IFM-SM", "IFM-OGD", "IFM-TN", "OMRON-E3Z", "ADC-PROSENSE-PROX", "ADC-PROSENSE-TMP"] },
   { key: "hmi",  title: "Operators & Signaling", ids: ["BANNER-TL50", "BANNER-K50", "BANNER-WLS15", "EATON-M22-BTN", "EATON-M22-ESTOP", "EATON-M22-SEL", "EATON-M22-PILOT", "SIEMENS-3SU-BTN", "SIEMENS-3SB-ESTOP", "SIEMENS-3SU-PILOT", "SCHNEIDER-XB5-BTN", "SCHNEIDER-XVB"] },
@@ -1136,7 +1140,7 @@ GROUPS.forEach((g) => { if (FACE_GROUPS[g.key]) g.ids.push(...FACE_GROUPS[g.key]
   CATALOG.forEach((d) => {
     if (listed.has(d.id)) return;
     let key;
-    if (["motor", "drive", "linaxis"].includes(d.kind)) key = d.brand === "beckhoff" ? "drv" : "drv3";
+    if (["motor", "drive", "linaxis"].includes(d.kind)) key = d.brand !== "beckhoff" ? "drv3" : d.kind === "motor" ? "mtr" : "drv";
     // a generic box is switchgear unless it says otherwise — safety devices and
     // network kit (gateways, media converters, interface cards) file properly
     else if (d.kind === "box") key = d.safety ? "safe" : d.fn === "net" ? "net" : "sw";

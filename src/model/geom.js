@@ -1,3 +1,4 @@
+import { motorLayout } from "./motors.js";
 import { epLayout, isEpSpec } from "./epbox.js";
 /* Device geometry, no React: housing size, where each connection point
  * sits on a face (pointGeom for rail devices, freeGeom for free-placed
@@ -552,13 +553,7 @@ export function freeGeom(d) {
       clamp(mx * 4, H - 16, "⏚", "pe", "PE — motor earth");
       break;
     }
-    case "motor": {
-      port(16, H / 2 - 10, "OCT", "oct", "OCT — power + feedback from the drive, one cable");
-      const mx = (W - 30) / 4;
-      ["U", "V", "W"].forEach((ph, i) => clamp(30 + mx * (i + 0.5), H - 12, ph, "ac", `${ph} — motor phase (classic wiring)`));
-      clamp(30 + mx * 3.5, H - 12, "⏚", "pe", "PE — motor earth");
-      break;
-    }
+    case "motor": pts.push(...motorLayout(d).pts); break;
     case "switch8": {
       const n = d.nports || 8;
       for (let i = 0; i < n; i++) {

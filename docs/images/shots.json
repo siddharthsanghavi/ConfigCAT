@@ -6,7 +6,7 @@
       "file": "docs/images/hero.png",
       "width": 3360,
       "height": 2000,
-      "kb": 1252,
+      "kb": 1314,
       "caption": "A wired two-station cell: TwinSAFE group, EtherCAT chained through a servo drive, IP67 box and valve terminal"
     },
     {
@@ -14,7 +14,7 @@
       "file": "docs/images/wiring.png",
       "width": 2760,
       "height": 790,
-      "kb": 407,
+      "kb": 471,
       "caption": "Wire tool mid-connection — press two points and the right cable is chosen for you"
     },
     {
@@ -52,9 +52,9 @@
     {
       "scene": "diagram",
       "file": "docs/images/diagram.png",
-      "width": 3674,
+      "width": 3604,
       "height": 1192,
-      "kb": 382,
+      "kb": 397,
       "caption": "Electrical connection diagram, exportable as PDF with a cable schedule"
     },
     {
@@ -62,7 +62,7 @@
       "file": "docs/images/simulate.png",
       "width": 3360,
       "height": 2520,
-      "kb": 1448,
+      "kb": 1511,
       "caption": "Simulate: a TwinCAT master runs the I/O check program; the sensor lights its input LED, the stack light follows the output"
     },
     {
@@ -70,7 +70,7 @@
       "file": "docs/images/ladder.png",
       "width": 3360,
       "height": 2520,
-      "kb": 1450,
+      "kb": 1513,
       "caption": "Ladder MAIN: the photo-eye's input energises rung 0 (green lamp on) and opens rung 1 (red lamp off); power flow is drawn live"
     },
     {
@@ -78,7 +78,7 @@
       "file": "docs/images/fbd.png",
       "width": 3360,
       "height": 2520,
-      "kb": 1467,
+      "kb": 1530,
       "caption": "FBD MAIN: the photo-eye input drives the green lamp directly and the red lamp through a NOT; live values on the wires"
     },
     {
@@ -86,7 +86,7 @@
       "file": "docs/images/sfc.png",
       "width": 3360,
       "height": 2520,
-      "kb": 1440,
+      "kb": 1503,
       "caption": "SFC MAIN: the photo-eye moves the chart from Idle (red lamp) to PartSeen (green lamp); the active step is highlighted live"
     },
     {
@@ -94,7 +94,7 @@
       "file": "docs/images/faults.png",
       "width": 3360,
       "height": 2520,
-      "kb": 1498,
+      "kb": 1561,
       "caption": "Fault injection: the photo-eye is stuck on, so its input reads 1 with nothing in front of it; output 2 is forced on from the canvas (right-click), so the amber lamp lights"
     },
     {
@@ -102,7 +102,7 @@
       "file": "docs/images/trace.png",
       "width": 3360,
       "height": 2520,
-      "kb": 1326,
+      "kb": 1394,
       "caption": "Signal trace: click the photo-eye's output and its conductor lights up through to the EL1008 input, with the process-image address and tag"
     },
     {
@@ -118,7 +118,7 @@
       "file": "docs/images/psu.png",
       "width": 4200,
       "height": 3664,
-      "kb": 2203,
+      "kb": 2369,
       "caption": "Beckhoff PS power supplies (board 09): PS1000, PS2000 (incl. EtherCAT -1001), PS3000 and PS9700 DC/DC, at their real widths"
     },
     {
@@ -126,7 +126,7 @@
       "file": "docs/images/epbox.png",
       "width": 3000,
       "height": 2810,
-      "kb": 828,
+      "kb": 826,
       "caption": "Beckhoff EtherCAT Box IP67 (board 10): 30, 60 and 72 mm housings to scale, EtherCAT IN / OUT at the top, US / UP at the bottom"
     },
     {
@@ -166,7 +166,7 @@
       "file": "docs/images/hmi.png",
       "width": 3360,
       "height": 2200,
-      "kb": 663,
+      "kb": 664,
       "caption": "Bench 1 with its HMI: Start pressed on the panel, Run latched, the pilot lamp, the amber light and the start counter follow"
     },
     {
@@ -182,7 +182,7 @@
       "file": "docs/images/meter.png",
       "width": 3360,
       "height": 2520,
-      "kb": 1392,
+      "kb": 1457,
       "caption": "Multimeter: probes on the EK1100's Up supply read 24 V DC; the panel also logs a live-dead-live test"
     },
     {
@@ -190,7 +190,7 @@
       "file": "docs/images/scope.png",
       "width": 3360,
       "height": 2520,
-      "kb": 1287,
+      "kb": 1353,
       "caption": "Oscilloscope: CH1 on the photo-eye's output while it sees, loses and sees its target"
     },
     {
@@ -198,7 +198,7 @@
       "file": "docs/images/cable-move.png",
       "width": 2112,
       "height": 1738,
-      "kb": 926,
+      "kb": 976,
       "caption": "Moving a cable: pick a plug up off its port; the free ports it fits are ringed and the plug snaps in"
     },
     {
