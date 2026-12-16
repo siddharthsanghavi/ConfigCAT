@@ -243,7 +243,7 @@ function drive(F, s) {
   F.socks.push({ ...M12(45, 85.5, { ro: 7.6, rr: 6.8, rg: 6, ri: 5, ring: 8, hex: 9.8, ins: "orange",
     title: `X20 motor — One Cable Technology (power and feedback): ${PIN.oct}` }), sig: [], ledAt: [], octPin: true });
   F.texts.push(txt(34, 72.6, 2.7, "X20", "middle", 700));
-  [["Drv OK", "live"], ["Rd OCT", "live"], ["Enable", null]].forEach(([t, src], i) => { F.leds.push(led(5, 81.5 + i * 3, src, "g", 0.95)); F.texts.push(txt(6.6, 82.1 + i * 3, 1.5, t, "start")); });
+  [["Drv OK", "live"], ["Rd OCT", "live"], ["Enable", "run"]].forEach(([t, src], i) => { F.leds.push(led(5, 81.5 + i * 3, src, "g", 0.95)); F.texts.push(txt(6.6, 82.1 + i * 3, 1.5, t, "start")); });
   [["Limit", "g"], ["Warning", "y"], ["Error", "r"]].forEach(([t, c], i) => { F.leds.push(led(15.5, 81.5 + i * 3, null, c, 0.95)); F.texts.push(txt(17.1, 82.1 + i * 3, 1.5, t, "start")); });
   F.leds.push(led(21.5, 111.5, "live"), led(37.5, 111.5, "live"));
   F.fields.push(fld(25, 109.4, 9.5, 4.2));

@@ -163,8 +163,15 @@ and exporting documentation. Deliverable: **`Sids-EtherCAT-Configurator.html`**
 - Wiring faults: shorts, back-feed, media mismatches, port↔clamp.
 
 ## 6. Motion animation & powered indicators
-Motors, drives, and linear axes **animate** (spinning rotor / sliding
-carriage) once they are wired to a power + data source. Terminal **LEDs
+A **drive runs** once its network is cabled (a drive terminal: once its
+station has a coupler), and a **motor or linear axis follows the drive it is
+wired to**, through its motor cable or its U / V / W leads. That works from a
+free-standing drive, a drive terminal (EL70xx, EL72xx, EL73xx…) and an
+EtherCAT Box with a motor output (EP7211-0034). Drives show RUN and one
+turning rotor per axis, motors show the shaft's keyway coming round, and
+linear axes run their full stroke. While simulating, a drive runs only when
+it is powered, on the bus and in OP, and its display shows the EtherCAT state
+(`src/model/motion.js`). Terminal **LEDs
 light only when the device actually receives power** — i.e. it sits in a
 coupler/embedded-PC-fed segment before the end cover. Terminals stranded
 past an end cover (or with no coupler in their segment) stay dark.

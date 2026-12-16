@@ -14,6 +14,7 @@ import { loadCurrents } from "./loads.js";
 import { readMeter, meterFuseBlows } from "./meter.js";
 import { createRing } from "./clock.js";
 import { createPlc, starterProgram } from "./plc.js";
+import { axesOf, turningMotors } from "../model/motion.js";
 
 // actuators: momentary buttons follow the pointer; everything else toggles
 export const actuatorKind = (d) => {
@@ -289,7 +290,8 @@ function buildView({ S, Cc, sol, rd, alive, eff, ioVal, st, p, fault, pos, doc, 
     if (d.kind === "supplybox") { v.ok = !!sol.supplyOn[uid]; v.overload = sol.overload?.has(uid); }
     if (Cc.powerPins[uid]) v.powered = !!rd.powered[uid];
     if (d.kind === "drive" || d.kind === "epbox" || d.kind === "valvebank") v.alive = alive.has(uid);
-    if (d.kind === "drive") v.run = v.alive && v.powered && st === "OP";
+    if (d.kind === "drive") v.esm = v.alive ? st : "";
+    if (axesOf(d)) v.run = v.alive && v.powered !== false && st === "OP";
     if (d.kind === "epbox" || (d.kind === "valvebank" && d.netport)) {
       v.ch = {};
       S.chans.filter((c) => c.uid === uid).forEach((c) => { v.ch[c.ch] = c.r === "di" ? !!rd.di[c.key] : !!eff.get(c.key); });
@@ -297,13 +299,10 @@ function buildView({ S, Cc, sol, rd, alive, eff, ioVal, st, p, fault, pos, doc, 
     if (d.kind === "fusebox") v.ok = sol.level(`${uid}:0`) === "p24";
     dev[uid] = v;
   }
-  // motors follow the drive their OCT cable comes from
-  for (const w of doc.wires) {
-    if (wireById[w.type]?.net !== "oct") continue;
-    for (const [a, b] of [[w.a.uid, w.b.uid], [w.b.uid, w.a.uid]]) {
-      if (pos[a]?.d?.kind === "drive" && dev[b] && dev[a]?.run) dev[b].run = true;
-    }
-  }
+  // motors and linear axes follow the drive, drive terminal or EtherCAT Box
+  // their motor cable or U / V / W leads come from
+  const runs = (uid) => (dev[uid] ? !!dev[uid].run : !!term[uid]?.alive && st === "OP");
+  for (const uid of turningMotors(doc.wires, pos, runs)) if (dev[uid]) dev[uid].run = true;
   // rail PSUs
   for (const s of Cc.supplies) if (pos[s.uid]?.d?.psu) term[s.uid] = { ...(term[s.uid] || {}), ok: !!sol.supplyOn[s.uid], overload: sol.overload?.has(s.uid) };
 

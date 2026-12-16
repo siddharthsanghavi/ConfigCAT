@@ -19,6 +19,7 @@ import { BENCHES } from "./model/benches.js";
 import { WORK_ORDERS, workOrderDoc, reportFault, authorWorkOrder, lotoUpdate, flagLoto } from "./model/workorders.js";
 import { proveDead } from "./sim/meter.js";
 import { epFace, isEpSpec } from "./model/epbox.js";
+import { movingParts, axesOf } from "./model/motion.js";
 import HmiPanel from "./sim/HmiPanel.jsx";
 import MachinePanel from "./sim/MachinePanel.jsx";
 import { frameStats, dcDelays } from "@plcsim/ecat/model.js";
@@ -975,12 +976,6 @@ export default function BeckhoffConfigurator() {
     wires.forEach((w) => { s.add(`${w.a.uid}:${w.a.pt}`); s.add(`${w.b.uid}:${w.b.pt}`); });
     return s;
   }, [wires]);
-  // components that have at least one wire connected (→ motion parts animate)
-  const wiredComps = useMemo(() => {
-    const s = new Set();
-    wires.forEach((w) => { s.add(w.a.uid); s.add(w.b.uid); });
-    return s;
-  }, [wires]);
 
   // ---- simulation (PLCSIM engine over the drawn station) ----
   const [simOn, setSimOn] = useState(false);
@@ -1119,6 +1114,9 @@ export default function BeckhoffConfigurator() {
     });
     return s;
   }, [rails]);
+
+  // design mode: drives whose network is cabled, and the motors wired to them
+  const moving = useMemo(() => movingParts({ wires, pos: layout.pos, powered: poweredUids }), [wires, layout, poweredUids]);
 
   // FSoE (Safety over EtherCAT) is a "black channel" protocol: safe I/O
   // (EL1904/EL2904…) only exchange telegrams once a TwinSAFE Logic
@@ -1846,7 +1844,7 @@ export default function BeckhoffConfigurator() {
                 : layout;
               return (
                 <FreeCompG key={f.uid} inst={f} layout={lay} selected={selected === f.uid}
-                  wireMode={wireMode} pending={pending} wired={wiredComps.has(f.uid)}
+                  wireMode={wireMode} pending={pending} moving={moving.has(f.uid)}
                   sim={sv ? sv.dev[f.uid] || {} : null}
                   actuator={simOn && !!actuatorKind(layout.pos[f.uid]?.d)}
                   onSelect={() => { setSelected(f.uid); setSelWire(null); }}
@@ -5633,11 +5631,11 @@ function EpSock({ s }) {
     </g>
   );
 }
-function EpBoxFace({ d, sim }) {
+function EpBoxFace({ d, sim, running = false }) {
   const F = epFace(d);
   const steel = F.tone === "steel";
   const live = !!sim?.alive;
-  const on = (src) => (src === "live" ? live : typeof src === "number" ? !!sim?.ch?.[src] : false);
+  const on = (src) => (src === "live" ? live : src === "run" ? !!sim && running : typeof src === "number" ? !!sim?.ch?.[src] : false);
   const P = steel
     ? { body: "#C3C8CD", edge: "#6F767D", plate: "#D2D6DA", plateEdge: "#8E959C", pocket: "#A6ACB2", cell: "#CBD0D4", line: "#8E959C", txt: "#30353A", ledOff: "#8D949B", ledEdge: "#6F767D", boss: "#B9BEC3" }
     : { body: "#2A2E32", edge: "#0F1113", plate: "#383D42", plateEdge: "#17191C", pocket: "#1A1D20", cell: "#31363B", line: "#17191C", txt: "#E8EBED", ledOff: "#454B47", ledEdge: "#0B0C0D", boss: "#4A5056" };
@@ -5737,7 +5735,45 @@ function PortGlyph({ x, y, kind, label }) {
   );
 }
 
-function FreeCompG({ inst, layout, selected, wireMode, pending, wired, sim = null, actuator = false, onSelect, onDragStart, onPointDown, onPointUp, onHover, onLeave }) {
+/* a mark that turns on the spot. Its children are drawn around 0,0: the outer
+ * group places it and the inner one only rotates. (Rotating about a centre
+ * and setting a transform-origin as well adds the two offsets, which swings
+ * the mark around a point outside the part.) */
+function Spin({ x, y, on, dur = 0.9, children }) {
+  return (
+    <g transform={`translate(${x}, ${y})`}>
+      <g>
+        {children}
+        {on && <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur={`${dur}s`} repeatCount="indefinite" />}
+      </g>
+    </g>
+  );
+}
+
+/* a motor shaft seen from the side. A turn shows as the keyway crossing the
+ * shaft, narrowing towards the edges, and going round the back. */
+const SHAFT_STEPS = 24;
+function Shaft({ x, y, len, d, on, dur = 0.9 }) {
+  const r = d / 2, at = (deg) => {
+    const a = (deg * Math.PI) / 180, h = Math.max(0, Math.cos(a)) * d * 0.34;
+    return { h, y: r * Math.sin(a) * 0.97 - h / 2 };
+  };
+  const path = Array.from({ length: SHAFT_STEPS + 1 }, (_, i) => at((360 * i) / SHAFT_STEPS - 20));
+  const list = (k) => path.map((p) => +p[k].toFixed(2)).join(";");
+  return (
+    <g transform={`translate(${x}, ${y})`}>
+      <rect x="0" y={-r} width={len} height={d} rx="1.4" fill="#B7BCC2" stroke="#54585C" strokeWidth="0.9" />
+      <rect x="0.6" y={-r * 0.62} width={len - 1.6} height={d * 0.2} fill="#E4E7EA" />
+      <rect x="0.6" y={r * 0.5} width={len - 1.6} height={d * 0.18} fill="#8A9096" />
+      <rect x={len * 0.24} y={path[0].y} width={len * 0.6} height={path[0].h} rx="1" fill="#3A3F45" data-testid="keyway">
+        {on && <animate attributeName="y" values={list("y")} dur={`${dur}s`} repeatCount="indefinite" />}
+        {on && <animate attributeName="height" values={list("h")} dur={`${dur}s`} repeatCount="indefinite" />}
+      </rect>
+    </g>
+  );
+}
+
+function FreeCompG({ inst, layout, selected, wireMode, pending, moving = false, sim = null, actuator = false, onSelect, onDragStart, onPointDown, onPointUp, onHover, onLeave }) {
   const t = layout.pos[inst.uid];
   if (!t) return null;
   const { d, geom } = t;
@@ -5752,9 +5788,9 @@ function FreeCompG({ inst, layout, selected, wireMode, pending, wired, sim = nul
     const m = (v) => Math.round(v + (255 - v) * 0.42);
     return `rgb(${m(r)},${m(g)},${m(b)})`;
   })();
-  // motion parts move once powered + wired; while simulating, only when their
-  // drive is powered, on the bus and in OP
-  const animate = sim ? !!sim.run : d.motion && wired;
+  // design mode: see movingParts(); while simulating: the drive is powered, on
+  // the bus and in OP, and a motor follows the drive it is wired to
+  const animate = sim ? !!sim.run : moving;
   const lit = sim?.lit || {};
   const glow = (c) => ({ filter: `drop-shadow(0 0 3px ${c}) drop-shadow(0 0 7px ${c})` });
   const face = (() => {
@@ -5787,16 +5823,26 @@ function FreeCompG({ inst, layout, selected, wireMode, pending, wired, sim = nul
           ))}
           <text x="8" y="14" fill={brandOnDark} fontSize="6.5" fontWeight="800" fontFamily="system-ui">{brand.name}</text>
           <text x="8" y={H - 34} fill="#C9CDD2" fontSize="6.5" fontWeight="700" fontFamily="ui-monospace,monospace">{d.id}</text>
-          <rect x={W * 0.2} y={72} width={W * 0.6} height="12" rx="2" fill={M.winFrame} />
-          <rect x={W * 0.2 + 3} y={75} width="6" height="6" rx="1" fill={sim && !sim.powered ? M.ledOff : sim && !sim.alive ? "#FF3B30" : M.ledOn}>
-            {animate && <animate attributeName="opacity" values="1;0.2;1" dur="0.5s" repeatCount="indefinite" />}
-          </rect>
-          {/* motion indicator — spinning rotor arc when powered + wired */}
-          <g style={{ transformOrigin: `${W / 2}px ${H - 20}px` }}>
-            <circle cx={W / 2} cy={H - 20} r="9" fill="none" stroke="#454A50" strokeWidth="2" />
-            <path d={`M ${W / 2} ${H - 29} A 9 9 0 0 1 ${W / 2 + 9} ${H - 20}`} fill="none" stroke="#7DE24A" strokeWidth="2.5" />
-            {animate && <animateTransform attributeName="transform" type="rotate" from={`0 ${W / 2} ${H - 20}`} to={`360 ${W / 2} ${H - 20}`} dur="0.8s" repeatCount="indefinite" />}
-          </g>
+          <rect x={W * 0.2} y={72} width={W * 0.6} height="12" rx="2" fill="#16242E" stroke="#1E2126" strokeWidth="0.6" />
+          <rect x={W * 0.2 + 3} y={75} width="6" height="6" rx="1" fill={sim && !sim.powered ? M.ledOff : sim && !sim.alive ? "#FF3B30" : M.ledOn} />
+          <text x={W * 0.2 + 12} y={80.2} fill="#8FD3F4" fontSize="5.6" fontWeight="700" fontFamily="ui-monospace,monospace">
+            {sim ? (!sim.powered ? "" : !sim.alive ? "NO BUS" : sim.run ? "RUN" : sim.esm || "") : animate ? "RUN" : ""}
+          </text>
+          {/* one rotor per axis, beside the motor connector: it turns while the drive runs */}
+          {Array.from({ length: Math.min(2, axesOf(d)) }).map((_, i) => {
+            const r = Math.min(8, W / 4 - 11), x = i ? W / 4 - 6 : W * 0.75 + 2;
+            return (
+              <g key={i} data-testid="rotor">
+                <circle cx={x} cy="156" r={r} fill="#2A2E33" stroke="#565D64" strokeWidth="1" />
+                <Spin x={x} y={156} on={animate} dur={0.9}>
+                  <circle r={r * 0.5} fill="#8A9096" />
+                  <rect x={-r * 0.14} y={-r * 0.5} width={r * 0.28} height={r * 0.34} fill="#2A2E33" />
+                  <path d={`M 0 ${-r * 0.76} A ${r * 0.76} ${r * 0.76} 0 0 1 ${r * 0.76} 0`} fill="none" stroke={animate ? "#7DE24A" : "#565D64"} strokeWidth="1.8" strokeLinecap="round" />
+                </Spin>
+                {axesOf(d) > 1 && <text x={x} y={156 + r + 6} fill="#9AA1A8" fontSize="4.6" textAnchor="middle" fontFamily="system-ui">{i ? "axis 2" : "axis 1"}</text>}
+              </g>
+            );
+          })}
         </g>
       );
       case "switch8": case "conv": return (
@@ -5806,26 +5852,21 @@ function FreeCompG({ inst, layout, selected, wireMode, pending, wired, sim = nul
           {d.kind === "conv" && <path d={`M 40 ${H / 2 - 4} h ${W - 80}`} stroke={M.txtDim} strokeWidth="1.4" strokeDasharray="4 3" markerEnd="" />}
         </g>
       );
-      case "motor": return (
-        <g>
-          {/* flange + housing + shaft */}
-          <rect x="0" y="14" width="14" height={H - 42} rx="2" fill="#8A9096" stroke="#54585C" strokeWidth="1" />
-          <rect x="14" y="20" width={W - 44} height={H - 54} rx="6" fill="#3A3F45" stroke="#1E2126" strokeWidth="1" />
-          {Array.from({ length: 5 }).map((_, i) => (
-            <rect key={i} x="20" y={26 + i * (H - 66) / 5} width={W - 56} height="3" rx="1.5" fill="#2A2E33" />
-          ))}
-          <rect x={W - 30} y={H / 2 - 14} width="26" height="8" rx="3" fill="#B7BCC2" stroke="#54585C" strokeWidth="1" />
-          {/* rotor disc — spins when powered + wired */}
+      case "motor": {
+        const cy = 41, bx = W - 40; // shaft height, and where the flange starts
+        return (
           <g>
-            <circle cx="7" cy={H / 2 - 7} r="6" fill="#54585C" stroke="#2A2E33" strokeWidth="0.8" />
-            <g style={{ transformOrigin: `7px ${H / 2 - 7}px` }}>
-              <line x1="7" y1={H / 2 - 12} x2="7" y2={H / 2 - 2} stroke="#C9CDD2" strokeWidth="1.4" />
-              {animate && <animateTransform attributeName="transform" type="rotate" from={`0 7 ${H / 2 - 7}`} to={`360 7 ${H / 2 - 7}`} dur="0.9s" repeatCount="indefinite" />}
-            </g>
+            <rect x="0" y={cy - 20} width="10" height="40" rx="2.5" fill="#2A2E33" stroke="#1E2126" strokeWidth="1" />
+            <rect x="6" y={cy - 23} width={bx - 6} height="46" rx="3" fill="#3A3F45" stroke="#1E2126" strokeWidth="1" />
+            {Array.from({ length: 5 }).map((_, i) => (
+              <rect key={i} x="12" y={cy - 18.5 + i * 8.5} width={bx - 18} height="3" rx="1.5" fill="#2A2E33" />
+            ))}
+            <rect x={bx} y={cy - 29} width="10" height="58" rx="1.5" fill="#8A9096" stroke="#54585C" strokeWidth="1" />
+            <rect x={bx + 10} y={cy - 14} width="4" height="28" rx="1" fill="#A3A9AF" stroke="#54585C" strokeWidth="0.8" />
+            <Shaft x={bx + 14} y={cy} len={24} d={12} on={animate} dur={0.9} />
           </g>
-          <text x={(W - 30) / 2 + 14} y={H - 26} fill="#C9CDD2" fontSize="5.6" fontWeight="700" textAnchor="middle" fontFamily="ui-monospace,monospace">{d.id}</text>
-        </g>
-      );
+        );
+      }
       case "encf": return (
         <g>
           <circle cx={W / 2} cy={(H - 26) / 2} r={(H - 46) / 2} fill="#B7BCC2" stroke="#7A8086" strokeWidth="1" />
@@ -5979,7 +6020,7 @@ function FreeCompG({ inst, layout, selected, wireMode, pending, wired, sim = nul
           ))}
         </g>
       );
-      case "epbox": if (isEpSpec(d)) return <EpBoxFace d={d} sim={sim} />; return (
+      case "epbox": if (isEpSpec(d)) return <EpBoxFace d={d} sim={sim} running={animate} />; return (
         <g>
           <rect x="0" y="0" width={W} height={H} rx="6" fill="#2B2F33" stroke="#15181B" strokeWidth="1" />
           <rect x="0" y="0" width={W} height="12" rx="6" fill={brandColor} opacity="0.9" />
@@ -6057,10 +6098,12 @@ function FreeCompG({ inst, layout, selected, wireMode, pending, wired, sim = nul
         <g>
           <rect x="30" y={H / 2 - 8} width={W - 34} height="16" rx="3" fill="#B7BCC2" stroke="#7A8086" strokeWidth="1" />
           <rect x="2" y={H / 2 - 16} width="30" height="32" rx="3" fill="#54585C" stroke="#2A2E33" strokeWidth="1" />
-          {/* carriage slides along the axis when powered + wired */}
+          {/* the carriage runs the stroke, easing in and out at both ends */}
           <g>
-            <rect x={W * 0.45} y={H / 2 - 12} width="26" height="24" rx="2" fill="#3A3F45" />
-            {animate && <animateTransform attributeName="transform" type="translate" values={`0 0; ${W * 0.28} 0; 0 0`} dur="2.2s" repeatCount="indefinite" />}
+            <rect x="38" y={H / 2 - 12} width="26" height="24" rx="2" fill="#3A3F45" stroke="#1E2126" strokeWidth="0.8" />
+            {[[42, -8], [56, -8], [42, 5], [56, 5]].map(([x, y]) => <circle key={`${x}${y}`} cx={x + 2} cy={H / 2 + y + 1.5} r="1.6" fill="#8A9096" />)}
+            {animate && <animateTransform attributeName="transform" type="translate" values={`0 0; ${W - 76} 0; ${W - 76} 0; 0 0; 0 0`} dur="4s"
+              keyTimes="0; 0.42; 0.5; 0.92; 1" calcMode="spline" keySplines="0.45 0 0.55 1; 0 0 1 1; 0.45 0 0.55 1; 0 0 1 1" repeatCount="indefinite" />}
           </g>
         </g>
       );
