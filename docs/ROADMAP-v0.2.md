@@ -252,6 +252,11 @@ Three tiers, from safest to most powerful.
   order) plus a GVL with `AT %I*` / `%Q*` variables named from the design's
   device tags, so the design opens in XAE with I/O already declared and
   linkable.
+- *Done 2026-12-16 by another route:* the AutomationML export ("AML" in the
+  toolbar, `src/model/aml.js`) carries the I/O tree, the cabling and a linked
+  variable per channel, in the documented format TwinCAT 3.1.4024 and later
+  imports. Checked against the CAEX schema and the layout of a file TwinCAT
+  wrote; the import itself still has to be tried on a PC with XAE.
 - Read an existing `.tsproj` back into a design.
 - **Needs a real sample project from you.** The XAE file schema is not
   publicly documented well enough to write it from memory, and a wrong

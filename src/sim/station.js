@@ -82,7 +82,7 @@ export function freeSlaveChannels(d, pts) {
   return out;
 }
 
-const isSlaveKind = (d) => d.kind === "epbox" || d.kind === "drive" || (d.kind === "valvebank" && d.netport);
+export const isSlaveKind = (d) => d.kind === "epbox" || d.kind === "drive" || (d.kind === "valvebank" && d.netport);
 
 /**
  * Build the EtherCAT view of a design.

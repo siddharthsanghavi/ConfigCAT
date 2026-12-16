@@ -133,7 +133,9 @@ cp dist/index.html Sids-EtherCAT-Configurator.html
   every LED, lamp, coil and short circuit. See [FEATURES §11](FEATURES.md#11-simulate-v02-dev).
 - **Projects** — named saves in the browser, plus JSON save/import.
 - **Exports** — Excel BOM (spreadsheet), PDF wiring diagram, PNG of the
-  panel and of the topology, and a TwinCAT-style XML device list.
+  panel and of the topology, a TwinCAT-style XML device list, and an
+  **AutomationML** file with stations, cabling, channels and PLC variables
+  for TwinCAT 3 and EPLAN *(v0.2-dev)*.
 
 See **[FEATURES.md](FEATURES.md)** for the full list and roadmap.
 

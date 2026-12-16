@@ -360,6 +360,20 @@ export const SCENES = [
     ],
   },
   {
+    name: "aml",
+    doc: CELL,
+    viewport: { width: 1840, height: 1000 },
+    steps: [
+      { wires: CELL_WIRES },
+      { wireMode: false },
+      { press: "AML" },
+      { expect: { text: "AutomationML export" } },
+      { wait: 300 },
+      { shot: { name: "aml", region: "[data-testid=\"aml\"]",
+        caption: "AutomationML export: the stations, slots, cables, channels and PLC variables of the drawing in the format TwinCAT 3 and EPLAN import" } },
+    ],
+  },
+  {
     name: "psu",
     doc: { name: "Power supplies", wires: [], free: [], rails: [
       rail("r1", ["PS1111-2402-0002", "PS1111-2403-0000", "PS1111-2403-0002", "PS1061-2405-0000", "PS1021-2405-0000", "PS1061-2410-0000", "PS1011-2410-0000", "PS1061-2420-0000", "PS1011-2420-0000"], "a"),

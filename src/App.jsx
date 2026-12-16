@@ -14,6 +14,7 @@ import { buildStation, railPointRole, freeSlaveChannels } from "./sim/station.js
 import { buildCircuit } from "./sim/electrical.js";
 import { traceSignal } from "./sim/trace.js";
 import { checkoutRows, checkoutSummary, checkoutCsv } from "./model/checkout.js";
+import { amlModel, amlRows, amlXml } from "./model/aml.js";
 import { buildDoc } from "./model/build.js";
 import { BENCHES } from "./model/benches.js";
 import { WORK_ORDERS, workOrderDoc, reportFault, authorWorkOrder, lotoUpdate, flagLoto } from "./model/workorders.js";
@@ -455,6 +456,8 @@ export default function BeckhoffConfigurator() {
   // M5 signal trace: click a point to follow its conductor to the PLC
   const [traceOn, setTraceOn] = useState(false);
   const [ckOpen, setCkOpen] = useState(false);
+  const [amlOpen, setAmlOpen] = useState(false);
+  const [amlVars, setAmlVars] = useState("all"); // which PLC variables the AutomationML file gets
   const [benchOpen, setBenchOpen] = useState(false);
   const [hmiOn, setHmiOn] = useState(false);
   const [machOn, setMachOn] = useState(false);
@@ -1048,6 +1051,20 @@ export default function BeckhoffConfigurator() {
       return checkoutRows(st, buildCircuit(doc, byId, layout.pos, wireById, st), layout.pos);
     } catch { return []; }
   }, [ckOpen, doc.rails, doc.wires, doc.free, layout, sim.station]); // eslint-disable-line react-hooks/exhaustive-deps
+  const aml = useMemo(() => {
+    if (!amlOpen) return null;
+    try {
+      const st = buildStation(doc, byId, layout.pos, wireById);
+      const rows = checkoutRows(st, buildCircuit(doc, byId, layout.pos, wireById, st), layout.pos);
+      return amlModel({ ...doc, name: projName }, byId, layout.pos, wireById, st, { vars: amlVars, brandName, fields: Object.fromEntries(rows.map((r) => [r.key, r.field])) });
+    } catch { return null; }
+  }, [amlOpen, amlVars, projName, doc, layout]); // eslint-disable-line react-hooks/exhaustive-deps
+  const exportAml = () => {
+    const file = `${slug(projName)}.aml`;
+    const writer = { name: "Sid's EtherCAT Configurator", id: "sids-ethercat-configurator", url: "https://github.com/siddharthsanghavi/ConfigCAT", version: APP_VERSION };
+    download(file, amlXml(aml, { writer, file }), "application/automationml-aml+xml");
+    showFlash(`Saved ${file}`);
+  };
   const setCheck = (key, patch) => update((d) => {
     const prev = d.checkout?.[key] || {};
     const next = { ...prev, ...patch, at: new Date().toISOString().slice(0, 16).replace("T", " ") };
@@ -1427,6 +1444,7 @@ export default function BeckhoffConfigurator() {
           <button style={S.btnGhost} onClick={exportPng} title="Export the station drawing as PNG">PNG</button>
           <button style={S.btnGhost} onClick={exportXlsx} title="Export the BOM as an Excel spreadsheet">Excel</button>
           <button style={S.btnGhost} onClick={exportXml} title="Export a TwinCAT-style device list (compare against EtherCAT > Scan)">XML</button>
+          <button style={S.btnGhost} onClick={() => setAmlOpen(true)} title="Export the EtherCAT stations, channels and variables for TwinCAT 3 or EPLAN (AutomationML)">AML</button>
           <button style={S.btnGhost} onClick={() => setDiagOpen(true)} title="Generate a compact electrical connection diagram">Diagram</button>
           <button style={S.btnGhost} onClick={() => setCkOpen(true)} title="Commissioning sheet: walk every I/O channel, record pass / fail">I/O checkout</button>
           <button style={{ ...S.btnGhost, ...(view === "panel" ? S.btnOn : null) }} onClick={() => setView((v) => (v === "panel" ? "wiring" : "panel"))} title="Lay the rails out to scale in a Rittal or SCE enclosure">Panel</button>
@@ -2303,6 +2321,7 @@ export default function BeckhoffConfigurator() {
           onForce={(key) => { const f = sim.forces[key]; sim.setForce(key, f === undefined ? true : f === true ? false : null); }}
           onClose={() => setCkOpen(false)} />
       )}
+      {amlOpen && <AmlModal model={aml} vars={amlVars} setVars={setAmlVars} onSave={exportAml} onClose={() => setAmlOpen(false)} />}
       {diagOpen && <DiagramModal rails={rails} free={free} wires={wires} layout={layout} onClose={() => setDiagOpen(false)} />}
       {topoOpen && <TopologyModal rails={rails} free={free} wires={wires} pos={layout.pos} onClose={() => setTopoOpen(false)} />}
       {aboutOpen && <AboutModal onClose={() => setAboutOpen(false)} />}
@@ -5353,6 +5372,56 @@ function DiagramSvg({ dref, width, height, nodes, edges, layout, NODE_PAD, NODES
     </svg>
   );
 }
+/* AutomationML export: what goes into the file, before it is saved */
+function AmlModal({ model, vars, setVars, onSave, onClose }) {
+  const rows = model ? amlRows(model) : [];
+  const empty = !model || (!model.stations.length && !model.cpu.uid);
+  const nets = model && model.nets.length > 1;
+  const cell = { padding: "5px 8px", borderBottom: `1px solid ${C.line}`, fontSize: 12.5, textAlign: "left", verticalAlign: "top" };
+  return (
+    <div style={S.modalWrap} onClick={onClose}>
+      <div data-testid="aml" style={{ ...S.modal, width: 900, maxWidth: "96vw" }} onClick={(e) => e.stopPropagation()}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8, flexWrap: "wrap" }}>
+          <span style={{ ...S.inspId, fontSize: 16, marginRight: "auto" }}>AutomationML export</span>
+          <select value={vars} onChange={(e) => setVars(e.target.value)} style={S.btnGhost} aria-label="Variables in the file">
+            <option value="all">Variables: every channel</option>
+            <option value="wired">Variables: wired channels</option>
+            <option value="none">No variables</option>
+          </select>
+          <button data-testid="aml-save" style={{ ...S.btnGhost, ...(empty ? { opacity: 0.4 } : S.btnOn) }} disabled={empty} onClick={onSave}>Save .aml file</button>
+          <button style={S.btnGhost} onClick={onClose}>&#10005; Close</button>
+        </div>
+        <div style={{ fontSize: 12.5, color: C.muted, marginBottom: 10 }}>
+          For TwinCAT 3 (Build 4024 or later): right-click the TwinCAT project in the Solution Explorer and choose Import AutomationML. EPLAN Electric P8 reads the same format.
+        </div>
+        {empty ? <div style={{ padding: 20, color: C.muted }}>Nothing to export yet. Put a coupler or an embedded PC on a rail first.</div> : (
+          <table style={{ borderCollapse: "collapse", width: "100%" }}>
+            <thead><tr style={{ fontSize: 11.5, color: C.muted }}>
+              {["Station", "Terminals in its slots", "Cable comes from", ...(nets ? ["Network"] : []), "Variables"].map((h) => <th key={h} scope="col" style={{ ...cell, fontWeight: 600 }}>{h}</th>)}
+            </tr></thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.name}>
+                  <td style={{ ...cell, fontWeight: 700, whiteSpace: "nowrap" }}>{r.name}</td>
+                  <td style={{ ...cell, color: r.n ? C.ink : C.muted }}>{r.n ? r.parts.join(", ") : "–"}</td>
+                  <td style={{ ...cell, color: r.from ? C.ink : C.muted }}>{r.from || (r.loose ? "not cabled" : "–")}</td>
+                  {nets && <td style={cell}>{r.net || "–"}</td>}
+                  <td style={{ ...cell, color: r.vars ? C.ink : C.muted }}>{r.vars || "–"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        {!empty && model.notes.length > 0 && (
+          <ul style={{ margin: "12px 0 0", paddingLeft: 18, fontSize: 12.5, color: C.ink }}>
+            {model.notes.map((n) => <li key={n} style={{ marginBottom: 4 }}>{n}</li>)}
+          </ul>
+        )}
+      </div>
+    </div>
+  );
+}
+
 /* --- I/O checkout (M5): the commissioning sheet. One row per mapped channel
  * with its field wiring; while simulating, inputs show live and outputs can be
  * forced from the row. Pass / fail and notes save with the project. ---- */

@@ -307,6 +307,22 @@ brand's color) on its right side. Note: these are name-in-color badges,
   Category) and a Cables sheet.
 - **PNG** of the station, **PDF** wiring diagram, **XML** TwinCAT-style
   device list (variant-aware).
+- **AutomationML (.aml)** for TwinCAT 3 (Build 4024 and later, *Import
+  AutomationML…* on the TwinCAT project) and EPLAN Electric P8
+  (`src/model/aml.js`). The file holds the CPU, every coupler with its
+  terminals slot by slot, EtherCAT Boxes and drives, the cables from plug to
+  plug (`X2 OUT` → `X1 IN`), the channels, and a PLC variable per channel
+  with what is wired to it as the comment. The window shows the stations and
+  says what is left out or assumed before the file is saved.
+  - Format: CAEX 2.15 with the AR APC 1.3 libraries, laid out as TwinCAT
+    3.1.4024 writes it. Files are checked against the official CAEX schema;
+    **importing one into TwinCAT has not been tried yet.**
+  - A variable is linked to its channel only where TwinCAT's name for the
+    process data is known (`Channel 3^Input`, `AI Standard Channel 1^Value`).
+    Others go into the file unlinked, and the window names the terminals.
+  - Left out, because the exchange covers EtherCAT and K-bus only: stations
+    behind a fieldbus coupler, terminals without a coupler, a second
+    controller. TwinSAFE parts are in without their safe signals.
 - **Undo/redo** (Ctrl+Z/Y), duplicate, delete, Escape to cancel.
 
 ## 10. Developer tooling
@@ -499,7 +515,7 @@ Network / EtherCAT
     coupler/terminal incompatibilities.
 22. **Scan-compare** — import a real TwinCAT `EtherCAT > Scan` and diff
     against the design (missing / extra / mismatched); closes the loop on
-    the existing XML device-list export.
+    the existing XML and AutomationML exports.
 
 Documentation / export
 23. **Cable schedule (from–to list)** — wire#, from device.point, to
