@@ -1,5 +1,6 @@
-/* Motors, drawn at an angle from the front as in Beckhoff's pictures: flange
- * and shaft facing the viewer, the body running back, the connector on top.
+/* Motors, lying flat and seen from the side like the side view in Beckhoff's
+ * dimension drawings: shaft to the left, the housing behind the flange, the
+ * connector on top, turned to point away from the shaft.
  *
  * Beckhoff AM8000 (100…480 V AC) and AM8100 (24…48 V DC):
  *  - sizes: the dimension drawing of each flange size in the AM8000 manual
@@ -7,64 +8,57 @@
  *  - torque, current, speed, length, connector: the product page of each motor;
  *  - contacts: the manual's pin tables and pin views of the itec, M23 and M40
  *    connectors;
- *  - seal, flange screws, warning label, shape of the connector elbow and
- *    colours: by eye from the product pictures.
+ *  - type plate: its layout from the manual, its place from photos;
+ *  - shading, plug and the metal sleeve's details: by eye from pictures. The
+ *    housing is dark grey, similar to RAL 7016 (product pages).
  * Motors of other makers get the same drawing with plain, typical sizes.
  *
- * The drawing is a parallel projection of the measured body. X runs right
- * along the flange, Y down, Z from the flange face to the rear. Everything is
- * kept in flange millimetres: one mm of depth simply shifts a point by
- * (SX, SY), so discs stay circles and one matrix turns it all into pixels. */
-const RAD = Math.PI / 180, AZ = 32 * RAD, EL = 18 * RAD;
-const EX = [Math.cos(AZ), Math.sin(AZ) * Math.sin(EL)];
-const EY = [0, Math.cos(EL)];
-const EZ = [Math.sin(AZ), -Math.cos(AZ) * Math.sin(EL)];
-export const SX = EZ[0] / EX[0], SY = (EZ[1] - EX[1] * SX) / EY[1];
-const DEPTH = Math.hypot(EZ[0], EZ[1]); // length of one mm of depth on screen
-const TILT = Math.cos(AZ) * Math.cos(EL); // how round a disc on the axis looks
-// a surface whose normal points along (nx, ny) within the flange plane faces the viewer
-export const facesViewer = (nx, ny) => nx * Math.sin(AZ) * Math.cos(EL) - ny * Math.sin(EL) > 0;
+ * Everything is in mm: X from the flange face to the rear (the shaft is
+ * negative), Y down from the motor axis; `k` turns it into pixels. */
+const RAD = Math.PI / 180;
 
-/* f: flange square, r its corner radius, t its thickness · pilot [Ø, height],
- * rim: inner Ø of its raised edge · bc, hole: bolt circle and hole Ø ·
+/* f: flange square, r its corner radius, t its thickness · pilot: centring
+ * collar [Ø, height] · bc, hole, holes: bolt circle, hole Ø and number ·
  * shaft [Ø, length] · key [width, length, gap to the shaft end, height] ·
- * con: connector centre from the rear · c / c2: depth of the stepped corner
- * channels along the stator / the rear housing [top, bottom], changing between
- * step[0] and step[1] from the rear · pocket [depth, from, to]: deeper channel
- * behind the flange that leaves room for the screw heads · cap: rear cover ·
- * raise: how much higher the rear housing is · label: where the warning label
- * starts · k: px per mm (large motors are drawn smaller to stay manageable) */
+ * con: connector centre from the rear · c / c2: height of the channels along
+ * the corners, stator / rear housing [top, bottom], changing between step[0]
+ * and step[1] from the rear · pocket [height, from, to]: deeper channel behind
+ * the flange that leaves room for the screw heads · cap: rear cover · raise:
+ * how much higher the rear housing is · eyes: lifting eyes [from the flange
+ * face, from the rear] · k: px per mm (large motors are drawn smaller to stay
+ * manageable) */
 export const AM_FLANGE = {
-  F1: { f: 40, r: 2, t: 5.5, pilot: [30, 2.5], rim: 0, bc: 46, hole: 4.3, holes: 2, shaft: [8, 25], key: [3, 12, 4, 1.2], bore: 3, con: 15, c: [0, 7.45], c2: [6, 5.4], step: [47, 41], cap: 1, raise: 6, label: 8, k: 1.3 },
-  F2: { f: 58, r: 3, t: 7, pilot: [40, 2], rim: 35.2, bc: 63, hole: 5.5, shaft: [9, 20], key: [3, 12, 4, 1.2], bore: 3, con: 23.5, c: [11.2, 11.2], c2: [9, 9], step: [45, 38], cap: 4, label: 14, k: 1.2 },
-  F3: { f: 72, r: 4, t: 7, pilot: [60, 2.5], rim: 54.8, bc: 75, hole: 6, shaft: [14, 30], key: [5, 20, 5, 2], bore: 5, con: 23.5, c: [11.9, 11.9], c2: [9.5, 9.5], step: [48.4, 41.4], pocket: [15.2, 19.1, 23], cap: 4, label: 25, k: 1.1 },
-  F4: { f: 87, r: 6, t: 8, pilot: [80, 3], rim: 74, bc: 100, hole: 7, shaft: [19, 40], key: [6, 30, 5, 2.5], bore: 6, con: 24.5, c: [14.1, 14.1], c2: [10.9, 10.9], step: [46, 39], cap: 4.9, label: 18, k: 1 },
-  F5: { f: 104, r: 8, t: 9, pilot: [95, 3.5], rim: 88.8, bc: 115, hole: 9, shaft: [24, 50], key: [8, 40, 5, 3], bore: 8, con: 24.5, c: [19.3, 19.3], c2: [15.2, 15.2], step: [46, 39], cap: 5, label: 22, k: 0.9 },
-  F6: { f: 142, r: 9, t: 12, pilot: [130, 3.5], rim: 123.6, bc: 165, hole: 11, shaft: [32, 58], key: [10, 45, 6.5, 3], bore: 12, con: 28.5, c: [22, 22], c2: [17.4, 17.4], step: [56.3, 49.4], cap: 5.4, label: 36, k: 0.75 },
-  F7: { f: 194, r: 10, t: 14, pilot: [180, 4], rim: 171.6, bc: 215, hole: 13.5, shaft: [38, 80], key: [10, 70, 5, 3], bore: 12, con: 29.5, c: [31.5, 31.5], c2: [27.7, 27.7], step: [57.5, 50.3], cap: 6.7, label: 60, k: 0.62 },
+  F1: { f: 40, r: 2, t: 5.5, pilot: [30, 2.5], bc: 46, hole: 4.3, holes: 2, shaft: [8, 25], key: [3, 12, 4, 1.2], con: 15, c: [0, 7.45], c2: [6, 5.4], step: [47, 41], cap: 1, raise: 6, k: 1.3 },
+  F2: { f: 58, r: 3, t: 7, pilot: [40, 2], bc: 63, hole: 5.5, shaft: [9, 20], key: [3, 12, 4, 1.2], con: 23.5, c: [11.2, 11.2], c2: [9, 9], step: [45, 38], cap: 4, k: 1.2 },
+  F3: { f: 72, r: 4, t: 7, pilot: [60, 2.5], bc: 75, hole: 6, shaft: [14, 30], key: [5, 20, 5, 2], con: 23.5, c: [11.9, 11.9], c2: [9.5, 9.5], step: [48.4, 41.4], pocket: [15.2, 19.1, 23], cap: 4, k: 1.1 },
+  F4: { f: 87, r: 6, t: 8, pilot: [80, 3], bc: 100, hole: 7, shaft: [19, 40], key: [6, 30, 5, 2.5], con: 24.5, c: [14.1, 14.1], c2: [10.9, 10.9], step: [46, 39], cap: 4.9, k: 1 },
+  F5: { f: 104, r: 8, t: 9, pilot: [95, 3.5], bc: 115, hole: 9, shaft: [24, 50], key: [8, 40, 5, 3], con: 24.5, c: [19.3, 19.3], c2: [15.2, 15.2], step: [46, 39], cap: 5, k: 0.9 },
+  F6: { f: 142, r: 9, t: 12, pilot: [130, 3.5], bc: 165, hole: 11, shaft: [32, 58], key: [10, 45, 6.5, 3], con: 28.5, c: [22, 22], c2: [17.4, 17.4], step: [56.3, 49.4], cap: 5.4, k: 0.75 },
+  F7: { f: 194, r: 10, t: 14, pilot: [180, 4], bc: 215, hole: 13.5, shaft: [38, 80], key: [10, 70, 5, 3], con: 29.5, c: [31.5, 31.5], c2: [27.7, 27.7], step: [57.5, 50.3], cap: 6.7, eyes: [44, 82.5], k: 0.62 },
 };
 
-/* The rotatable connector ("power box"): an elbow on a square base, turned to
- * point backwards. base [side, height] · neck [side, up to height] · w: half
- * width of the elbow's front · d: barrel Ø · ax: height of its axis above the
- * motor · fwd / back: reach from its centre towards the cable / the flange ·
- * ring [Ø, length] · plug: mating plug [Ø, length] (by eye) · pins: the
- * manual's pin view as [number, x, y] in shares of the radius, plus a place
- * for the name where the contacts sit close together */
+/* The rotatable connector: an elbow on a square base. base [length, height] ·
+ * foot [length, up to height]: the round foot of the itec elbow · cut [length,
+ * from height]: corners cut out of the base for its screws · screw [length,
+ * height] · d: barrel Ø · ax: height of its axis above the motor · fwd / back:
+ * reach from its centre towards the cable / the other way · round: radius of
+ * the elbow · ring [Ø, length] · plug: mating plug [Ø, length] (by eye) ·
+ * pins: the manual's pin view as [number, x, y] in shares of the radius, plus
+ * a place for the name where the contacts sit close together */
 export const AM_CONN = {
   itec: {
-    name: "itec", base: [25, 8], w: 8.6, d: 20, ax: 15.1, fwd: 32.5, back: 9, ring: [18, 11.5], plug: [19, 44],
+    name: "itec", base: [25, 8], foot: [13, 13.1], screw: [4.5, 2], d: 20, ax: 15.1, fwd: 32.5, back: 9, round: 5.2, ring: [18, 11.5], plug: [19, 44],
     pins: { U: ["A", -0.5, -0.5], W: ["B", 0, -0.71], V: ["C", 0.5, -0.5], "BR+": ["1", 0.78, 0], "BR−": ["2", 0.55, 0.55], "OCT+": ["3", -0.55, 0.55], "OCT−": ["4", -0.78, 0], "⏚": ["⏚", 0, 0.78] },
     blind: [[0, 0]],
   },
   M23: {
-    name: "M23 speedtec", base: [25, 3], neck: [21, 10], w: 9.6, d: 28.4, ax: 27.15, fwd: 24.5, back: 13, ring: [22, 18.2], plug: [26, 52],
+    name: "M23 speedtec", base: [25, 15.3], cut: [6.3, 6.1], screw: [4.8, 2.1], d: 28.4, ax: 27.15, fwd: 24.5, back: 13, round: 9.8, ring: [22, 18.2], plug: [26, 52],
     // the four small contacts are spread a little so that each can be wired
     pins: { U: ["A", -0.66, -0.06], V: ["B", -0.34, -0.6], W: ["C", 0.34, -0.6], "⏚": ["D", 0.66, -0.06], "OCT−": ["E", 0.42, 0.46, 0.46, 0.27], "BR+": ["G", 0, -0.02, 0, -0.2], "OCT+": ["H", 0, 0.72, 0, 0.54], "BR−": ["L", -0.42, 0.46, -0.46, 0.27] },
     blind: [[0, 0.34]],
   },
   M40: {
-    name: "M40 speedtec", base: [37.7, 5], neck: [32, 15.5], w: 15.6, d: 45.8, ax: 38.9, fwd: 48.5, back: 20.1, ring: [38, 23.4], plug: [44, 62],
+    name: "M40 speedtec", base: [40.5, 16.2], cut: [9.4, 5.7], screw: [8.2, 4.9], d: 46, ax: 39.1, fwd: 48.7, back: 20.2, round: 2, ring: [38, 23.5], plug: [44, 62],
     pins: { U: ["U", -0.4, 0.42], V: ["V", 0.4, 0.42], W: ["W", 0.44, -0.24], "⏚": ["PE", 0, 0.06], "BR+": ["+", 0.62, -0.58, 0.7, -0.43], "BR−": ["−", 0.32, -0.72, 0.31, -0.57], "OCT+": ["H", 0, -0.78, -0.19, -0.6], "OCT−": ["L", 0, -0.42, -0.22, -0.42] },
     blind: [[-0.44, -0.24], [-0.32, -0.72], [-0.62, -0.58]],
   },
@@ -115,215 +109,122 @@ export const isAm = (d) => !!d && !!AM_MOTORS[d.id];
 
 /* Other makers: typical sizes only. A servomotor with one connector on top,
  * or a NEMA 23 stepper: 56.4 mm face, holes 47.14 mm apart (a 66.7 mm bolt
- * circle), pilot 38.1 mm, shaft 6.35 mm; aluminium end caps around a stack of
- * black laminations, and leads instead of a connector. */
-const SERVO = { f: 80, r: 5, t: 9, pilot: [70, 3], rim: 63, bc: 90, hole: 6.6, shaft: [19, 36], key: [6, 25, 5, 2.5], bore: 6, con: 24, c: [8, 8], c2: [8, 8], step: [47, 44], cap: 4, len: 132, conn: "itec", k: 1, seal: "#2A2D31", plain: true };
-const STEPPER = { f: 56.4, r: 4, t: 5, pilot: [38.1, 1.6], rim: 0, bc: 66.7, hole: 5.1, shaft: [6.35, 21], key: null, flat: true, bore: 0, con: 16, c: [5, 5], c2: [5, 5], step: [18, 18], cap: 0, len: 76, conn: null, k: 1.25, seal: null, plain: true, caps: 10 };
+ * circle), pilot 38.1 mm, shaft 6.35 mm with a flat; aluminium end caps around
+ * a stack of black laminations, and leads instead of a connector. */
+const SERVO = { f: 80, r: 5, t: 9, pilot: [70, 3], bc: 90, hole: 6.6, shaft: [19, 36], key: [6, 25, 5, 2.5], con: 24, c: [8, 8], c2: [8, 8], step: [47, 44], cap: 4, len: 132, conn: "itec", k: 1, plain: true };
+const STEPPER = { f: 56.4, r: 4, t: 5, pilot: [38.1, 1.6], bc: 66.7, hole: 5.1, shaft: [6.35, 21], key: null, flat: 15, con: 16, c: [5, 5], c2: [5, 5], step: [18, 18], cap: 0, len: 76, conn: null, k: 1.25, plain: true, caps: 10 };
 export const isStepper = (d) => /STEP|NEMA/i.test(`${d.id} ${d.name}`);
 
 export function motorSpec(d) {
   const m = AM_MOTORS[d.id];
-  if (m) return { ...AM_FLANGE[m[0]], flange: m[0], conn: m[1], len: m[2], lenBrake: m[3], volt: m[4], dc: m[4] === DC, seal: m[0] === "F1" ? null : "#4A2419" };
+  if (m) return { ...AM_FLANGE[m[0]], flange: m[0], conn: m[1], len: m[2], lenBrake: m[3], volt: m[4], dc: m[4] === DC, plate: [["M0", `${m[5]} Nm`], ["nN", `${m[7]} min⁻¹`], ["I0", `${m[6]} A`], ["UN", m[4]]] };
   return isStepper(d) ? STEPPER : SERVO;
 }
 
 const n2 = (v) => +v.toFixed(2);
-// a point of the motor, in flange millimetres
-const Q = (x, y, z = 0) => [x + SX * z, y + SY * z];
 const path = (pts, close = true) => `M${pts.map(([x, y]) => `${n2(x)} ${n2(y)}`).join("L")}${close ? "Z" : ""}`;
-// a round bar along the motor axis: from depth z0 (nearer the viewer) to z1
-const bar = (x, y, r, z0, z1) => {
-  const [ax, ay] = Q(x, y, z0), [bx, by] = Q(x, y, z1), l = Math.hypot(bx - ax, by - ay) || 1;
-  const nx = (-(by - ay) / l) * r, ny = ((bx - ax) / l) * r;
-  return `M${n2(ax + nx)} ${n2(ay + ny)}L${n2(bx + nx)} ${n2(by + ny)}A${n2(r)} ${n2(r)} 0 0 0 ${n2(bx - nx)} ${n2(by - ny)}L${n2(ax - nx)} ${n2(ay - ny)}A${n2(r)} ${n2(r)} 0 0 0 ${n2(ax + nx)} ${n2(ay + ny)}Z`;
-};
-// outline of a convex solid: the hull of its corners
-const hull = (pts) => {
-  const p = [...pts].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-  const turn = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
-  const half = (list) => {
-    const out = [];
-    for (const q of list) { while (out.length > 1 && turn(out[out.length - 2], out[out.length - 1], q) <= 0) out.pop(); out.push(q); }
-    return out.slice(0, -1);
-  };
-  return path([...half(p), ...half(p.reverse())]);
-};
-// an upright box standing on the motor: half sides a (across) and b (along)
-const block = (a, b, yTop, yBot, z) => ({
-  front: path([Q(-a, yTop, z - b), Q(a, yTop, z - b), Q(a, yBot, z - b), Q(-a, yBot, z - b)]),
-  right: path([Q(a, yTop, z - b), Q(a, yTop, z + b), Q(a, yBot, z + b), Q(a, yBot, z - b)]),
-  top: path([Q(-a, yTop, z - b), Q(a, yTop, z - b), Q(a, yTop, z + b), Q(-a, yTop, z + b)]),
-});
 
 const STEPS = 24;
-/* the feather key while the shaft turns: its outline at each step, and whether
- * that side of the shaft faces the viewer */
-function keySweep(g) {
-  const [b, l, gap, up] = g.key, R = g.shaft[0] / 2, z1 = -(g.shaft[1] - gap), z0 = z1 + l;
+/* the feather key while the shaft turns, clockwise seen from the shaft end, so
+ * it comes over the top towards the viewer. Its outline (rounded ends) at each
+ * step: `body` from where the flanks leave the shaft, `top` its outer face,
+ * `near` while it is on the viewer's side. A stepper's flat works the same. */
+function shaftSweep(g) {
+  const R = g.shaft[0] / 2, sl = g.shaft[1];
+  if (!g.key && !g.flat) return null;
+  const [b, l, gap, up] = g.key || [R * 1.6, g.flat, 0, 0], r = b / 2, x1 = gap - sl, x0 = x1 + l;
+  const base = g.key ? Math.sqrt(R * R - r * r) : R * 0.6, top = g.key ? R + up : R * 0.6;
+  const ends = g.key ? [0, 30, 60, 90].map((a) => [r - r * Math.cos(a * RAD), r * Math.sin(a * RAD)]) : [[0, r]];
+  const xs = [...ends.map(([dx, s]) => [x1 + dx, s]), ...ends.map(([dx, s]) => [x0 - dx, s]).reverse()];
   return Array.from({ length: STEPS + 1 }, (_, i) => {
-    const a = (360 * i / STEPS + 14) * RAD, nx = Math.sin(a), ny = -Math.cos(a), tx = -ny, ty = nx;
-    const at = (side, rad, z) => Q(nx * rad + tx * side, ny * rad + ty * side, z);
-    const o = R + up, right = facesViewer(tx, ty) ? 1 : -1; // the flank that shows
-    return {
-      top: [at(-b / 2, o, z1), at(b / 2, o, z1), at(b / 2, o, z0), at(-b / 2, o, z0)],
-      flank: [at((right * b) / 2, R * 0.94, z1), at((right * b) / 2, o, z1), at((right * b) / 2, o, z0), at((right * b) / 2, R * 0.94, z0)],
-      end: [at(-b / 2, R * 0.9, z1), at(b / 2, R * 0.9, z1), at(b / 2, o, z1), at(-b / 2, o, z1)],
-      near: facesViewer(nx, ny),
-    };
+    const a = (360 * i / STEPS + 62) * RAD, cos = Math.cos(a), sin = Math.sin(a), w = Math.abs(sin);
+    const band = (p, q) => [...xs.map(([x, s]) => [x, Math.min(-p * cos, -q * cos) - s * w]), ...xs.map(([x, s]) => [x, Math.max(-p * cos, -q * cos) + s * w]).reverse()];
+    return { body: band(base, top), top: band(top, top), near: sin > 0 };
   });
 }
 
 const CACHE = new Map();
-/* everything there is to draw, in flange millimetres, plus the matrix to
- * pixels and the connection points */
+/* everything there is to draw, in mm, plus the matrix to pixels and the
+ * connection points */
 export function motorFace(d) {
   const hit = CACHE.get(d.id);
   if (hit) return hit;
   const g = motorSpec(d), h = g.f / 2, L = g.len, k = g.k, C = g.conn ? AM_CONN[g.conn] : null;
-  const s0 = L - g.step[0], s1 = L - g.step[1], raise = g.raise || 0;
-  // the body from the front: [z, top channel, bottom channel, height gained]
-  const P = g.pocket;
-  const rows = [
-    ...(P ? [[g.t, P[0], P[0], 0], [P[1], P[0], P[0], 0], [P[2], g.c[0], g.c[1], 0]] : [[g.t, g.c[0], g.c[1], 0]]),
-    [s0, g.c[0], g.c[1], 0], [s1, g.c2[0], g.c2[1], raise], [L, g.c2[0], g.c2[1], raise],
-  ];
-  const strip = (st, skin = "paint") => {
-    const row = (fn) => st.map((s) => fn(...s));
-    const face = (A, B) => path([...row(A), ...row(B).reverse()]);
-    // lines stop just short of the rear, or their square ends would stick out
-    const line = (A) => path(st.map(([z, ...s], i) => A(i === st.length - 1 ? z - 0.8 : z, ...s)), false);
-    const edge = (z, ct, cb, up) => Q(h, -h - up + ct, z), rim = (z, ct, cb, up) => Q(h - ct, -h - up, z), nook = (z, ct, cb, up) => Q(h - ct, -h - up + ct, z), foot = (z, ct, cb) => Q(h, h - cb, z);
-    return {
-      skin,
-      under: face((z, ct, cb) => Q(h - cb, h - cb, z), (z, ct, cb) => Q(h - cb, h, z)),
-      side: face(edge, foot), ledge: face(nook, edge), step: face(rim, nook),
-      top: face((z, ct, cb, up) => Q(-h + ct, -h - up, z), rim),
-      edge: line(edge), rim: line(rim), nook: line(nook), foot: line(foot),
-    };
+  const s0 = L - g.step[0], s1 = L - g.step[1], raise = g.raise || 0, top = -h - raise, P = g.pocket;
+  const [c, c2, sl] = [g.c, g.c2, g.shaft[1]];
+  const F = { g, k, L, h, top, body: [], seams: [] };
+
+  /* a length of housing: rows of [x, upper channel, lower channel, height
+   * gained]. The side face stands proud of the two channels. */
+  const strip = (rows, skin, inset = 0) => {
+    const last = rows.length - 1, row = (y, cut = 0) => rows.map(([x, ...s], i) => [i === last ? x - cut : x, y(...s)]);
+    const rim = row((ct, cb, up) => -h - up), foot = row(() => h), edge = row((ct, cb, up) => -h - up + ct, inset), low = row((ct, cb) => h - cb, inset);
+    return { skin, hull: path([...rim, ...foot.reverse()]), side: path([...edge, ...[...low].reverse()]), edge: path(edge, false), low: path(low, false), rim: path(rim, false) };
   };
-  // a joint seen across the top, down the channel and down the side
-  const ring = (z, ct, cb, up = 0) => path([Q(-h + ct, -h - up, z), Q(h - ct, -h - up, z), Q(h - ct, -h - up + ct, z), Q(h, -h - up + ct, z), Q(h, h - cb, z)], false);
-  const F = { g, k, L, body: [], seams: [] };
   if (g.caps) {
-    // stepper: end caps in bare aluminium, laminations between them
-    const at = (z0, z1, c) => [[z0, c, c, 0], [z1, c, c, 0]], m = g.t + g.caps;
-    F.body.push(strip(at(s0, L, g.c[0]), "alu"), strip(at(m, s0, g.c[0] + 0.8), "lam"), strip(at(g.t, m, g.c[0]), "alu"));
-    for (let z = m + 2; z < s0 - 1; z += 2.4) F.seams.push({ d: ring(z, g.c[0] + 0.8, g.c[1] + 0.8), o: 0.35 });
+    const m = g.t + g.caps, flat = (a, b, x) => [[a, x, x, 0], [b, x, x, 0]];
+    F.body.push(strip(flat(m, s0, c[0] + 0.8), "lam"), strip(flat(0, m, c[0]), "alu"), strip(flat(s0, L, c[0]), "alu"));
+    for (let x = m + 1.6; x < s0 - 0.8; x += 1.6) F.seams.push({ x, o: 0.45 });
   } else {
-    F.body.push(strip(rows));
-    F.seams.push({ d: ring(s0, g.c[0], g.c[1]), o: 0.35 });
-    if (P) F.seams.push({ d: ring(P[2], g.c[0], g.c[1]), o: 0.25 });
-    if (g.cap) F.seams.push({ d: ring(L - g.cap, g.c2[0], g.c2[1], raise), o: 0.55 });
+    F.body.push(strip([
+      ...(P ? [[g.t, P[0], P[0], 0], [P[1], P[0], P[0], 0], [P[2], ...c, 0]] : [[g.t, ...c, 0]]),
+      [s0, ...c, 0], ...(raise ? [[s0, 2.3, c[1], 2.3]] : []), [s1, ...c2, raise], [L, ...c2, raise],
+    ], "paint", Math.min(1, g.cap)));
+    F.seams.push({ x: s0, o: 0.8 }, { x: s1, y: top, o: 0.3 });
+    if (P) F.seams.push({ x: P[2], o: 0.5 });
+    if (g.cap > 1) F.seams.push({ x: L - g.cap, y: top, o: 0.8 });
   }
-
-  // flange: the plate as a stack of outlines, its two straight edges on top
-  F.flange = {
-    depth: Array.from({ length: 5 }, (_, i) => Q(0, 0, g.t * (1 - i / 5))),
-    edgeR: path([Q(h, -h + g.r, 0), Q(h, -h + g.r, g.t), Q(h, h - g.r, g.t), Q(h, h - g.r, 0)]),
-    edgeT: path([Q(-h + g.r, -h, 0), Q(-h + g.r, -h, g.t), Q(h - g.r, -h, g.t), Q(h - g.r, -h, 0)]),
-  };
-  const at = (r, deg) => [r * Math.cos(deg * RAD), r * Math.sin(deg * RAD)];
-  const two = g.holes === 2;
-  F.holes = (two ? [225, 45] : [45, 135, 225, 315]).map((a) => at(g.bc / 2, a));
-  F.screws = g.plain ? [] : (two ? [315, 135] : [45, 135, 225, 315].map((a) => a + 13)).map((a) => at((g.bc / 2) * (two ? 1 : 0.93), a));
-  F.pilotZ = Q(0, 0, -g.pilot[1]);
-
-  // shaft, with the collar it carries through the seal
-  const [sd, sl] = g.shaft;
-  F.shaft = { r: sd / 2, bar: bar(0, 0, sd / 2, -sl, 0), end: Q(0, 0, -sl), key: g.key ? keySweep(g) : null };
-  if (g.seal) F.shaft.collar = { d: bar(0, 0, sd * 0.6, -g.pilot[1] - sd * 0.22, 0), c: Q(0, 0, -g.pilot[1] - sd * 0.22), r: sd * 0.6 };
-
-  // connector
-  const yTop = -h - raise;
-  if (C) {
-    const zc = L - g.con, p = C.base[0] / 2, r = C.d / 2, rr = C.ring[0] / 2;
-    // on the F1 motors part of the base is the raised housing itself
-    const yAx = -h - (raise ? 16 : C.ax), yB = yTop - (raise ? 3 : C.base[1]);
-    const yN = C.neck ? yTop - C.neck[1] : yB, zf = zc - C.back, zm = zc + C.fwd, ze = zm + C.ring[1];
-    const q = p - 2.7;
-    // the elbow's front: upright sides and a rounded top, level with the barrel
-    const w = C.w, yt = yAx - r * 0.94, flat = w * 0.34, drop = w * 0.95;
-    const arch = Array.from({ length: 9 }, (_, i) => { const a = (i / 8) * 90 * RAD; return [flat + (w - flat) * Math.sin(a), yt + drop * (1 - Math.cos(a))]; });
-    const front = [...arch, [w, yN], [-w, yN], ...arch.map(([x, y]) => [-x, y]).reverse()];
-    const zb = zc + C.back * 0.75; // rear of the upright part
-    const z0 = zc - C.back * 0.42; // the barrel starts here, behind the elbow's front
-    F.conn = {
-      C, yAx, r, zf, yN,
-      base: block(p, p, yB, yTop, zc),
-      neck: C.neck ? block(C.neck[0] / 2, C.neck[0] / 2, yN, yB, zc) : null,
-      // the base in front of the elbow, drawn again over the barrel
-      apron: path([Q(-p, yB, zc - p), Q(p, yB, zc - p), Q(p, yB, zf), Q(-p, yB, zf)]),
-      screws: [[1, 1], [-1, -1], [1, -1]].map(([a, b]) => Q(a * q, yB, zc + b * q)), sr: p * 0.14,
-      elbow: hull([...front.map(([x, y]) => Q(x, y, zf)), ...front.map(([x, y]) => Q(x, y, zb))]),
-      front: path(front.map(([x, y]) => Q(x, y, zf))), face: Q(0, yAx, zf),
-      // the barrel, a little slimmer at the end that carries the ring
-      tail: bar(0, yAx, Math.min(r, rr + 1.6), zc, zm), body: bar(0, yAx, r, z0, zm - C.fwd * 0.3),
-      bodyEnd: [...Q(0, yAx, z0), r],
-      ribs: [-8, 10, 28, 46, 64].map((a) => path([Q(r * Math.cos(a * RAD), yAx - r * Math.sin(a * RAD), z0 + C.fwd * 0.2), Q(r * Math.cos(a * RAD), yAx - r * Math.sin(a * RAD), zm - C.fwd * 0.34)], false)),
-      ring: bar(0, yAx, rr, zm - 1, ze),
-      notch: [0, 24, 48, 72].map((a) => path([Q(rr * Math.cos(a * RAD), yAx - rr * Math.sin(a * RAD), zm + C.ring[1] * 0.45), Q(rr * Math.cos(a * RAD), yAx - rr * Math.sin(a * RAD), ze - 0.6)], false)),
-      mouth: Q(0, yAx, ze), mid: Q(0, yAx, (zm + ze) / 2),
-    };
-  }
-  // the warning label on top: hot surface, and no hammering on the shaft
+  F.turn = shaftSweep(g);
+  if (g.eyes) F.eyes = [g.eyes[0], L - g.eyes[1]];
+  // type plate, on the side face right behind the flange (not on other makes)
   if (!g.plain) {
-    F.label = { z: g.label + 20, y: -h };
-    if (g.flange === "F7") F.eyes = [Q(-50, -h, 44), Q(50, -h, L - 82.5)]; // threads for lifting eyes
+    const s = g.flange === "F1" ? 0.62 : 1, mid = (-h + c[0] + h - c[1]) / 2;
+    F.plate = { x: (P ? P[2] : g.t) + 2.5 + (g.flange === "F3" ? 0 : 3), y: mid - 12.25 * s, s };
   }
 
-  // pixels: the box around it all
-  const px = ([x, y]) => [x * EX[0] * k, (x * EX[1] + y * EY[1]) * k];
-  const ext = [[-h, -h, 0], [-h, h, 0], [h, h, 0], [h, yTop, L], [h, h, L], [-h, yTop, L], [-sd / 2, sd / 2, -sl]].map((q) => px(Q(...q)));
+  // connector. On the F1 motors the raised housing takes up part of its base.
+  let mouth = null;
   if (C) {
-    const r = C.d / 2, [nx, ny] = F.conn.bodyEnd, [mx, my] = F.conn.mouth, rr = C.ring[0] / 2;
-    ext.push(px([nx - r, ny - r]), px([nx, ny - r]), px([nx + r, ny - r]), px([mx, my - rr]), px([mx + rr * 0.7, my - rr * 0.7]), px([mx + rr, my]));
+    const sink = raise ? 5 : 0, x = L - g.con;
+    F.conn = { C, x, y: top, sink, ax: C.ax - sink };
+    mouth = [x + C.fwd + C.ring[1], top - F.conn.ax];
   }
-  const R = C && !g.plain ? { itec: 20, M23: 21, M40: 24 }[g.conn] : 0; // contact view, px
-  const pts = [];
-  const pin0 = px(Q(h - g.c[1], h, g.t)); // where the lower edge of the body starts
-  const base = px([h, h])[1];
-  let box = null;
-  if (R) {
-    // below the body, clear of it: the body's lower edge rises to the right
-    const cy = pin0[1] + R * 0.35, cx = pin0[0] + ((R + 3) * DEPTH - (cy - pin0[1]) * EZ[0]) / -EZ[1];
-    box = { cx, cy, r: R };
-    ext.push([cx + R, cy + R + 1]);
-  } else {
-    const cy = base + 13, cx = pin0[0] + 14;
-    box = { cx, cy, row: true };
-    ext.push([cx + (C ? 56 : 71), cy + 9]);
-  }
-  const M = 3, x0 = Math.min(...ext.map((q) => q[0])) - M, y0 = Math.min(...ext.map((q) => q[1])) - M;
-  F.W = Math.ceil(Math.max(...ext.map((q) => q[0])) + M - x0);
-  F.H = Math.ceil(Math.max(...ext.map((q) => q[1])) + M - y0);
-  F.matrix = [EX[0] * k, EX[1] * k, 0, EY[1] * k, -x0, -y0].map((v) => +v.toFixed(4));
-  const to = (q) => { const p = px(q); return [p[0] - x0, p[1] - y0]; };
+
+  // pixels: the box around it all, with the contact view below the connector
+  const M = 3, R = C && !g.plain ? { itec: 20, M23: 21, M40: 24 }[g.conn] : 0;
+  const high = Math.max(h + raise, C ? -mouth[1] + C.d / 2 : 0, g.eyes ? h + 36.6 : 0);
+  const X = (x) => (x + sl) * k + M, Y = (y) => (y + high) * k + M;
+  F.matrix = [k, 0, 0, k, X(0), Y(0)].map((v) => +v.toFixed(4));
+  const box = R ? { cx: Math.max(X(L) + R + 7, X(mouth[0])), cy: Math.max(Y(h) - R, Y(mouth[1] + C.ring[0] / 2) + R + 5) } : null;
+  const row = C ? 4 : 5; // other makes: a row of points below the housing
+  F.W = Math.ceil(Math.max(X(L), C ? X(mouth[0]) : 0, box ? box.cx + R : 0) + M);
+  F.H = Math.ceil(Math.max(Y(h), box ? box.cy + R : Y(h) + 23) + M);
 
   // connection points. The order is fixed: saved wires refer to it.
-  const point = (x, y, o) => pts.push({ x: n2(x), y: n2(y), size: 5.5, ...o });
+  const pts = [], point = (x, y, o) => pts.push({ x: n2(x), y: n2(y), size: 5.5, ...o });
   const tips = { U: "motor phase U", V: "motor phase V", W: "motor phase W", "⏚": "PE — protective earth", "BR+": "holding brake +", "BR−": "holding brake −", "OCT+": "feedback OCT + (or temperature +)", "OCT−": "feedback OCT − (or temperature −)" };
   const order = ["U", "V", "W", "⏚"];
   if (C) {
-    const [mx, my] = to(F.conn.mouth), [cx, cy] = to(F.conn.mid);
-    point(mx, my, {
-      label: "OCT", port: "oct", size: 9, face: true, sock: "mot", hit: { c: [n2(cx), n2(cy)], r: n2(Math.max(9, C.ring[0] * 0.55 * k)) },
+    const len = C.ring[1] * k;
+    point(X(mouth[0]), Y(mouth[1]), {
+      label: "OCT", port: "oct", size: 9, face: true, sock: "mot", hit: { c: [n2(X(mouth[0]) - len / 2), n2(Y(mouth[1]))], r: n2(Math.max(9, C.ring[0] * 0.55 * k)) },
       // the mating plug, in line with the connector (see MotorPlug)
-      mot: { ux: EZ[0] / DEPTH, uy: EZ[1] / DEPTH, d: n2(C.plug[0] * k * 0.95), l: n2(C.plug[1] * k * DEPTH), over: n2(C.ring[1] * k * DEPTH * 0.6), tilt: TILT },
+      mot: { d: n2(C.plug[0] * k), l: n2(C.plug[1] * k), over: n2(len * 0.86) },
       tip: g.plain ? "Motor connector — power and feedback in one cable to the drive" : `Motor connector (${C.name}) — One Cable Technology: power and feedback in one cable to the drive`,
     });
   } else {
     // a stepper has leads instead of a connector; the point stays for old wires
-    const [x, y] = to(Q(h, -h * 0.3, L - g.con));
-    point(x, y, { label: "OCT", port: "oct", size: 9, tip: "Motor cable to the drive" });
+    point(X(L - g.con / 2), Y(0), { label: "OCT", port: "oct", size: 9, tip: "Motor cable to the drive" });
   }
+  const below = (i) => [X(L) - 10 - (row - 1 - i) * 15, Y(h) + 14];
   if (!C) {
     // the first three were U, V, W once; B2 comes last to keep saved wires
-    [["A1", 0], ["A2", 1], ["B1", 2], ["⏚", 4], ["B2", 3]].forEach(([lb, i]) => point(box.cx - x0 + i * 15, box.cy - y0, { label: lb, role: lb === "⏚" ? "pe" : null, tip: lb === "⏚" ? `⏚ — ${tips[lb]}` : `${lb} — motor winding ${lb[0]}` }));
-  } else if (box.row) {
-    order.forEach((lb, i) => point(box.cx - x0 + i * 15, box.cy - y0, { label: lb, role: lb === "⏚" ? "pe" : "ac", tip: `${lb} — ${tips[lb]}` }));
+    [["A1", 0], ["A2", 1], ["B1", 2], ["⏚", 4], ["B2", 3]].forEach(([lb, i]) => point(...below(i), { label: lb, role: lb === "⏚" ? "pe" : null, tip: lb === "⏚" ? `⏚ — ${tips[lb]}` : `${lb} — motor winding ${lb[0]}` }));
+  } else if (!box) {
+    order.forEach((lb, i) => point(...below(i), { label: lb, role: lb === "⏚" ? "pe" : "ac", tip: `${lb} — ${tips[lb]}` }));
   } else {
-    const cx = box.cx - x0, cy = box.cy - y0;
-    F.pins = { cx: n2(cx), cy: n2(cy), r: R, name: C.name, blind: C.blind.map(([a, b]) => [n2(cx + a * R), n2(cy + b * R)]), list: [] };
+    const { cx, cy } = box, mx = X(mouth[0]) - 1.5, dx = mx - cx;
+    F.pins = { cx: n2(cx), cy: n2(cy), r: R, name: C.name, lead: [[mx, Y(mouth[1] + C.ring[0] / 2) + 1], [mx, cy - Math.sqrt(R * R - dx * dx) - 1]].map((q) => q.map(n2)), blind: C.blind.map(([a, b]) => [n2(cx + a * R), n2(cy + b * R)]), list: [] };
     for (const lb of [...order, "BR+", "BR−", "OCT+", "OCT−"]) {
       const [no, a, b, lx, ly] = C.pins[lb], x = cx + a * R, y = cy + b * R;
       F.pins.list.push({ lb, no, x: n2(x), y: n2(y), big: order.includes(lb), at: lx === undefined ? null : [n2(cx + lx * R), n2(cy + ly * R)] });
@@ -346,6 +247,6 @@ export const amCatalog = () => Object.entries(AM_MOTORS).map(([id, [fl, conn, le
   return {
     id, name: `Servomotor ${m0} Nm, ${volt === DC ? "48 V DC" : volt === AC2 ? "230 V AC" : "400 V AC"}`, fn: "drv", free: true, kind: "motor", fw: F.W, fh: F.H,
     motion: true, motorDc: volt === DC, io: null, ch: 0, w: 0, ebus: 0,
-    desc: `${id.startsWith("AM81") ? "AM8100 servomotor for compact drive technology" : "AM8000 synchronous servomotor"}, ${volt}: up to ${m0} Nm at standstill, ${i0} A, rated ${n} min⁻¹ by winding. Flange ${fl} (${AM_FLANGE[fl].f} mm), shaft Ø ${AM_FLANGE[fl].shaft[0]} × ${AM_FLANGE[fl].shaft[1]} mm, ${len} mm long (${lenB} mm with brake). ${AM_CONN[conn].name} connector: One Cable Technology, or open leads`,
+    desc: `${id.startsWith("AM81") ? "AM8100 servomotor for compact drive technology" : "AM8000 synchronous servomotor"}, ${volt}: up to ${m0} Nm at standstill, ${i0} A, rated ${n} min⁻¹ by winding. Flange ${fl} (${AM_FLANGE[fl].f} mm, ${AM_FLANGE[fl].holes || 4} holes Ø ${AM_FLANGE[fl].hole} mm on a ${AM_FLANGE[fl].bc} mm circle), shaft Ø ${AM_FLANGE[fl].shaft[0]} × ${AM_FLANGE[fl].shaft[1]} mm, ${len} mm long (${lenB} mm with brake). ${AM_CONN[conn].name} connector: One Cable Technology, or open leads`,
   };
 });

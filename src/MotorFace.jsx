@@ -1,216 +1,198 @@
-/* A motor at an angle from the front: flange, shaft and key, stepped body,
- * connector. The geometry comes from model/motors.js in flange millimetres;
- * one matrix turns it into pixels. `on` turns the shaft. */
+/* A motor lying flat, seen from the side: shaft and key, flange, housing with
+ * its type plate, connector on top. The geometry comes from model/motors.js in
+ * mm; one matrix turns it into pixels. `on` turns the shaft. */
 import React, { useId } from "react";
-import { motorFace, SX, SY } from "./model/motors.js";
+import { motorFace } from "./model/motors.js";
 
 const str = (pts) => pts.map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join(" ");
-// across a bar or a side face: the normal to the motor axis, towards the lower right
-const LEN = Math.hypot(SX, SY), NX = -SY / LEN, NY = SX / LEN;
-const STEEL = [[0, "#8E9499"], [0.2, "#FBFCFC"], [0.45, "#D4D7DA"], [0.74, "#85898E"], [0.9, "#AEB2B5"], [1, "#74797D"]];
-// body sections: painted housing, bare aluminium, black laminations
+
+// shading from top to bottom: bright steel, painted tube
+const STEEL = [[0, "#8B9196"], [0.1, "#C5C9CC"], [0.27, "#FCFDFD"], [0.5, "#D5D9DB"], [0.78, "#8E9499"], [0.93, "#646A6F"], [1, "#80868B"]];
+const TUBE = [[0, "#59636A"], [0.1, "#88939A"], [0.26, "#5B656C"], [0.6, "#394146"], [0.9, "#22272B"], [1, "#30373C"]];
+// housing: painted (similar to RAL 7016), bare aluminium, black laminations.
+// channel: the recessed corners · side: the face in front of them
 const SKIN = {
-  paint: { side: [[0, "#5A5D60"], [0.1, "#4D5053"], [0.65, "#434649"], [1, "#34373A"]], top: [[0, "#75787B"], [0.45, "#626568"], [1, "#505356"]], ledge: [[0, "#85888B"], [1, "#66696C"]], step: [[0, "#53565A"], [1, "#2D2F32"]], under: "#1E2022", edge: "#8F9295", glint: "#B9BCBE" },
-  alu: { side: [[0, "#C3C7CA"], [0.5, "#A3A8AC"], [1, "#7F8488"]], top: [[0, "#E3E6E8"], [1, "#C4C8CB"]], ledge: [[0, "#D7DADC"], [1, "#B4B8BC"]], step: [[0, "#9DA2A6"], [1, "#74797E"]], under: "#5C6165", edge: "#E2E5E7", glint: "#FFFFFF" },
-  lam: { side: [[0, "#3B3D3F"], [0.5, "#2C2E30"], [1, "#1E1F21"]], top: [[0, "#505356"], [1, "#393B3D"]], ledge: [[0, "#494B4E"], [1, "#37393B"]], step: [[0, "#2C2E30"], [1, "#1A1B1C"]], under: "#111213", edge: "#5C5F62", glint: "#6E7174" },
+  paint: { channel: [[0, "#66717A"], [0.05, "#48525A"], [0.16, "#333B41"], [0.5, "#23292D"], [0.8, "#13171A"], [0.96, "#23292D"], [1, "#3B444A"]], side: [[0, "#67727A"], [0.08, "#56616A"], [0.4, "#465057"], [0.8, "#363E44"], [1, "#2A3136"]], edge: "#A9B4BB", low: "#0F1214" },
+  alu: { channel: [[0, "#EDEFF0"], [0.08, "#C9CDD0"], [0.5, "#9BA1A5"], [0.9, "#6D7377"], [1, "#8F9599"]], side: [[0, "#F2F4F5"], [0.15, "#D6DADC"], [0.55, "#B6BBBF"], [1, "#8B9195"]], edge: "#FFFFFF", low: "#5C6266" },
+  lam: { channel: [[0, "#4A4E51"], [0.1, "#2B2E30"], [1, "#141516"]], side: [[0, "#56595C"], [0.2, "#3D4042"], [0.7, "#2A2C2E"], [1, "#1B1D1E"]], edge: "#7B7F82", low: "#0A0B0B" },
 };
 
-function Grad({ id, a, b, stops }) {
+function Grad({ id, y0, y1, stops }) {
   return (
-    <linearGradient id={id} gradientUnits="userSpaceOnUse" x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]}>
+    <linearGradient id={id} gradientUnits="userSpaceOnUse" x1="0" y1={y0} x2="0" y2={y1}>
       {stops.map(([o, c]) => <stop key={o} offset={o} stopColor={c} />)}
     </linearGradient>
   );
 }
 
-/* the feather key: it goes round with the shaft, so it is drawn twice, behind
- * the shaft and (while its side faces the viewer) in front of it */
-function Key({ sweep, on, dur, front }) {
+/* the feather key (or a stepper's flat) goes round with the shaft, so it is
+ * drawn twice: behind the shaft, where only its flank shows past the edge, and
+ * in front while it is on this side */
+function Turning({ sweep, flat, on, dur, front }) {
   const still = sweep[0];
-  if (front && !on && !still.near) return null;
-  const part = (k, fill) => (
-    <polygon points={str(still[k])} fill={fill} stroke="#5A5F63" strokeWidth="0.25" strokeLinejoin="round">
+  if (front ? !on && !still.near : flat) return null;
+  const part = (k, fill, edge) => (
+    <polygon points={str(still[k])} fill={fill} stroke={edge} strokeWidth="0.25" strokeLinejoin="round">
       {on && <animate attributeName="points" values={sweep.map((s) => str(s[k])).join(";")} dur={`${dur}s`} repeatCount="indefinite" />}
     </polygon>
   );
   return (
     <g opacity={front && !still.near ? 0 : 1} data-testid={front ? "key" : undefined}>
-      {part("flank", "#85898D")}{part("top", "#D9DCDE")}{part("end", "#A7ABAE")}
+      {!flat && part("body", "#70767B", "#454A4E")}{front && part("top", flat ? "#EEF0F1" : "#DDE0E2", flat ? "#A0A5A9" : "#5F656A")}
       {front && on && <animate attributeName="opacity" calcMode="discrete" values={sweep.map((s) => (s.near ? 1 : 0)).join(";")} dur={`${dur}s`} repeatCount="indefinite" />}
     </g>
   );
 }
 
-// hot surface above, "do not strike the shaft" below, on a dark plate
-function WarningLabel({ z, y }) {
+// lifting eye, standing on the housing at x = 0, y = 0
+const Eye = ({ fill, t }) => (
+  <g>
+    <path d="M-10 0V-4.5Q-10 -8.5 -5.5 -9H5.5Q10 -8.5 10 -4.5V0Z" fill={fill} stroke="#62686D" strokeWidth={0.5 * t} />
+    <path fillRule="evenodd" d="M0 -36.6A18.2 18.2 0 1 1 -0.01 -36.6ZM0 -28.4A10 10 0 1 0 0.01 -28.4Z" fill={fill} stroke="#62686D" strokeWidth={0.5 * t} />
+    <path d="M-12.6 -25A14.5 14.5 0 0 1 8 -30.5" fill="none" stroke="#FFFFFF" strokeWidth="1.8" strokeLinecap="round" opacity="0.75" />
+  </g>
+);
+
+/* the rotatable connector, its centre at x = 0 and the top of the housing at
+ * y = 0, with the cable side to the right */
+function Connector({ c, u, t }) {
+  const { C, sink, ax } = c, b = C.base[0] / 2, bh = C.base[1] - sink, r = C.d / 2, R = C.round;
+  const [rd, rl] = C.ring, rr = rd / 2, end = C.fwd, cut = C.cut;
+  const dark = { stroke: "#14181A", strokeWidth: 0.5 * t, strokeLinejoin: "round" };
+  const screw = (x, y) => {
+    const [w, h] = C.screw;
+    return <path key={x} d={`M${x} ${y}V${y - h * 0.4}Q${x} ${y - h} ${x + w * 0.22} ${y - h}H${x + w * 0.78}Q${x + w} ${y - h} ${x + w} ${y - h * 0.4}V${y}Z`} fill="#C9CED1" stroke="#4B5257" strokeWidth={0.4 * t} />;
+  };
+  // the barrel runs out of the elbow; below it the elbow joins its base
+  const join = cut ? bh : C.foot[1] - sink;
+  const shell = `M${end} ${-ax - r}H${-C.back + R}Q${-C.back} ${-ax - r} ${-C.back} ${-ax - r + R}V${-join}H${cut ? b : C.foot[0] / 2}V${-ax + r}H${end}Z`;
   return (
-    <g transform={`matrix(1 0 ${-SX} ${-SY} ${SX * z} ${y + SY * z})`}>
-      <rect x="-12.6" y="-21" width="25.2" height="42" rx="0.8" fill="#37393B" />
-      <path d="M0 -19.4L10.8 -0.9H-10.8Z" fill="#F2C230" stroke="#1B1C1D" strokeWidth="1.2" strokeLinejoin="round" />
-      <path d="M-3.8 -3.2q-1.5 -2 0 -3.8t0 -3.6M0 -3.2q-1.5 -2 0 -3.8t0 -3.6M3.8 -3.2q-1.5 -2 0 -3.8t0 -3.6" fill="none" stroke="#1B1C1D" strokeWidth="1.1" strokeLinecap="round" />
-      <path d="M-4.4 0.9H4.4L10.6 7.1V14.1L4.4 20.2H-4.4L-10.6 14.1V7.1Z" fill="#37393B" stroke="#E0413A" strokeWidth="1.7" strokeLinejoin="round" />
-      <path d="M-5.6 5.4L6 16.6M6 5.2L-2.4 13.4M2.2 3.8L7.4 8.8M-6.6 15.4Q-3.8 11.6 -1 15.4" fill="none" stroke="#E0413A" strokeWidth="1.5" strokeLinecap="round" />
+    <g>
+      {/* metal sleeve with its collar, groove and slot */}
+      <rect x={end - 1} y={-ax - rr} width={rl + 1} height={rd} rx={rd * 0.05} fill={u("ring")} stroke="#70767B" strokeWidth={0.5 * t} />
+      <rect x={end} y={-ax - rr * 1.07} width={rl * 0.2} height={rd * 1.07} rx={rd * 0.03} fill={u("ring")} stroke="#787E83" strokeWidth={0.4 * t} />
+      <path d={`M${end + rl * 0.32} ${-ax - rr}V${-ax + rr}M${end + rl * 0.86} ${-ax - rr}V${-ax + rr}`} stroke="#6E7479" strokeWidth={0.5 * t} opacity="0.8" />
+      <rect x={end + rl * 0.42} y={-ax - rr * 0.3} width={rl * 0.34} height={rr * 0.26} rx={rr * 0.08} fill="#6A7075" opacity="0.8" />
+
+      <path d={shell} fill={u("tube")} {...dark} />
+      {/* the elbow turns down here: darker towards its back, lit along the bend */}
+      <path d={`M${-C.back + R} ${-ax - r}Q${-C.back} ${-ax - r} ${-C.back} ${-ax - r + R}V${-join}H${-C.back + 2.2}V${-ax - r + R + 1}Q${-C.back + 2.2} ${-ax - r + 2.2} ${-C.back + R + 1} ${-ax - r + 2.2}Z`} fill="#8E99A0" opacity="0.4" />
+      <path d={`M${end - 1.1 - r * 0.04} ${-ax - r}V${-ax + r}`} stroke="#15191B" strokeWidth={0.7 * t} opacity="0.8" />
+      {C.name.startsWith("M40") && <path d={`M${C.fwd - 21} ${-ax - r}V${-ax + r}M${-C.back + 7.4} ${-ax - r}V${-ax + r}`} stroke="#15191B" strokeWidth={0.5 * t} opacity="0.6" />}
+
+      {/* base */}
+      {cut ? (
+        <g>
+          <path d={`M${-b} 0V${-bh}H${b}V0Z`} fill="#1D2225" {...dark} />
+          <path d={`M${-b} 0V${-cut[1]}H${-b + cut[0]}V${-bh}H${b - cut[0]}V${-cut[1]}H${b}V0Z`} fill={u("base")} {...dark} />
+          {screw(-b + cut[0] * 0.12, -cut[1])}{screw(b - cut[0] * 0.12 - C.screw[0], -cut[1])}
+        </g>
+      ) : (
+        <g>
+          <path d={`M${-b} ${-bh}V${-join + 2}Q${-b} ${-join} ${-b + 2.4} ${-join}H${C.foot[0] / 2}V${-bh}Z`} fill="#22282C" {...dark} />
+          <rect x={-C.foot[0] / 2} y={-join} width={C.foot[0]} height={join - bh} rx="0.6" fill="#3A4349" {...dark} />
+          <rect x={-b} y={-bh} width={2 * b} height={bh} fill={u("base")} {...dark} />
+          {screw(-b + 0.5, -bh)}{screw(b - 0.5 - C.screw[0], -bh)}
+        </g>
+      )}
+    </g>
+  );
+}
+
+// the type plate, 53 × 24.5 mm: the maker, the type and the motor's own data
+const DOTS = [0b1011011, 0b1100101, 0b1001110, 0b1110011, 0b1010101, 0b1101001, 0b1111111];
+function TypePlate({ p, id, rows, t }) {
+  return (
+    <g transform={`translate(${p.x} ${p.y}) scale(${p.s})`} fontFamily="Arial, system-ui, sans-serif" fill="#17191B">
+      <rect width="53" height="24.5" rx="1.3" fill="#F3F4F4" stroke="#9FA6AB" strokeWidth={0.4 * t} />
+      <text x="2.2" y="7.4" fontSize="7" fontWeight="900" textLength="33" lengthAdjust="spacingAndGlyphs">BECKHOFF</text>
+      <text x="2.2" y="11.9" fontSize="4.3" fontWeight="700">{id}</text>
+      {rows.map(([a, b], i) => (
+        <g key={a} fontSize="2.6">
+          <text x="2.2" y={15.2 + i * 2.75}>{a}</text><text x="7" y={15.2 + i * 2.75}>{b}</text>
+        </g>
+      ))}
+      {DOTS.flatMap((row, y) => Array.from({ length: 7 }, (_, x) => (row >> (6 - x)) & 1 && <rect key={`${x}${y}`} x={44 + x} y={15.2 + y} width="1" height="1" />))}
     </g>
   );
 }
 
 export default function MotorFace({ d, on = false, dur = 0.9 }) {
   const uid = "mf" + useId().replace(/[^a-zA-Z0-9]/g, "");
-  const F = motorFace(d), g = F.g, h = g.f / 2, c = F.conn, u = (n) => `url(#${uid}${n})`, t = 1 / g.k; // t: one pixel
-  const sr = F.shaft.r, [ex, ey] = F.shaft.end, [pzx, pzy] = F.pilotZ;
-  const Rp = g.pilot[0] / 2, Ri = (g.rim || g.pilot[0] * 0.93) / 2;
-  const seal = g.seal && g.pilot[0] * 0.29;
+  const F = motorFace(d), { g, h, L, top, conn } = F, u = (n) => `url(#${uid}${n})`, t = 1 / g.k; // t: one pixel
+  const [sd, sl] = g.shaft, sr = sd / 2, [pd, ph] = g.pilot, ch = Math.min(1.2, sr * 0.2);
+  const grad = (n, y0, y1, stops) => <Grad key={n} id={uid + n} y0={y0} y1={y1} stops={stops} />;
   const skins = [...new Set(F.body.map((s) => s.skin))];
-  // gradients across the depth of a face: from a line at height y, `l` down
-  const across = (x, y, l) => [[x, y], [x + NX * l * NY, y + NY * l * NY]];
-  const tube = (x, y, r) => [[x - NX * r, y - NY * r], [x + NX * r, y + NY * r]];
-  const grad = (n, [a, b], stops) => <Grad key={n} id={uid + n} a={a} b={b} stops={stops} />;
-  const depth = (n, x, y, stops) => <Grad key={n} id={uid + n} a={[x, y]} b={[x + SX * F.L, y + SY * F.L]} stops={stops} />;
-  const screw = ([x, y], key) => <ellipse key={key} cx={x} cy={y} rx={c.sr} ry={c.sr * 0.62} fill="#DDE0E1" stroke="#3A3C3E" strokeWidth={0.35 * t} />;
   return (
     <g>
       <defs>
-        {skins.map((s) => [
-          grad(s + "side", across(h, -h + g.c[0], g.f - g.c[0] - g.c[1]), SKIN[s].side), depth(s + "top", 0, -h, SKIN[s].top),
-          depth(s + "ledge", h, -h, SKIN[s].ledge), grad(s + "step", across(h - g.c[0], -h - (g.raise || 0), g.c[0] || g.c2[0] || 1), SKIN[s].step),
-        ])}
-        <Grad id={`${uid}plate`} a={[-h, -h * 0.4]} b={[h, h * 0.4]} stops={[[0, "#B3B6B8"], [0.14, "#D6D8D9"], [0.36, "#EDEEEE"], [0.62, "#C6C8CA"], [0.82, "#DCDEDF"], [1, "#A2A5A8"]]} />
-        <Grad id={`${uid}rim`} a={[-Rp * 0.7, -Rp * 0.7]} b={[Rp * 0.7, Rp * 0.7]} stops={[[0, "#FFFFFF"], [0.45, "#CFD1D3"], [0.75, "#8E9295"], [1, "#F2F3F3"]]} />
-        <Grad id={`${uid}cup`} a={[-Rp * 0.7, -Rp * 0.7]} b={[Rp * 0.7, Rp * 0.7]} stops={[[0, "#A0A3A5"], [0.4, "#BFC1C3"], [1, "#DDDFE0"]]} />
-        {grad("shaft", tube(0, 0, sr), STEEL)}
-        {F.shaft.collar && grad("collar", tube(0, 0, F.shaft.collar.r), STEEL)}
-        {c && grad("ring", tube(...c.mouth, c.C.ring[0] / 2), [[0, "#A9ADB0"], [0.18, "#FFFFFF"], [0.5, "#E6E8E9"], [0.8, "#A4A8AB"], [1, "#7C8084"]])}
-        {c && grad("con", tube(c.bodyEnd[0], c.bodyEnd[1], c.r), [[0, "#5A5C5E"], [0.14, "#7B7E80"], [0.34, "#56585A"], [0.72, "#323436"], [1, "#1B1C1D"]])}
-        {c && <Grad id={`${uid}hood`} a={[0, c.yAx - c.r]} b={[0, c.yN]} stops={[[0, "#626466"], [0.25, "#3F4143"], [1, "#2E3032"]]} />}
-        {c && <Grad id={`${uid}elbow`} a={[c.face[0] - c.C.w, c.yAx]} b={[c.face[0] + c.C.w, c.yAx]} stops={[[0, "#2B2C2E"], [0.3, "#3A3B3D"], [0.46, "#605D5B"], [0.6, "#414244"], [1, "#333436"]]} />}
-        {seal && (
-          <radialGradient id={`${uid}seal`} gradientUnits="userSpaceOnUse" cx={pzx - seal * 0.1} cy={pzy - seal * 0.1} r={seal}>
-            <stop offset="0.4" stopColor={g.plain ? "#191B1D" : "#31150F"} /><stop offset="0.72" stopColor={g.plain ? "#2C2F32" : "#4D281F"} /><stop offset="1" stopColor={g.plain ? "#1D1F21" : "#3B1C14"} />
-          </radialGradient>
-        )}
+        {skins.map((s) => [grad(s + "c", top, h, SKIN[s].channel), grad(s + "s", -h + g.c[0], h - g.c[1], SKIN[s].side)])}
+        {grad("flange", -h, h, [[0, "#A3AEB5"], [0.03, "#7B868E"], [0.1, "#566068"], [0.5, "#434C53"], [0.9, "#2C3338"], [0.97, "#1D2225"], [1, "#343C41"]])}
+        {grad("pilot", -pd / 2, pd / 2, STEEL)}
+        {grad("shaft", -sr, sr, STEEL)}
+        {F.eyes && grad("eye", -37, 0, [[0, "#E9ECEE"], [0.5, "#B9BFC3"], [1, "#858B90"]])}
+        {conn && grad("ring", -conn.ax - conn.C.ring[0] / 2, -conn.ax + conn.C.ring[0] / 2, STEEL)}
+        {conn && grad("tube", -conn.ax - conn.C.d / 2, -conn.ax + conn.C.d / 2, TUBE)}
+        {conn && grad("base", -conn.C.base[1] + conn.sink, 0, [[0, "#5A646B"], [0.2, "#3F484E"], [1, "#272D31"]])}
       </defs>
-      <g transform={`matrix(${F.matrix.join(" ")})`}>
-        {/* body */}
+      <g transform={`matrix(${F.matrix.join(" ")})`} data-part="motor">
+        {(F.eyes || []).map((x) => <g key={x} transform={`translate(${x} ${-h + 0.5})`}><Eye fill={u("eye")} t={t} /></g>)}
+        {conn && <g transform={`translate(${conn.x} ${conn.y + 0.3})`}><Connector c={conn} u={u} t={t} /></g>}
+
+        {/* shaft and key, centring collar */}
+        {F.turn && <Turning sweep={F.turn} flat={!!g.flat} on={on} dur={dur} />}
+        <path d={`M${-sl} ${-sr + ch}L${-sl + ch} ${-sr}H${-ph}V${sr}H${-sl + ch}L${-sl} ${sr - ch}Z`} fill={u("shaft")} stroke="#5D6368" strokeWidth={0.5 * t} strokeLinejoin="round" />
+        <path d={`M${-sl + ch} ${-sr}V${sr}`} stroke="#6E7479" strokeWidth={0.5 * t} opacity="0.75" />
+        {F.turn && <Turning sweep={F.turn} flat={!!g.flat} on={on} dur={dur} front />}
+        <rect x={-ph - 0.9} y={-sr * 1.12} width="1.4" height={sd * 1.12} fill="#23282B" />
+        <rect x={-ph} y={-pd / 2} width={ph + 0.5} height={pd} rx={Math.min(0.6, ph * 0.3)} fill={u("pilot")} stroke="#6B7176" strokeWidth={0.5 * t} />
+
+        {/* housing */}
         {F.body.map((s, i) => {
           const K = SKIN[s.skin];
           return (
             <g key={i} strokeLinejoin="round">
-              <path d={s.under} fill={K.under} />
-              <path d={s.side} fill={u(s.skin + "side")} />
-              <path d={s.step} fill={u(s.skin + "step")} />
-              <path d={s.ledge} fill={u(s.skin + "ledge")} />
-              <path d={s.top} fill={u(s.skin + "top")} />
-              <g fill="none">
-                <path d={s.nook} stroke="#17181A" strokeWidth={1.1 * t} opacity="0.55" />
-                <path d={s.foot} stroke="#17181A" strokeWidth={0.9 * t} opacity="0.5" />
-                <path d={s.edge} stroke={K.edge} strokeWidth={1.7 * t} opacity="0.85" />
-                <path d={s.rim} stroke={K.edge} strokeWidth={1.5 * t} opacity="0.85" />
-                <path d={s.edge} stroke={K.glint} strokeWidth={0.5 * t} opacity="0.8" />
-                <path d={s.rim} stroke={K.glint} strokeWidth={0.45 * t} opacity="0.7" />
-              </g>
+              <path d={s.hull} fill={u(s.skin + "c")} stroke={s.skin === "alu" ? "#747A7E" : "#15191B"} strokeWidth={0.6 * t} />
+              <path d={s.low} transform={`translate(0 ${0.9 * t})`} fill="none" stroke="#000" strokeWidth={1.8 * t} opacity="0.35" />
+              <path d={s.side} fill={u(s.skin + "s")} />
+              <path d={s.edge} transform={`translate(0 ${-0.7 * t})`} fill="none" stroke="#000" strokeWidth={0.9 * t} opacity="0.4" />
+              <path d={s.edge} fill="none" stroke={K.edge} strokeWidth={0.9 * t} opacity="0.85" />
+              <path d={s.low} fill="none" stroke={K.low} strokeWidth={0.7 * t} opacity="0.8" />
+              <path d={s.rim} transform={`translate(0 ${0.5 * t})`} fill="none" stroke={K.edge} strokeWidth={0.7 * t} opacity="0.7" />
             </g>
           );
         })}
-        {F.seams.map((p, i) => <path key={`s${i}`} d={p.d} fill="none" stroke="#111213" strokeWidth={0.6 * t} opacity={p.o} />)}
-        {(F.eyes || []).map(([x, y], i) => <ellipse key={i} cx={x} cy={y} rx="5" ry="2.6" fill="#1A1B1C" stroke="#85888A" strokeWidth="0.8" />)}
-        {F.label && <WarningLabel {...F.label} />}
-
-        {/* connector: screwed base, barrel and ring pointing back, elbow in front */}
-        {c && (
-          <g strokeLinejoin="round">
-            {[c.base, c.neck].map((b, i) => b && (
-              <g key={i}>
-                <path d={b.right} fill={i ? "#37393B" : "#3C3E40"} />
-                <path d={b.front} fill={i ? "#242628" : "#27292B"} />
-                <path d={b.top} fill="#4B4D50" stroke="#66696B" strokeWidth={0.4 * t} />
-                {!i && screw(c.screws[0], "r")}
-              </g>
-            ))}
-            <path d={c.elbow} fill={u("hood")} stroke="#1B1C1D" strokeWidth={0.3 * t} />
-            <path d={c.ring} fill={u("ring")} stroke="#8A8E91" strokeWidth={0.4 * t} />
-            {c.notch.map((p, i) => <path key={i} d={p} fill="none" stroke="#85898C" strokeWidth={0.7 * t} opacity="0.75" />)}
-            <path d={c.tail} fill={u("con")} stroke="#1B1C1D" strokeWidth={0.35 * t} />
-            <path d={c.body} fill={u("con")} stroke="#1B1C1D" strokeWidth={0.35 * t} />
-            {c.ribs.map((p, i) => <path key={i} d={p} fill="none" stroke="#1D1E1F" strokeWidth={0.55 * t} opacity="0.6" />)}
-            <path d={c.front} fill={u("elbow")} stroke="#161718" strokeWidth={0.45 * t} />
-            {!c.neck && <path d={c.apron} fill="#4B4D50" />}
-            {!c.neck && <path d={c.base.front} fill="#27292B" stroke="#66696B" strokeWidth={0.3 * t} />}
-            {c.screws.slice(1).map(screw)}
-          </g>
-        )}
-
-        {/* flange */}
-        {F.flange.depth.map(([x, y], i) => <rect key={i} x={x - h} y={y - h} width={g.f} height={g.f} rx={g.r} fill="#7F8386" />)}
-        <path d={F.flange.edgeR} fill="#6F7376" />
-        <path d={F.flange.edgeT} fill="#C2C5C7" />
-        <rect x={-h} y={-h} width={g.f} height={g.f} rx={g.r} fill={u("plate")} stroke="#EFF0F0" strokeWidth={0.7 * t} />
-        {F.holes.map(([x, y], i) => {
-          const r = g.hole / 2;
-          return (
-            <g key={`h${i}`}>
-              <circle cx={x} cy={y} r={r * 1.12} fill="#F4F5F5" />
-              <circle cx={x} cy={y} r={r} fill="#4A4D50" />
-              <path d={`M${x} ${y - r}A${r} ${r} 0 0 0 ${x} ${y + r}A${r * 1.5} ${r * 1.5} 0 0 0 ${x} ${y - r}Z`} fill="#141516" />
-              <path d={`M${x + r * 0.5} ${y - r * 0.86}A${r} ${r} 0 0 1 ${x + r * 0.5} ${y + r * 0.86}A${r * 1.6} ${r * 1.6} 0 0 0 ${x + r * 0.5} ${y - r * 0.86}Z`} fill="#C9CCCE" />
-            </g>
-          );
-        })}
-        {F.screws.map(([x, y], i) => (
-          <g key={`w${i}`}>
-            <circle cx={x} cy={y} r={g.hole * 0.56} fill="#8D9194" stroke="#4E5255" strokeWidth={0.45 * t} />
-            <circle cx={x} cy={y} r={g.hole * 0.42} fill="#E2E4E5" />
-            <circle cx={x} cy={y} r={g.hole * 0.21} fill="#1B1C1D" />
+        {F.seams.map((s, i) => (
+          <g key={i} opacity={s.o}>
+            <path d={`M${s.x} ${s.y ?? -h}V${h}`} stroke="#0E1113" strokeWidth={0.8 * t} />
+            <path d={`M${s.x + 0.8 * t} ${s.y ?? -h}V${h}`} stroke="#8C979E" strokeWidth={0.5 * t} opacity="0.55" />
           </g>
         ))}
-        {/* pilot, seal */}
-        <circle r={Rp} fill="#73777A" />
-        <circle cx={pzx / 2} cy={pzy / 2} r={Rp} fill="#94989B" />
-        <circle cx={pzx} cy={pzy} r={Rp} fill={u("rim")} stroke="#7D8184" strokeWidth={0.35 * t} />
-        <circle cx={pzx} cy={pzy} r={Ri} fill={u("cup")} stroke="#85898C" strokeWidth={0.5 * t} />
-        {seal && (
-          <g>
-            <circle cx={pzx} cy={pzy} r={seal} fill={g.plain ? "#34383B" : "#5B3226"} stroke="#1B0E0A" strokeWidth={0.5 * t} />
-            <circle cx={pzx} cy={pzy} r={seal * 0.9} fill={u("seal")} />
-            <circle cx={pzx} cy={pzy} r={sr * 1.75} fill="none" stroke={g.plain ? "#44484B" : "#6B3F31"} strokeWidth={sr * 0.18} />
-          </g>
-        )}
-        <circle cx={pzx} cy={pzy} r={sr * 1.36} fill={seal ? "#150A07" : "#2A2C2E"} />
 
-        {/* shaft */}
-        {F.shaft.collar && <path d={F.shaft.collar.d} fill={u("collar")} />}
-        {F.shaft.collar && <circle cx={F.shaft.collar.c[0]} cy={F.shaft.collar.c[1]} r={F.shaft.collar.r} fill="#C9CCCE" stroke="#7B7F82" strokeWidth={0.3 * t} />}
-        {F.shaft.key && <Key sweep={F.shaft.key} on={on} dur={dur} />}
-        <path d={F.shaft.bar} fill={u("shaft")} stroke="#6B6F72" strokeWidth={0.35 * t} />
-        {F.shaft.key && <Key sweep={F.shaft.key} on={on} dur={dur} front />}
-        <g transform={`translate(${ex.toFixed(2)} ${ey.toFixed(2)})`}>
-          <circle r={sr} fill="#F6F7F7" stroke="#8A8E91" strokeWidth={0.35 * t} />
-          <circle r={sr * 0.8} fill="#CDD0D2" />
-          {g.flat && (
-            <g>
-              <path d={`M${-sr * 0.8} ${-sr * 0.6}H${sr * 0.8}`} stroke="#6D7174" strokeWidth={sr * 0.24} />
-              {on && <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur={`${dur}s`} repeatCount="indefinite" />}
-            </g>
-          )}
-          {g.bore ? <circle r={g.bore * 0.62} fill="#EDEEEF" stroke="#8A8E91" strokeWidth={0.3 * t} /> : null}
-          {g.bore ? <circle r={g.bore / 2} fill="#17181A" /> : null}
-        </g>
+        {/* flange: painted edge, bare metal face */}
+        <rect x="0" y={-h} width={g.t} height={g.f} rx={Math.min(0.8, g.t * 0.1)} fill={g.caps ? u("alus") : u("flange")} stroke="#15191B" strokeWidth={0.6 * t} />
+        <path d={`M${g.t} ${-h}V${h}`} stroke="#0B0D0E" strokeWidth={1.1 * t} opacity="0.85" />
+        <rect x="0" y={-h + 0.3} width={Math.max(0.9, 1.3 * t)} height={g.f - 0.6} fill={u("pilot")} />
+
+        {F.plate && <TypePlate p={F.plate} id={d.id} rows={g.plate} t={t} />}
       </g>
 
-      {/* the connector's contacts, each a wire point */}
+      {/* the connector's contacts, each a wire point, seen from the cable side */}
       {F.pins && (
-        <g fontFamily="system-ui" fontWeight="700">
+        <g fontFamily="system-ui" fontWeight="700" data-part="pins">
           <title>{`Contacts of the ${F.pins.name} motor connector, seen from the cable side`}</title>
-          <circle cx={F.pins.cx} cy={F.pins.cy} r={F.pins.r} fill="#D3D6D8" stroke="#7D8184" strokeWidth="0.7" />
-          <circle cx={F.pins.cx} cy={F.pins.cy} r={F.pins.r - 1.6} fill="#232527" stroke="#9A9EA1" strokeWidth="0.5" />
-          {F.pins.blind.map(([x, y], i) => <circle key={i} cx={x} cy={y} r="1.1" fill="#45484B" />)}
+          <path d={`M${F.pins.lead[0].join(" ")}L${F.pins.lead[1].join(" ")}`} stroke="#8B9298" strokeWidth="0.8" strokeDasharray="2.6 2" />
+          <circle cx={F.pins.cx} cy={F.pins.cy} r={F.pins.r} fill="#D9DCDE" stroke="#757B80" strokeWidth="0.8" />
+          <circle cx={F.pins.cx} cy={F.pins.cy} r={F.pins.r - 1.7} fill="#A4531B" stroke="#5F2F0E" strokeWidth="0.7" />
+          {F.pins.blind.map(([x, y], i) => <circle key={i} cx={x} cy={y} r="1.1" fill="#7C3D12" />)}
           {F.pins.list.map((p) => {
             const dx = F.pins.cx - p.x, dy = F.pins.cy - p.y, l = Math.hypot(dx, dy) || 1, fs = p.big ? 4.2 : 2.9, r = p.big ? 2.2 : 1.5;
             // towards the middle, clear of the contact
             const off = r + 0.7 + (Math.abs(dx) / l) * fs * p.lb.length * 0.31 + (Math.abs(dy) / l) * fs * 0.4;
             return (
               <g key={p.lb}>
-                <circle cx={p.x} cy={p.y} r={r} fill={p.lb === "⏚" ? "#A9D13B" : "#E0BE5C"} stroke="#6F5A1E" strokeWidth="0.4" />
-                <text x={p.at ? p.at[0] : p.x + (dx / l) * off} y={(p.at ? p.at[1] : p.y + (dy / l) * off) + fs * 0.35} fontSize={fs} textAnchor="middle" fill="#E4E6E7">{p.lb}</text>
+                <circle cx={p.x} cy={p.y} r={r} fill={p.lb === "⏚" ? "#B7DD45" : "#F3DC96"} stroke="#4A260B" strokeWidth="0.5" />
+                <text x={p.at ? p.at[0] : p.x + (dx / l) * off} y={(p.at ? p.at[1] : p.y + (dy / l) * off) + fs * 0.35} fontSize={fs} textAnchor="middle" fill="#FFFFFF">{p.lb}</text>
               </g>
             );
           })}

@@ -2390,9 +2390,9 @@ function cableExit(P, s) {
   if (P.sock === "jack") return { x: P.x + 5 * s, y: P.y + 1 * s };
   if (P.sock === "jackL") return { x: P.x - 5 * s, y: P.y + 1 * s };
   if (P.sock === "mot") {
-    // out of the plug in line with it, over in a curve, and down beside the motor
-    const m = P.mot, e = [P.x + m.ux * m.l, P.y + m.uy * m.l], x = e[0] + 24, y = e[1] + 24;
-    const p = [e, [e[0] + m.ux * 16, e[1] + m.uy * 16], [x, e[1] - 4], [x, y]].map((q) => q.map((v) => +v.toFixed(1)).join(" "));
+    // straight out of the plug, over in a curve, and down beside the motor
+    const x = P.x + P.mot.l + 22, y = P.y + 22, q = (u, v) => `${+u.toFixed(1)} ${+v.toFixed(1)}`;
+    const p = [q(x - 22, P.y), q(x - 9, P.y), q(x, P.y + 9), q(x, y)];
     return { x, y, out: `M ${p[0]} C ${p[1]}, ${p[2]}, ${p[3]}`, back: `C ${p[2]}, ${p[1]}, ${p[0]}`, floor: P.duct };
   }
   return { x: P.x, y: P.y };
@@ -2512,25 +2512,26 @@ function CablePlug({ x, y, t, s = 1, loose = false, sock = "small", dir = 0, sw 
   }
   return <g transform={`translate(${x} ${y}) scale(${s})`} pointerEvents="none">{body}</g>;
 }
-/* the plug of a motor cable, pointing away from the viewer in line with the
- * motor's connector; its coupling ring covers the end of the connector */
+/* the plug of a motor cable, seen from the side in line with the motor's
+ * connector: coupling nut (it covers the connector's sleeve), an orange band,
+ * the black grip and the boot */
 function MotorPlug({ x, y, mot, cw }) {
-  const { ux, uy, d, l, over, tilt } = mot, r = d / 2;
-  // a piece of tube from a to b, radius ra to rb, seen from its near end
-  const tube = (a, b, ra, rb) => `M ${a} ${-ra} A ${ra * tilt} ${ra} 0 0 1 ${a} ${ra} L ${b} ${rb} A ${rb * tilt} ${rb} 0 0 0 ${b} ${-rb} Z`;
-  const part = (a, b, ra, rb, fill, hi) => (
+  const { d, l, over } = mot, r = d / 2, nut = l * 0.26, grip = l * 0.74;
+  const tube = (a, b, ra, rb, fill) => (
     <g>
-      <path d={tube(a, b, ra, rb)} fill={fill} stroke={shade(fill, 0.55)} strokeWidth="0.6" />
-      <path d={`M ${a + ra * tilt * 0.74} ${-ra * 0.62} L ${b + rb * tilt * 0.74} ${-rb * 0.62}`} stroke={hi} strokeWidth={r * 0.26} opacity="0.5" />
-      <path d={`M ${a + ra * tilt * 0.66} ${ra * 0.72} L ${b + rb * tilt * 0.66} ${rb * 0.72}`} stroke="#000" strokeWidth={r * 0.34} opacity="0.22" />
+      <path d={`M${a} ${-ra}L${b} ${-rb}V${rb}L${a} ${ra}Z`} fill={fill} stroke={shade(fill, 0.5)} strokeWidth="0.6" strokeLinejoin="round" />
+      <path d={`M${a + 0.5} ${-ra * 0.5}L${b - 0.5} ${-rb * 0.5}`} stroke="#FFFFFF" strokeWidth={ra * 0.36} opacity={fill === "#B4B9BD" ? 0.75 : 0.28} />
+      <path d={`M${a + 0.5} ${ra * 0.74}L${b - 0.5} ${rb * 0.74}`} stroke="#000" strokeWidth={ra * 0.44} opacity="0.24" />
     </g>
   );
   return (
-    <g transform={`translate(${x} ${y}) rotate(${(Math.atan2(uy, ux) * 180) / Math.PI})`} pointerEvents="none">
-      {part(l * 0.66, l, r * 0.62, cw / 2 + 0.8, "#33363A", "#8A8F94")}
-      {part(l * 0.26, l * 0.7, r * 0.86, r * 0.8, "#4A4E53", "#A4A9AE")}
-      {part(-over, l * 0.3, r, r, "#AEB3B8", "#FFFFFF")}
-      {[-0.7, -0.35, 0, 0.35, 0.7].map((f) => <path key={f} d={`M ${-over + r * tilt * Math.sqrt(1 - f * f) + 1.5} ${r * f} L ${l * 0.3 + r * tilt * Math.sqrt(1 - f * f) - 1.5} ${r * f}`} stroke="#6E747A" strokeWidth="0.7" />)}
+    <g transform={`translate(${x} ${y})`} pointerEvents="none">
+      {tube(grip, l, r * 0.7, cw / 2 + 0.6, "#2E3235")}
+      {tube(nut, grip, r * 0.9, r * 0.84, "#3A3F43")}
+      {Array.from({ length: 5 }).map((_, i) => <path key={i} d={`M${nut + (grip - nut) * (0.42 + i * 0.12)} ${-r * 0.8}V${r * 0.8}`} stroke="#15181A" strokeWidth="0.8" opacity="0.7" />)}
+      {tube(nut, nut + l * 0.1, r * 0.93, r * 0.93, "#EE7F1A")}
+      {tube(-over, nut, r, r, "#B4B9BD")}
+      {[-0.8, -0.5, -0.17, 0.17, 0.5, 0.8].map((f) => <path key={f} d={`M${-over + 2} ${r * f}H${nut - 2}`} stroke="#6E747A" strokeWidth="0.6" />)}
     </g>
   );
 }

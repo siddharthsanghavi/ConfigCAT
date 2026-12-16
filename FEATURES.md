@@ -179,12 +179,14 @@ coupler/embedded-PC-fed segment before the end cover. Terminals stranded
 past an end cover (or with no coupler in their segment) stay dark.
 
 ### Servomotors
-Beckhoff motors are drawn at an angle, to scale, from the dimension drawings
-in the AM8000 manual: flange, holes, shaft, housing length, connector and its
-place (`src/model/motors.js`, `src/MotorFace.jsx`). Shape of the connector,
-labels and colours are by eye from product pictures.
-- The round view beside the motor is its connector (itec, M23 or M40) with
-  all eight contacts where the manual shows them: U, V, W, ⏚, BR+, BR−,
+Beckhoff motors lie flat and are drawn from the side, to scale, from the side
+views in the AM8000 manual: shaft and key, centring collar, flange, housing
+with its recessed corners, connector and its place (`src/model/motors.js`,
+`src/MotorFace.jsx`). Shading, the plug and details of the connector are by
+eye from pictures. The type plate carries the app's own figures: standstill
+torque, rated speed, standstill current and supply voltage.
+- The round view below the connector is its contact side (itec, M23 or M40)
+  with all eight contacts where the manual shows them: U, V, W, ⏚, BR+, BR−,
   OCT+ and OCT−. Wire single contacts there, or plug the orange one-cable
   motor lead straight onto the connector.
 - Other makers' motors use typical sizes. Stepper motors have their winding

@@ -4,17 +4,17 @@
     {
       "scene": "hero",
       "file": "docs/images/hero.png",
-      "width": 3360,
+      "width": 3680,
       "height": 2000,
-      "kb": 1314,
+      "kb": 1301,
       "caption": "A wired two-station cell: TwinSAFE group, EtherCAT chained through a servo drive, IP67 box and valve terminal"
     },
     {
       "scene": "wiring",
       "file": "docs/images/wiring.png",
-      "width": 2760,
+      "width": 3080,
       "height": 790,
-      "kb": 471,
+      "kb": 434,
       "caption": "Wire tool mid-connection — press two points and the right cable is chosen for you"
     },
     {
@@ -52,57 +52,57 @@
     {
       "scene": "diagram",
       "file": "docs/images/diagram.png",
-      "width": 3604,
+      "width": 3871,
       "height": 1192,
-      "kb": 397,
+      "kb": 398,
       "caption": "Electrical connection diagram, exportable as PDF with a cable schedule"
     },
     {
       "scene": "simulate",
       "file": "docs/images/simulate.png",
-      "width": 3360,
+      "width": 3680,
       "height": 2520,
-      "kb": 1511,
+      "kb": 1502,
       "caption": "Simulate: a TwinCAT master runs the I/O check program; the sensor lights its input LED, the stack light follows the output"
     },
     {
       "scene": "ladder",
       "file": "docs/images/ladder.png",
-      "width": 3360,
+      "width": 3680,
       "height": 2520,
-      "kb": 1513,
+      "kb": 1501,
       "caption": "Ladder MAIN: the photo-eye's input energises rung 0 (green lamp on) and opens rung 1 (red lamp off); power flow is drawn live"
     },
     {
       "scene": "fbd",
       "file": "docs/images/fbd.png",
-      "width": 3360,
+      "width": 3680,
       "height": 2520,
-      "kb": 1530,
+      "kb": 1519,
       "caption": "FBD MAIN: the photo-eye input drives the green lamp directly and the red lamp through a NOT; live values on the wires"
     },
     {
       "scene": "sfc",
       "file": "docs/images/sfc.png",
-      "width": 3360,
+      "width": 3680,
       "height": 2520,
-      "kb": 1503,
+      "kb": 1492,
       "caption": "SFC MAIN: the photo-eye moves the chart from Idle (red lamp) to PartSeen (green lamp); the active step is highlighted live"
     },
     {
       "scene": "faults",
       "file": "docs/images/faults.png",
-      "width": 3360,
+      "width": 3680,
       "height": 2520,
-      "kb": 1561,
+      "kb": 1551,
       "caption": "Fault injection: the photo-eye is stuck on, so its input reads 1 with nothing in front of it; output 2 is forced on from the canvas (right-click), so the amber lamp lights"
     },
     {
       "scene": "trace",
       "file": "docs/images/trace.png",
-      "width": 3360,
+      "width": 3680,
       "height": 2520,
-      "kb": 1394,
+      "kb": 1386,
       "caption": "Signal trace: click the photo-eye's output and its conductor lights up through to the EL1008 input, with the process-image address and tag"
     },
     {
@@ -118,7 +118,7 @@
       "file": "docs/images/psu.png",
       "width": 4200,
       "height": 3664,
-      "kb": 2369,
+      "kb": 2204,
       "caption": "Beckhoff PS power supplies (board 09): PS1000, PS2000 (incl. EtherCAT -1001), PS3000 and PS9700 DC/DC, at their real widths"
     },
     {
@@ -140,33 +140,33 @@
     {
       "scene": "bench",
       "file": "docs/images/bench.png",
-      "width": 3360,
+      "width": 3680,
       "height": 2200,
-      "kb": 785,
+      "kb": 791,
       "caption": "Bench 1 running: Start pressed, the program latches Run, pilot lamp 1 and the amber light come on"
     },
     {
       "scene": "workorder",
       "file": "docs/images/workorder.png",
-      "width": 3360,
+      "width": 3680,
       "height": 2200,
-      "kb": 800,
+      "kb": 805,
       "caption": "Work order WO-102: the belt won't start; the trainee has the symptom, a timer and a report form, the fault stays hidden"
     },
     {
       "scene": "loto",
       "file": "docs/images/loto.png",
-      "width": 3360,
+      "width": 3680,
       "height": 2200,
-      "kb": 875,
+      "kb": 883,
       "caption": "WO-105 under lockout: Q1 opened and locked, the station is dead; next, prove dead with the meter"
     },
     {
       "scene": "hmi",
       "file": "docs/images/hmi.png",
-      "width": 3360,
+      "width": 3680,
       "height": 2200,
-      "kb": 664,
+      "kb": 668,
       "caption": "Bench 1 with its HMI: Start pressed on the panel, Run latched, the pilot lamp, the amber light and the start counter follow"
     },
     {
@@ -180,17 +180,17 @@
     {
       "scene": "meter",
       "file": "docs/images/meter.png",
-      "width": 3360,
+      "width": 3680,
       "height": 2520,
-      "kb": 1457,
+      "kb": 1498,
       "caption": "Multimeter: probes on the EK1100's Up supply read 24 V DC; the panel also logs a live-dead-live test"
     },
     {
       "scene": "scope",
       "file": "docs/images/scope.png",
-      "width": 3360,
+      "width": 3680,
       "height": 2520,
-      "kb": 1353,
+      "kb": 1406,
       "caption": "Oscilloscope: CH1 on the photo-eye's output while it sees, loses and sees its target"
     },
     {
@@ -198,7 +198,7 @@
       "file": "docs/images/cable-move.png",
       "width": 2112,
       "height": 1738,
-      "kb": 976,
+      "kb": 915,
       "caption": "Moving a cable: pick a plug up off its port; the free ports it fits are ringed and the plug snaps in"
     },
     {

@@ -27,12 +27,12 @@ export const CELL = {
   free: [
     { uid: "f1", catId: "SOURCE-DC24", x: 392, y: 610 },
     { uid: "f2", catId: "AX5103", x: 486, y: 480 },
-    { uid: "f3", catId: "AM8031", x: 690, y: 498 },
-    { uid: "f4", catId: "BANNER-QS18", x: 892, y: 578 },
-    { uid: "f6", catId: "EATON-M22-ESTOP", x: 950, y: 594 },
-    { uid: "f7", catId: "BANNER-TL50", x: 1016, y: 560 },
+    { uid: "f3", catId: "AM8031", x: 690, y: 488 },            // its cable drops at x = 985
+    { uid: "f4", catId: "BANNER-QS18", x: 1012, y: 578 },
+    { uid: "f6", catId: "EATON-M22-ESTOP", x: 1070, y: 594 },
+    { uid: "f7", catId: "BANNER-TL50", x: 1136, y: 560 },
     { uid: "f8", catId: "EP2338-0001", x: 600, y: 412 },
-    { uid: "f9", catId: "SMC-EX600", x: 840, y: 60 },          // above, right of rail 1
+    { uid: "f9", catId: "SMC-EX600", x: 1010, y: 60 },         // above, right of rail 1
   ],
   wires: [],
 };
@@ -118,8 +118,8 @@ export const SCENES = [
   {
     name: "hero",
     doc: CELL,
-    // the canvas grows to the rightmost device + 90 px; 1680 lets all of it show
-    viewport: { width: 1680, height: 1000 },
+    // the canvas grows to the rightmost device + 90 px; 1840 lets all of it show
+    viewport: { width: 1840, height: 1000 },
     steps: [
       { wires: CELL_WIRES },
       { expect: { wires: CELL_WIRES.length } },
@@ -131,7 +131,7 @@ export const SCENES = [
   {
     name: "wiring",
     doc: CELL,
-    viewport: { width: 1680, height: 490 },            // short: just rail 2 and its devices
+    viewport: { width: 1840, height: 490 },            // short: just rail 2 and its devices
     steps: [
       { wires: CELL_WIRES.slice(0, 13) },
       { pending: ["u22", "4"] },                       // half-made: tool shows its prompt
@@ -213,7 +213,7 @@ export const SCENES = [
   {
     name: "simulate",
     doc: CELL,
-    viewport: { width: 1680, height: 1260 },            // tall: the sim panel docks under the canvas
+    viewport: { width: 1840, height: 1260 },            // tall: the sim panel docks under the canvas
     steps: [
       { wires: CELL_WIRES },
       { wire: [["f1", "+"], ["u20", "+"]] },          // the cell feeds only Us; outputs switch Up
@@ -234,7 +234,7 @@ export const SCENES = [
       { id: "e1", comment: "", elements: [{ id: "e2", op: "XIC", ops: ["Term13_In1"] }, { id: "e3", op: "OTE", ops: ["Term14_Out3"] }] },
       { id: "e4", comment: "", elements: [{ id: "e5", op: "XIO", ops: ["Term13_In1"] }, { id: "e6", op: "OTE", ops: ["Term14_Out1"] }] },
     ] } },
-    viewport: { width: 1680, height: 1260 },
+    viewport: { width: 1840, height: 1260 },
     steps: [
       { wires: CELL_WIRES },
       { wire: [["f1", "+"], ["u20", "+"]] },
@@ -259,7 +259,7 @@ export const SCENES = [
       { id: "f3", type: "NOT", x: 240, y: 120, tag: "", ins: { IN: { src: { b: "f1", p: "OUT" }, lit: "", inv: false } } },
       { id: "f4", type: "VAR_OUT", x: 440, y: 130, tag: "Term14_Out1", ins: { IN: { src: { b: "f3", p: "OUT" }, lit: "", inv: false } } },
     ] } },
-    viewport: { width: 1680, height: 1260 },
+    viewport: { width: 1840, height: 1260 },
     steps: [
       { wires: CELL_WIRES },
       { wire: [["f1", "+"], ["u20", "+"]] },
@@ -287,7 +287,7 @@ export const SCENES = [
         { id: "s3", from: "s1", to: "s2", cond: "Term13_In1" },
         { id: "s4", from: "s2", to: "s1", cond: "NOT Term13_In1" },
       ] } } },
-    viewport: { width: 1680, height: 1260 },
+    viewport: { width: 1840, height: 1260 },
     steps: [
       { wires: CELL_WIRES },
       { wire: [["f1", "+"], ["u20", "+"]] },
@@ -307,7 +307,7 @@ export const SCENES = [
   {
     name: "faults",
     doc: { ...CELL, sim: { faults: [{ kind: "stuckOn", uid: "f4" }] } },
-    viewport: { width: 1680, height: 1260 },
+    viewport: { width: 1840, height: 1260 },
     steps: [
       { wires: CELL_WIRES },
       { wire: [["f1", "+"], ["u20", "+"]] },
@@ -330,7 +330,7 @@ export const SCENES = [
   {
     name: "trace",
     doc: CELL,
-    viewport: { width: 1680, height: 1260 },
+    viewport: { width: 1840, height: 1260 },
     steps: [
       { wires: CELL_WIRES },
       { wireMode: false },
@@ -345,7 +345,7 @@ export const SCENES = [
   {
     name: "checkout",
     doc: { ...CELL, checkout: { "u21:1": { res: "pass", at: "2026-12-12 09:14" }, "u22:1": { res: "pass", at: "2026-12-12 09:16" }, "u22:2": { res: "fail", note: "amber lamp dim, check wiring", at: "2026-12-12 09:17" } } },
-    viewport: { width: 1680, height: 1260 },
+    viewport: { width: 1840, height: 1260 },
     steps: [
       { wires: CELL_WIRES },
       { wireMode: false },
@@ -404,7 +404,7 @@ export const SCENES = [
   {
     name: "bench",
     doc: CELL,
-    viewport: { width: 1680, height: 1100 },
+    viewport: { width: 1840, height: 1100 },
     steps: [
       { press: "Starter benches" },
       { expect: { text: "Bench 2 · Conveyor cell" } },
@@ -423,7 +423,7 @@ export const SCENES = [
   {
     name: "workorder",
     doc: CELL,
-    viewport: { width: 1680, height: 1100 },
+    viewport: { width: 1840, height: 1100 },
     steps: [
       { press: "Starter benches" },
       { expect: { text: "WO-102" } },
@@ -442,7 +442,7 @@ export const SCENES = [
   {
     name: "loto",
     doc: CELL,
-    viewport: { width: 1680, height: 1100 },
+    viewport: { width: 1840, height: 1100 },
     steps: [
       { press: "Starter benches" },
       { clickTestId: "wo-start-wo5" },
@@ -463,7 +463,7 @@ export const SCENES = [
   {
     name: "hmi",
     doc: CELL,
-    viewport: { width: 1680, height: 1100 },
+    viewport: { width: 1840, height: 1100 },
     steps: [
       { press: "Starter benches" },
       { press: "Open" },
@@ -481,7 +481,7 @@ export const SCENES = [
   {
     name: "machine",
     doc: CELL,
-    viewport: { width: 1680, height: 1100 },
+    viewport: { width: 1840, height: 1100 },
     steps: [
       { press: "Starter benches" },
       { clickTestId: "bench-open-conveyor" },
@@ -499,7 +499,7 @@ export const SCENES = [
   {
     name: "meter",
     doc: CELL,
-    viewport: { width: 1680, height: 1260 },
+    viewport: { width: 1840, height: 1260 },
     steps: [
       { wires: CELL_WIRES },
       { wire: [["f1", "+"], ["u20", "+"]] },
@@ -520,7 +520,7 @@ export const SCENES = [
   {
     name: "scope",
     doc: CELL,
-    viewport: { width: 1680, height: 1260 },
+    viewport: { width: 1840, height: 1260 },
     steps: [
       { wires: CELL_WIRES },
       { wire: [["f1", "+"], ["u20", "+"]] },

@@ -45,19 +45,45 @@ describe("motors", () => {
     expect(Object.keys(AM_CONN[conn].pins).length).toBe(8);
   });
 
-  it("is drawn to scale: the AM8031's 72 mm flange and 129 mm body", () => {
-    const F = motorFace(byId.AM8031), [a, b, , d] = F.matrix, k = F.g.k;
-    // the flange's width and height on screen, undone by the viewing angles
-    expect(Math.hypot(a, b) / k).toBeCloseTo(Math.hypot(Math.cos(0.5585), Math.sin(0.5585) * Math.sin(0.3142)), 3);
-    expect(d / k).toBeCloseTo(Math.cos(0.3142), 3);
+  it("lies flat, seen from the side and to scale", () => {
+    const F = motorFace(byId.AM8031), [a, b, c, d, x0, y0] = F.matrix, k = F.g.k;
+    expect([a, b, c, d]).toEqual([k, 0, 0, k]); // no slant, no turn
     expect([F.g.f, F.L, F.g.shaft, F.g.pilot[0]]).toEqual([72, 129, [14, 30], 60]);
+    // the 30 mm shaft sticks out to the left, level with the motor's middle
+    expect(x0 - 30 * k).toBeGreaterThanOrEqual(0);
+    expect(y0 + 36 * k).toBeLessThanOrEqual(F.H);
+  });
+
+  it.each(motors.filter(isAm).map((d) => [d.id, d]))("%s: connector and contact view stay clear of the housing", (id, d) => {
+    const F = motorFace(d), [k, , , , x0, y0] = F.matrix, { C } = F.conn, P = F.pins;
+    const rear = x0 + F.L * k, foot = y0 + F.h * k, oct = F.pts[0];
+    // the cable plugs in from the right, above the housing and past its rear
+    expect(oct.x).toBeGreaterThan(rear);
+    expect(oct.y + (C.ring[0] / 2) * k).toBeLessThan(y0 + F.top * k + 1);
+    // the round view sits in the corner below it, and ends where the motor ends
+    expect(P.cx - P.r).toBeGreaterThan(rear);
+    expect(P.cy - P.r).toBeGreaterThan(oct.y + (C.ring[0] / 2) * k);
+    expect(P.cy + P.r).toBeCloseTo(foot, 0);
+    // the cable comes down past it: it bends 22 px beyond the plug
+    expect(oct.x + oct.mot.l + 22).toBeGreaterThan(P.cx + P.r + 4);
+    // the type plate fits on the side face, between flange and rear housing
+    const w = 53 * F.plate.s, h = 24.5 * F.plate.s;
+    expect(F.plate.x).toBeGreaterThan(F.g.t);
+    expect(F.plate.x + w).toBeLessThan(F.L - F.g.step[0]);
+    expect(F.plate.y).toBeGreaterThan(-F.h + F.g.c[0]);
+    expect(F.plate.y + h).toBeLessThan(F.h - F.g.c[1]);
   });
 
   it("turns the key all the way round: half of it facing the viewer", () => {
-    const { key } = motorFace(byId.AM8031).shaft;
-    expect(key[key.length - 1].top.map((p) => p.map((v) => +v.toFixed(3)))).toEqual(key[0].top.map((p) => p.map((v) => +v.toFixed(3))));
-    const near = key.slice(0, -1).filter((s) => s.near).length;
+    const { turn } = motorFace(byId.AM8031), n = turn.length - 1, mid = (s) => s.top.reduce((t, p) => t + p[1], 0) / s.top.length;
+    const flat = (s) => s.top.map((p) => p.map((v) => +v.toFixed(3) || 0));
+    expect(flat(turn[n])).toEqual(flat(turn[0]));
+    const near = turn.slice(0, -1).filter((s) => s.near).length;
     expect(near).toBeGreaterThanOrEqual(11); expect(near).toBeLessThanOrEqual(13);
+    // seen from the shaft end it turns clockwise: down on the viewer's side, up behind
+    turn.slice(0, -1).forEach((s, i) => { if (s.near === turn[i + 1].near) expect(mid(turn[i + 1]) > mid(s)).toBe(s.near); });
+    // every step has the same number of points, or the animation would jump
+    expect(new Set(turn.flatMap((s) => [s.top.length, s.body.length])).size).toBe(1);
   });
 
   it("a stepper follows the terminal its windings are wired to", () => {
