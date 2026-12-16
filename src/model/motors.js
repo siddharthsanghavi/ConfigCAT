@@ -190,7 +190,8 @@ export function motorFace(d) {
   const strip = (st, skin = "paint") => {
     const row = (fn) => st.map((s) => fn(...s));
     const face = (A, B) => path([...row(A), ...row(B).reverse()]);
-    const line = (A) => path(row(A), false);
+    // lines stop just short of the rear, or their square ends would stick out
+    const line = (A) => path(st.map(([z, ...s], i) => A(i === st.length - 1 ? z - 0.8 : z, ...s)), false);
     const edge = (z, ct, cb, up) => Q(h, -h - up + ct, z), rim = (z, ct, cb, up) => Q(h - ct, -h - up, z), nook = (z, ct, cb, up) => Q(h - ct, -h - up + ct, z), foot = (z, ct, cb) => Q(h, h - cb, z);
     return {
       skin,
