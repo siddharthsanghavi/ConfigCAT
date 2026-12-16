@@ -574,6 +574,21 @@ export const SCENES = [
     ],
   },
   {
+    name: "catalogue",
+    doc: CELL,
+    steps: [
+      { press: "Browse the catalogue" },
+      { wait: 500 },
+      { shot: { name: "catalogue-overview", region: "viewport", caption: "Catalogue: every category with a picture" } },
+      { clickTestId: "cat-beckhoff-boxd" },
+      { wait: 600 },
+      { shot: { name: "catalogue", region: "viewport", caption: "Catalogue page: parts with picture and short description" } },
+      { clickTestId: "catpart-EP1008-0001" },
+      { wait: 400 },
+      { shot: { name: "catalogue-part", region: "viewport", caption: "One part: large picture, data, connections" } },
+    ],
+  },
+  {
     name: "palette",
     doc: CELL,
     steps: [

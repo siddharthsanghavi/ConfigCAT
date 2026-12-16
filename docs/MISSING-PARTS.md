@@ -64,3 +64,9 @@ Most of these share a face with a part we have.
 ## In the catalog but not on that page
 
 EK1914, EK1960, EL1904, EL1918, EL2904, EL2911, EL2912, EL6910 and EL6930 are TwinSAFE parts, listed on the TwinSAFE pages instead. ED1808, EL9221, EL9222 and EL9227 are not listed under those exact ids (see the EL922x note above).
+
+## EtherCAT Box (2026-12-16)
+
+All 331 EP / EPP / EQ / ER / ERP / EPX boxes of the beckhoff.com EtherCAT Box overview are in (`src/model/epbox-parts.js`).
+
+**Not compared with the catalog yet:** EJ plug-in modules, the AX5000 / AX8000 drive range, AS stepper motors, AMP / AMI distributed servo drives, linear motors, and the CU junction and media converter range.

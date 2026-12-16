@@ -6,7 +6,7 @@
       "file": "docs/images/hero.png",
       "width": 3680,
       "height": 2000,
-      "kb": 1301,
+      "kb": 1302,
       "caption": "A wired two-station cell: TwinSAFE group, EtherCAT chained through a servo drive, IP67 box and valve terminal"
     },
     {
@@ -14,7 +14,7 @@
       "file": "docs/images/wiring.png",
       "width": 3080,
       "height": 790,
-      "kb": 434,
+      "kb": 433,
       "caption": "Wire tool mid-connection — press two points and the right cable is chosen for you"
     },
     {
@@ -62,7 +62,7 @@
       "file": "docs/images/simulate.png",
       "width": 3680,
       "height": 2520,
-      "kb": 1502,
+      "kb": 1503,
       "caption": "Simulate: a TwinCAT master runs the I/O check program; the sensor lights its input LED, the stack light follows the output"
     },
     {
@@ -70,7 +70,7 @@
       "file": "docs/images/ladder.png",
       "width": 3680,
       "height": 2520,
-      "kb": 1501,
+      "kb": 1502,
       "caption": "Ladder MAIN: the photo-eye's input energises rung 0 (green lamp on) and opens rung 1 (red lamp off); power flow is drawn live"
     },
     {
@@ -78,7 +78,7 @@
       "file": "docs/images/fbd.png",
       "width": 3680,
       "height": 2520,
-      "kb": 1519,
+      "kb": 1520,
       "caption": "FBD MAIN: the photo-eye input drives the green lamp directly and the red lamp through a NOT; live values on the wires"
     },
     {
@@ -86,7 +86,7 @@
       "file": "docs/images/sfc.png",
       "width": 3680,
       "height": 2520,
-      "kb": 1492,
+      "kb": 1493,
       "caption": "SFC MAIN: the photo-eye moves the chart from Idle (red lamp) to PartSeen (green lamp); the active step is highlighted live"
     },
     {
@@ -94,7 +94,7 @@
       "file": "docs/images/faults.png",
       "width": 3680,
       "height": 2520,
-      "kb": 1551,
+      "kb": 1552,
       "caption": "Fault injection: the photo-eye is stuck on, so its input reads 1 with nothing in front of it; output 2 is forced on from the canvas (right-click), so the amber lamp lights"
     },
     {
@@ -102,7 +102,7 @@
       "file": "docs/images/trace.png",
       "width": 3680,
       "height": 2520,
-      "kb": 1386,
+      "kb": 1387,
       "caption": "Signal trace: click the photo-eye's output and its conductor lights up through to the EL1008 input, with the process-image address and tag"
     },
     {
@@ -114,11 +114,19 @@
       "caption": "I/O checkout: every channel with its address, tag and field wiring; inputs live, outputs forced from the row, pass / fail and notes saved with the project"
     },
     {
+      "scene": "aml",
+      "file": "docs/images/aml.png",
+      "width": 1872,
+      "height": 798,
+      "kb": 156,
+      "caption": "AutomationML export: the stations, slots, cables, channels and PLC variables of the drawing in the format TwinCAT 3 and EPLAN import"
+    },
+    {
       "scene": "psu",
       "file": "docs/images/psu.png",
       "width": 4200,
       "height": 3664,
-      "kb": 2204,
+      "kb": 2212,
       "caption": "Beckhoff PS power supplies (board 09): PS1000, PS2000 (incl. EtherCAT -1001), PS3000 and PS9700 DC/DC, at their real widths"
     },
     {
@@ -126,7 +134,7 @@
       "file": "docs/images/epbox.png",
       "width": 3000,
       "height": 2810,
-      "kb": 826,
+      "kb": 831,
       "caption": "Beckhoff EtherCAT Box IP67 (board 10): 30, 60 and 72 mm housings to scale, EtherCAT IN / OUT at the top, US / UP at the bottom"
     },
     {
@@ -166,7 +174,7 @@
       "file": "docs/images/hmi.png",
       "width": 3680,
       "height": 2200,
-      "kb": 668,
+      "kb": 669,
       "caption": "Bench 1 with its HMI: Start pressed on the panel, Run latched, the pilot lamp, the amber light and the start counter follow"
     },
     {
@@ -174,7 +182,7 @@
       "file": "docs/images/machine.png",
       "width": 1004,
       "height": 548,
-      "kb": 25,
+      "kb": 26,
       "caption": "Bench 2's conveyor: the belt runs on the K1 contactor, parts block the photo-eyes as they pass, and the Y1 pusher kicks each one off at the end"
     },
     {
@@ -182,7 +190,7 @@
       "file": "docs/images/meter.png",
       "width": 3680,
       "height": 2520,
-      "kb": 1498,
+      "kb": 1499,
       "caption": "Multimeter: probes on the EK1100's Up supply read 24 V DC; the panel also logs a live-dead-live test"
     },
     {
@@ -190,7 +198,7 @@
       "file": "docs/images/scope.png",
       "width": 3680,
       "height": 2520,
-      "kb": 1406,
+      "kb": 1407,
       "caption": "Oscilloscope: CH1 on the photo-eye's output while it sees, loses and sees its target"
     },
     {
@@ -202,11 +210,35 @@
       "caption": "Moving a cable: pick a plug up off its port; the free ports it fits are ringed and the plug snaps in"
     },
     {
+      "scene": "catalogue",
+      "file": "docs/images/catalogue-overview.png",
+      "width": 3200,
+      "height": 2000,
+      "kb": 513,
+      "caption": "Catalogue: every category with a picture"
+    },
+    {
+      "scene": "catalogue",
+      "file": "docs/images/catalogue.png",
+      "width": 3200,
+      "height": 2000,
+      "kb": 687,
+      "caption": "Catalogue page: parts with picture and short description"
+    },
+    {
+      "scene": "catalogue",
+      "file": "docs/images/catalogue-part.png",
+      "width": 3200,
+      "height": 2000,
+      "kb": 469,
+      "caption": "One part: large picture, data, connections"
+    },
+    {
       "scene": "palette",
       "file": "docs/images/palette.png",
       "width": 488,
       "height": 1440,
-      "kb": 88,
+      "kb": 85,
       "caption": "Palette by company, then category"
     },
     {
@@ -214,7 +246,7 @@
       "file": "docs/images/search.png",
       "width": 488,
       "height": 1040,
-      "kb": 61,
+      "kb": 65,
       "caption": "One company folder holds curated parts and ETG-directory parts side by side"
     },
     {
@@ -238,7 +270,7 @@
       "file": "docs/images/projects.png",
       "width": 1312,
       "height": 694,
-      "kb": 113,
+      "kb": 114,
       "caption": "Named projects saved in the browser, plus JSON save and import"
     },
     {

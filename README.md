@@ -49,6 +49,15 @@ junction drop line, and devices that are not on the network.<br><br>
 
 <table>
 <tr>
+<td>
+<b>Catalogue</b>: every part with its picture and a short description, by maker and category.<br><br>
+<img src="docs/images/catalogue.png" alt="Catalogue page with part pictures and descriptions">
+</td>
+</tr>
+</table>
+
+<table>
+<tr>
 <td width="25%" valign="top"><b>Palette</b> by company, then category.<br><br><img src="docs/images/palette.png" alt="Palette tree"></td>
 <td width="25%" valign="top"><b>Search</b> — one company folder holds curated and ETG-directory parts.<br><br><img src="docs/images/search.png" alt="Search results"></td>
 <td width="25%" valign="top"><b>Directory parts</b> say what is real and what is a default.<br><br><img src="docs/images/etg-part.png" alt="ETG directory part in the inspector"></td>
@@ -107,15 +116,18 @@ cp dist/index.html Sids-EtherCAT-Configurator.html
 
 ## Features
 
-- **~1,550-part catalog across 281 manufacturers**, all connectable:
-  - ~660 hand-curated parts from 22 manufacturers — couplers,
+- **~2,380-part catalog across 281 manufacturers**, all connectable:
+  - ~1,490 hand-curated parts from 22 manufacturers — couplers,
     embedded/industrial PCs, panels, drives & motors, the full Beckhoff
-    EL/EP terminal families, plus representative sensors, operators,
+    EL terminal families, all 331 EtherCAT Boxes (EP, EPP, EQ, ER, ERP,
+    EPX), plus representative sensors, operators,
     contactors/breakers, disconnects, power supplies, distribution,
     safety devices, pneumatics, IP67 I/O and IO-Link masters;
   - 893 devices listed in the **EtherCAT Technology Group product guide**
     (drives, I/O systems, sensors, gateways, FSoE safety devices, valve
     manifolds, panels) — see [Data sources](#data-sources--attribution).
+- **Catalogue page** — leaf through every part with its picture, a short
+  description, its data and connections; search it and add parts from there.
 - **Palette by company → category** (Couplers, Digital Input, Drives &
   Motors, Sensors, Signaling…), with manufacturer and source filters and a
   search that matches part number, name, manufacturer and device type.

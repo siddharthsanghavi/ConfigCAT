@@ -33,7 +33,7 @@ and exporting documentation. Deliverable: **`Sids-EtherCAT-Configurator.html`**
   second gapped group gets its own buses and nothing shows past a cover.
   Makes "what's connected to what" legible without wiring.
 
-## 2. Catalog (~1,550 parts, 281 manufacturers, all branded)
+## 2. Catalog (~2,380 parts, 281 manufacturers, all branded)
 - **Power sources / feeds**: incoming-supply blocks — **DC 12/24/48 V** and
   **1-phase 120/240/300 V** and **3-phase 208/240/400/480/600 V AC** — with
   the right terminals (DC +/−/PE, AC L·N·PE or L1·L2·L3·N·PE). Wireable to
@@ -75,7 +75,7 @@ and exporting documentation. Deliverable: **`Sids-EtherCAT-Configurator.html`**
   PCs (C6/C7), panels (CP), servo drives (AX), the whole **AM8000 / AM8100
   servomotor range** (36 motors, 0.2 to 92 Nm standstill torque), power supplies
   (PS 1-/3-phase), full EL terminal families (DI/DO/AI/AO/encoder/comm/
-  motion/system), TwinSAFE, and **EtherCAT Box IP67** (EP/EPP/EQ).
+  motion/system), TwinSAFE, and **EtherCAT Box** (all 331 EP/EPP/EQ/ER/ERP/EPX boxes).
 - **Third-party** (representative real part numbers, approximate specs):
   WAGO, Murr, Banner, Eaton, Balluff, SMC, Festo, igus, Leuze, Siemens,
   Phoenix Contact, SICK, Turck, ifm, Pilz, Schneider, Kollmorgen, Omron,
@@ -103,6 +103,19 @@ and exporting documentation. Deliverable: **`Sids-EtherCAT-Configurator.html`**
 - **Collapsible groups** by function, with counts.
 - **Search** by part number or name.
 - **Manufacturer filter** dropdown (All + every brand present).
+
+## 3b. Catalogue page
+Opened with **Browse the catalogue** (palette) or **Catalogue** (toolbar).
+- An overview with one picture per category, then a page of cards per
+  category: the part's drawing, number, name, a three-line description, its
+  key data and an Add button. Links at the foot lead to the next category.
+- A part opens with a large picture, its data, every connection and a note on
+  how far picture and data are checked. ETG directory entries say that their
+  picture is a generic stand-in.
+- Search finds parts by number, function and maker (every word must match).
+- The pictures are the app's own drawings (no photos) and are drawn only while
+  they are near the window. Texts: `src/model/catalogue.js`; page:
+  `src/CataloguePage.jsx`.
 
 ## 4. Wiring
 - **Smart auto-cable**: press a point, click/drag-release on the target —
@@ -418,6 +431,14 @@ disconnects on the canvas to operate them; the docked panel holds the rest.
 ---
 
 ## Recently done
+- **The whole EtherCAT Box range** (315 new parts, 331 in all): EP, EtherCAT P
+  (EPP), zinc (ER / ERP), stainless steel (EQ) and Ex i (EPX), with their own
+  fronts, sockets and pin tables (`src/model/epbox-parts.js`, drawn by
+  `src/model/epbox.js` and `src/EpBoxFace.jsx`). What Beckhoff's pages leave
+  open is listed per part as "Not confirmed". New: the B17 hybrid cable,
+  TwinSAFE boxes in the FSoE check, pin-2 inputs of IO-Link boxes in Simulate,
+  and the PROFINET coupler boxes EP9300 / ER9320, whose boxes run behind an
+  EL6631. Power sockets of the boxes are drawn but cannot be cabled yet.
 - **EtherCAT Box (IP67) faces to scale** (board 10): all 16 EP / EPP / EQ
   boxes drawn in mm from Beckhoff's dimension drawings and product pictures:
   the stepped housing edges, plates and mounting holes, every socket with

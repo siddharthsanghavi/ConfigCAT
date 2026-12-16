@@ -30,6 +30,7 @@ import { frameStats, dcDelays } from "@plcsim/ecat/model.js";
 import { cableSchedule, scheduleCsv } from "./model/schedule.js";
 import { spareCapacity, spareText } from "./model/spare.js";
 import PanelView from "./PanelView.jsx";
+import CataloguePage, { CATALOGUE_CSS } from "./CataloguePage.jsx";
 import { panelsOf, doorAssign, plateAssign, railPanelOf, setDoorOf, setPlateOf, nextPanel, DOOR_KINDS, PLATE_KINDS } from "./model/panels.js";
 import { resolveId, bomRows as bomRowsOf, cableRows as cableRowsOf, bomText, panelRows } from "./model/bom.js";
 import {
@@ -481,6 +482,7 @@ export default function BeckhoffConfigurator() {
   const [diagOpen, setDiagOpen] = useState(false);
   const [topoOpen, setTopoOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
+  const [catOpen, setCatOpen] = useState(false); // the catalogue page
   // palette folders: keyed by company, and by `company/category` for subfolders
   const [openGroups, setOpenGroups] = useState({ beckhoff: true, "beckhoff/cplr": true });
   const svgRef = useRef(null);
@@ -553,12 +555,21 @@ export default function BeckhoffConfigurator() {
     setSelected(inst.uid);
   };
   const addFree = (catId, x, y) => {
-    // uniform placement pitch so newly added parts never overlap each other
-    const n = free.length;
+    // the first place on a uniform pitch where the part covers no other
+    const me = byId[catId], x0 = 60, y0 = RAIL_TOP + rails.length * (TH + RAIL_GAP) + 60;
+    const clear = (n) => {
+      const px = x0 + (n % 6) * 240, py = y0 + Math.floor(n / 6) * 280;
+      return (free || []).every((f) => {
+        const o = byId[f.catId];
+        return px + me.fw + 16 <= f.x || f.x + o.fw + 16 <= px || py + me.fh + 20 <= f.y || f.y + o.fh + 20 <= py;
+      });
+    };
+    let n = 0;
+    while (n < 2000 && !clear(n)) n++;
     const inst = {
       ...mkInst(catId),
-      x: x ?? 60 + (n % 6) * 240,
-      y: y ?? RAIL_TOP + rails.length * (TH + RAIL_GAP) + 60 + Math.floor(n / 6) * 280,
+      x: x ?? x0 + (n % 6) * 240,
+      y: y ?? y0 + Math.floor(n / 6) * 280,
     };
     update((dd) => ({ ...dd, free: [...(dd.free || []), inst] }));
     setSelected(inst.uid);
@@ -1458,6 +1469,7 @@ export default function BeckhoffConfigurator() {
           <button style={S.btnGhost} onClick={() => setCkOpen(true)} title="Commissioning sheet: walk every I/O channel, record pass / fail">I/O checkout</button>
           <button style={{ ...S.btnGhost, ...(view === "panel" ? S.btnOn : null) }} onClick={() => setView((v) => (v === "panel" ? "wiring" : "panel"))} title="Lay the rails out to scale in a Rittal or SCE enclosure">Panel</button>
           <button style={S.btnGhost} onClick={() => setTopoOpen(true)} title="Show the EtherCAT network topology (master → couplers → terminals → next station)">Topology</button>
+          <button style={S.btnGhost} onClick={() => setCatOpen(true)} title="Leaf through every part with its picture and a short description">Catalogue</button>
           <button style={S.btnGhost} onClick={() => setBenchOpen(true)} title="Start from a trainer-bench template">Starter benches</button>
           <button style={S.btnGhost} onClick={() => { update(() => ({ name: DEF_NAME, rails: [{ id: "r1", items: [] }], wires: [], free: [] })); setSelected(null); setPending(null); setSelWire(null); setActiveRail(0); }}>Clear all</button>
           <button style={S.btnGhost} onClick={() => setAboutOpen(true)}
@@ -1507,6 +1519,8 @@ export default function BeckhoffConfigurator() {
               Next device starts a gapped station on Rail {activeRail + 1}.
             </div>
           )}
+          <button style={{ ...S.btnGhost, width: "100%", marginBottom: 8, fontWeight: 700 }} onClick={() => setCatOpen(true)}
+            title="Leaf through every part with its picture and a short description">Browse the catalogue</button>
           <input className="wireInput" style={{ ...S.wireInput, width: "100%", boxSizing: "border-box", marginBottom: 8 }}
             placeholder="Search catalog… (EL32, relay, ABB, servo)" value={q} onChange={(e) => setQ(e.target.value)} />
           <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 6 }}>
@@ -2333,6 +2347,13 @@ export default function BeckhoffConfigurator() {
       {amlOpen && <AmlModal model={aml} vars={amlVars} setVars={setAmlVars} onSave={exportAml} onClose={() => setAmlOpen(false)} />}
       {diagOpen && <DiagramModal rails={rails} free={free} wires={wires} layout={layout} onClose={() => setDiagOpen(false)} />}
       {topoOpen && <TopologyModal rails={rails} free={free} wires={wires} pos={layout.pos} onClose={() => setTopoOpen(false)} />}
+      {catOpen && (
+        <>
+          <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true"><FaceDefs /></svg>
+          <CataloguePage tree={palTree} byId={byId} Picture={PartPicture} pointsOf={partPoints}
+            target={`rail ${activeRail + 1}`} onAdd={add} onClose={() => setCatOpen(false)} />
+        </>
+      )}
       {aboutOpen && <AboutModal onClose={() => setAboutOpen(false)} />}
       {projOpen && (
         <ProjectsModal library={library} current={projName} doc={doc}
@@ -5296,35 +5317,63 @@ function TopologyModal({ rails, free, wires = [], pos, onClose }) {
 
 // renders the diagram nodes (assembled rail strips + free comps) and the
 // per-wire lane routing; shared by the modal preview and the PDF raster
+/* the gradients the part drawings refer to */
+function FaceDefs() {
+  return (
+    <defs>
+      <linearGradient id="railg" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#F1F3F4" /><stop offset="0.5" stopColor="#AEB4BA" /><stop offset="1" stopColor="#8F959B" />
+      </linearGradient>
+      <linearGradient id="tbody" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stopColor={M.hL} /><stop offset="0.5" stopColor={M.h} /><stop offset="1" stopColor={M.hR} />
+      </linearGradient>
+      <linearGradient id="psbody" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stopColor="#E2E5E8" /><stop offset="0.5" stopColor="#C9CDD1" /><stop offset="1" stopColor="#ADB2B7" />
+      </linearGradient>
+      <linearGradient id="cplrbody" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stopColor="#E6E8EA" /><stop offset="0.6" stopColor="#DCDFE2" /><stop offset="1" stopColor="#CDD1D5" />
+      </linearGradient>
+      <linearGradient id="rjshield" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#EEF0F2" /><stop offset="1" stopColor="#B8BDC2" />
+      </linearGradient>
+      <linearGradient id="ybody" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stopColor={M.yL} /><stop offset="0.5" stopColor={M.y} /><stop offset="1" stopColor={M.yR} />
+      </linearGradient>
+      <linearGradient id="xbody" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stopColor="#4FA6DE" /><stop offset="0.5" stopColor="#2B8ACB" /><stop offset="1" stopColor="#1F6FA6" />
+      </linearGradient>
+      <linearGradient id="mbody" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stopColor="#F2F3F4" /><stop offset="0.35" stopColor="#D9DCDF" /><stop offset="0.7" stopColor="#C6CACE" /><stop offset="1" stopColor="#A9AEB3" />
+      </linearGradient>
+    </defs>
+  );
+}
+
+/* a part by itself, drawn as on the canvas and fitted into maxW × maxH (the
+ * catalogue page) */
+function PartPicture({ d, maxW, maxH }) {
+  const geom = d.free ? freeGeom(d) : pointGeom(d);
+  const uid = `cat-${d.id}`, inst = { uid, catId: d.id };
+  const W = geom.W, H = d.free ? geom.H : TH;
+  // room for what stands out: latch hooks, the ID badge, the maker's name
+  const own = isEpSpec(d) || isAm(d);
+  const [l, t, r, b] = d.free ? [5, 5, own ? 5 : 13, 18] : [5, d.idSwitch ? 28 : 11, 5, 12];
+  const w = W + l + r, h = H + t + b, k = Math.min(maxW / w, maxH / h, 2.4);
+  const layout = { pos: { [uid]: { x: 0, y: 0, d, geom, inst, ri: 0, free: !!d.free } } };
+  const P = d.free ? FreeCompG : TerminalG;
+  return (
+    <svg width={w * k} height={h * k} viewBox={`${-l} ${-t} ${w} ${h}`} aria-hidden="true">
+      <P inst={inst} layout={layout} selected={false} wireMode={false} pending={null} wiredPts={EMPTY_SET}
+        onSelect={noop} onDetail={noop} onPointDown={noop} onPointUp={noop} onHover={noop} onLeave={noop} />
+    </svg>
+  );
+}
+const partPoints = (d) => (d.free ? freeGeom(d) : pointGeom(d)).pts.map((p) => [p.label, pointRole(d, p)]);
+
 function DiagramSvg({ dref, width, height, nodes, edges, layout, NODE_PAD, NODES_Y, TOP_PAD, DRAW_H, nodesBottom }) {
   return (
     <svg ref={dref} xmlns="http://www.w3.org/2000/svg" width={width} height={height} style={{ display: "block", background: "#fff" }}>
-      <defs>
-        <linearGradient id="railg" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#F1F3F4" /><stop offset="0.5" stopColor="#AEB4BA" /><stop offset="1" stopColor="#8F959B" />
-        </linearGradient>
-        <linearGradient id="tbody" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor={M.hL} /><stop offset="0.5" stopColor={M.h} /><stop offset="1" stopColor={M.hR} />
-        </linearGradient>
-        <linearGradient id="psbody" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#E2E5E8" /><stop offset="0.5" stopColor="#C9CDD1" /><stop offset="1" stopColor="#ADB2B7" />
-        </linearGradient>
-        <linearGradient id="cplrbody" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#E6E8EA" /><stop offset="0.6" stopColor="#DCDFE2" /><stop offset="1" stopColor="#CDD1D5" />
-        </linearGradient>
-        <linearGradient id="rjshield" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#EEF0F2" /><stop offset="1" stopColor="#B8BDC2" />
-        </linearGradient>
-        <linearGradient id="ybody" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor={M.yL} /><stop offset="0.5" stopColor={M.y} /><stop offset="1" stopColor={M.yR} />
-        </linearGradient>
-        <linearGradient id="xbody" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#4FA6DE" /><stop offset="0.5" stopColor="#2B8ACB" /><stop offset="1" stopColor="#1F6FA6" />
-        </linearGradient>
-        <linearGradient id="mbody" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#F2F3F4" /><stop offset="0.35" stopColor="#D9DCDF" /><stop offset="0.7" stopColor="#C6CACE" /><stop offset="1" stopColor="#A9AEB3" />
-        </linearGradient>
-      </defs>
+      <FaceDefs />
       <text x={NODE_PAD} y="24" fontSize="12" fontWeight="700" fill={C.ink} fontFamily="system-ui">
         Device-to-device overview — cables attach at their real connection points
       </text>
@@ -6313,6 +6362,7 @@ const CSS = `
   .scroll::-webkit-scrollbar-thumb{background:#C4C9CE;border-radius:6px}
   .scroll::-webkit-scrollbar-track{background:transparent}
   .palItem:hover{border-color:#B7BEC6;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+${CATALOGUE_CSS}
   .wireInput:focus{border-color:#8A929B;box-shadow:0 0 0 2px rgba(28,33,38,.08)}
   .ptHit:hover{stroke:#1C2126;stroke-width:1.4}
   .faceHit:hover{fill:rgba(255,200,40,.32);stroke:#D9A000;stroke-width:1}
