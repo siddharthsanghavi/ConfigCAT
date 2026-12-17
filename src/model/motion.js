@@ -6,15 +6,16 @@
  * output. Design mode and Simulate share the wiring and differ only in which
  * drives run. */
 const DRIVE_TERMINAL = /^(EL|ED|EJ|EM|ELM)7[0-4]\d\d/;
-const NET_PORTS = new Set(["rj45", "m8net", "m8p", "m12net", "b23", "b17"]);
+const NET_PORTS = new Set(["rj45", "m8net", "m8p", "m12net", "b23", "b17", "axb"]);
 const MOTOR_POINTS = new Set(["U", "V", "W", "A1", "A2", "B1", "B2"]); // phases, stepper windings
 
 export const isDriveTerminal = (d) => !!d && !d.free && DRIVE_TERMINAL.test(d.id);
 export const isMotor = (d) => d?.kind === "motor" || d?.kind === "linaxis";
-/* motor outputs a part has: 0 for a supply module such as the AX8100 */
+/* motor outputs a part has: 0 for a supply module such as the AX8620 */
 export const axesOf = (d) => (!d ? 0 : d.kind === "drive" || isDriveTerminal(d) || (d.kind === "epbox" && d.motion) ? d.ch || 0 : 0);
 
-const isMotorPoint = (p) => !!p && (p.port === "oct" || MOTOR_POINTS.has(p.label));
+// the second axis of a drive has its leads on X23
+const isMotorPoint = (p) => !!p && (p.port === "oct" || MOTOR_POINTS.has(p.label.replace(/^X23 /, "")));
 
 /* motor uid -> uids of the drives wired to it */
 export function motorDrives(wires, pos) {

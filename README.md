@@ -52,6 +52,10 @@ junction drop line, and devices that are not on the network.<br><br>
 <td>
 <b>Catalogue</b>: every part with its picture and a short description, by maker and category.<br><br>
 <img src="docs/images/catalogue.png" alt="Catalogue page with part pictures and descriptions">
+
+**Servo drives** — AX8000 modules joined by the AX bridge, an AX5000 and an AX1000, each with its underside folded down to reach the motor plugs.
+
+<img src="docs/images/drives.png" alt="AX8000, AX5000 and AX1000 servo drives wired to a motor">
 </td>
 </tr>
 </table>
@@ -116,8 +120,8 @@ cp dist/index.html Sids-EtherCAT-Configurator.html
 
 ## Features
 
-- **~2,380-part catalog across 281 manufacturers**, all connectable:
-  - ~1,490 hand-curated parts from 22 manufacturers — couplers,
+- **~2,410-part catalog across 281 manufacturers**, all connectable:
+  - ~1,520 hand-curated parts from 22 manufacturers — couplers,
     embedded/industrial PCs, panels, drives & motors, the full Beckhoff
     EL terminal families, all 331 EtherCAT Boxes (EP, EPP, EQ, ER, ERP,
     EPX), plus representative sensors, operators,

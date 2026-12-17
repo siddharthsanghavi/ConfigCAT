@@ -18,14 +18,14 @@ describe("motor outputs", () => {
     expect(["AX5103", "AX5203", "AX8206", "EL7041", "EL7342", "EM7004", "EP7211-0034"].map((id) => axesOf(byId[id]))).toEqual([1, 2, 2, 1, 2, 4, 1]);
   });
   it("gives none to supply modules, encoder terminals, I/O boxes and motors", () => {
-    for (const id of ["AX8100", "EL5101", "EL2008", "EK1100", "EP1008-0001", "AM8031"]) expect(axesOf(byId[id])).toBe(0);
+    for (const id of ["AX8620", "EL5101", "EL2008", "EK1100", "EP1008-0001", "AM8031"]) expect(axesOf(byId[id])).toBe(0);
     expect(isDriveTerminal(byId["EL7211-0010"])).toBe(true);
     expect(isMotor(byId["IGUS-DRYLIN-E"])).toBe(true);
   });
 });
 
 describe("a motor follows the drive it is wired to", () => {
-  const pos = place({ k: "EK1100", d: "AX5103", s: "AX8100", box: "EP7211-0034", t: "EL7041", m1: "AM8031", m2: "AM8031", ax: "IGUS-DRYLIN-E" });
+  const pos = place({ k: "EK1100", d: "AX5103", s: "AX8620", box: "EP7211-0034", t: "EL7041", m1: "AM8031", m2: "AM8031", ax: "IGUS-DRYLIN-E" });
   it("through the motor cable, from a drive or an EtherCAT Box", () => {
     const wires = [cable(pos, "d", "OCT", "m1", "OCT"), cable(pos, "ax", "OCT", "box", "X20")];
     const map = motorDrives(wires, pos);
@@ -39,12 +39,12 @@ describe("a motor follows the drive it is wired to", () => {
   });
   it("not through its earth lead, and not from a module without a motor output", () => {
     expect(motorDrives([cable(pos, "d", "⏚", "m1", "⏚")], pos).size).toBe(0);
-    expect(motorDrives([cable(pos, "s", "OCT", "m1", "OCT")], pos).size).toBe(0);
+    expect(motorDrives([cable(pos, "s", "L1", "m1", "OCT")], pos).size).toBe(0);
   });
   it("in design mode: only once the drive's network is cabled", () => {
     const motor = [cable(pos, "d", "OCT", "m1", "OCT")];
     expect(movingParts({ wires: motor, pos, powered: new Set() }).size).toBe(0);
-    const net = [...motor, cable(pos, "k", "X2", "d", "X1")];
+    const net = [...motor, cable(pos, "k", "X2", "d", "X04")];
     expect([...movingParts({ wires: net, pos, powered: new Set() })].sort()).toEqual(["d", "m1"]);
   });
   it("in design mode: a drive terminal runs when its station is fed", () => {

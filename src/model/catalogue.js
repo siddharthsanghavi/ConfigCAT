@@ -2,6 +2,7 @@
  * catalog entry: no figure is added here that the entry does not hold. */
 import { EP_SPEC, isEpSpec } from "./epbox.js";
 import { isAm } from "./motors.js";
+import { axInferred, isAx } from "./drives.js";
 
 const IO = { di: "digital input", do: "digital output", ai: "analog input", ao: "analog output" };
 
@@ -24,6 +25,9 @@ export const CATEGORY_INTRO = {
   elm: "Measurement and servo terminals in metal housings.",
   sys: "Feeds, separation, distribution and end covers.",
   klbus: "The older Bus Terminal system on the K-bus.",
+  drv1: "Economy servo drives for one or two axes, supplied straight from the mains.",
+  drv5: "Compact servo drives for one or two axes, up to 170 A.",
+  drv8: "Supply, axis and option modules that plug together in a row over the AX bridge.",
   boxd: "IP67 boxes that read and switch right at the machine, without a cabinet.",
   boxa: "IP67 boxes that measure and set analog values at the machine.",
   boxc: "IP67 boxes for encoders, serial devices and IO-Link.",
@@ -58,6 +62,9 @@ export function specs(d) {
   if (IO[d.io] && d.ch) put("Channels", `${d.ch} ${d.ioLabel === "IO" ? "DI/DO" : d.io.toUpperCase()}`);
   else if (d.iolMaster && d.ch) put("IO-Link ports", `${d.ch} IO-Link port${d.ch === 1 ? "" : "s"}`);
   else if (d.motion && d.ch) put("Axes", `${d.ch} ax${d.ch === 1 ? "is" : "es"}`);
+  if (d.axA) put("Rated current", `${d.ch > 1 ? `${d.ch} × ` : ""}${d.axA} A${d.ch ? "" : " DC"}${d.axPeak ? `, peak ${d.axPeak} A` : ""}`);
+  if (d.axV) put("Supply", d.axV);
+  if (d.axMm) put("Size", `${d.axMm.join(" × ")} mm (W × H × D)`);
   if (d.epMm) put("Housing", `${d.epMm[0]} × ${d.epMm[1]} mm`);
   else if (!d.free && d.w) put("Width", `${d.w} mm`);
   if (d.psu && d.psuV) put("Output", `${d.psuV} V DC, ${d.psuA} A`);
@@ -71,6 +78,7 @@ export function specs(d) {
 export function provenance(d) {
   if (d.etg) return ["Entry from the EtherCAT Technology Group product guide. The picture and connections are a generic stand-in, not the maker's drawing."];
   if (isEpSpec(d)) return ["Front drawn to scale from Beckhoff's pages.", ...(EP_SPEC[d.id].inferred || []).map((t) => `Not confirmed: ${t}.`)];
+  if (isAx(d)) return ["Front drawn to scale from Beckhoff's pages, with the underside and its plugs folded down below it.", ...axInferred(d).map((t) => `Not confirmed: ${t}.`)];
   if (isAm(d)) return ["Side view drawn to the manual's dimensions; shading and small details are by eye."];
   if (d.brand !== "beckhoff") return ["The picture and the electrical data are approximate. Check the maker's data sheet."];
   if (d.pinout) return ["Connections checked against Beckhoff's documentation."];

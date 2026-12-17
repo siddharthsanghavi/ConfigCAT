@@ -23,6 +23,8 @@ import { isEpSpec } from "./model/epbox.js";
 import { EpBoxFace } from "./EpBoxFace.jsx";
 import { isAm } from "./model/motors.js";
 import MotorFace from "./MotorFace.jsx";
+import DriveFace from "./DriveFace.jsx";
+import { isAx } from "./model/drives.js";
 import { movingParts, axesOf } from "./model/motion.js";
 import HmiPanel from "./sim/HmiPanel.jsx";
 import MachinePanel from "./sim/MachinePanel.jsx";
@@ -158,14 +160,14 @@ const CAT_LABEL = {
   boxd: "EtherCAT Box · Digital I/O", boxa: "EtherCAT Box · Analog & Measurement", boxc: "EtherCAT Box · Encoder, Serial, IO-Link",
   boxm: "EtherCAT Box · Motion", boxs: "EtherCAT Box · TwinSAFE & System", boxp: "EtherCAT P Box (EPP)",
   boxr: "EtherCAT Box · Die-cast Zinc (ER / ERP)", boxq: "EtherCAT Box · Stainless (EQ) & Ex i (EPX)",
-  iobox: "IP67 I/O & IO-Link", drv: "Drives & Motors", mtr: "Servomotors", sens: "Sensors",
+  iobox: "IP67 I/O & IO-Link", drv: "Drives & Motors", drv1: "Servo Drives AX1000", drv5: "Servo Drives AX5000", drv8: "Servo Drives AX8000", mtr: "Servomotors", sens: "Sensors",
   hmi: "Operators & Signaling", safe: "Safety Devices", pneu: "Pneumatics & Valves",
   net: "Network & Infrastructure", sw: "Switching & Protection",
   pwr: "Power & Distribution", src: "Power Sources",
 };
 // controllers first, then rail I/O, then field devices, then supporting kit
 const CAT_ORDER = ["cplr", "epc", "pc", "pnl", "di", "do", "ai", "ao", "ed", "pos", "mot", "com", "saf", "elx", "elm",
-  "sys", "klbus", "w750", "boxd", "boxa", "boxc", "boxm", "boxs", "boxp", "boxr", "boxq", "iobox", "drv", "mtr", "sens", "hmi", "safe", "pneu", "net", "sw", "pwr", "src"];
+  "sys", "klbus", "w750", "boxd", "boxa", "boxc", "boxm", "boxs", "boxp", "boxr", "boxq", "iobox", "drv1", "drv5", "drv8", "drv", "mtr", "sens", "hmi", "safe", "pneu", "net", "sw", "pwr", "src"];
 // how many matched parts a search may auto-expand before the palette leaves the
 // company folders closed instead (1500-odd buttons per keystroke is not useful)
 const EXPAND_LIMIT = 250;
@@ -199,6 +201,7 @@ const NET_FEASIBLE = {
   "m8p+m8p": ["ecp"],
   "b23+b23": ["ecb23"],
   "b17+b17": ["ecb17"],
+  "axb+axb": ["axb"],
   "fo+fo": ["fog", "pofd"],
   "usb+usb": ["usb"],
   "dp+dp": ["dp", "cpl4"],
@@ -2448,6 +2451,9 @@ function cableExit(P, s) {
 }
 function cableLook(t, A, B) {
   if (!isCable(t)) return null;
+  // an AX bridge is no cable: a flat bar that slides across from one module to
+  // the next, whose ends the modules' own pictures already show
+  if (t.id === "axb") { const sg = B.x >= A.x ? 1 : -1; return { d: `M ${A.x - 9 * sg} ${A.y} L ${B.x + 9 * sg} ${B.y}`, sa: 1, sb: 1, midY: Math.max(A.y, B.y) }; }
   const sa = plugScale(A), sb = plugScale(B);
   const a = cableExit(A, sa), b = cableExit(B, sb);
   const dx = b.x - a.x, sg = dx >= 0 ? 1 : -1;
@@ -2470,6 +2476,7 @@ function previewWireType(p) {
   if (k.includes("m8")) return "ecm8";
   if (k.includes("m12")) return "ecm12";
   if (k === "fo") return "fog";
+  if (k === "axb") return "axb";
   if (k.startsWith("dsub")) return "fbus";
   if (k === "usb") return "usb";
   if (k === "hdmi") return "hdmi";
@@ -2509,6 +2516,7 @@ function Boot({ top, wTop, len, wEnd, fill }) {
 // the plug seen from the front, sitting in its socket; loose = held at the
 // cursor while dragging (contacts showing)
 function CablePlug({ x, y, t, s = 1, loose = false, sock = "small", dir = 0, sw = 0, mot = null }) {
+  if (t.id === "axb") return null;
   const cw = t.w + 1.8;
   if (!loose && mot) return <MotorPlug x={x} y={y} mot={mot} cw={cw} />;
   const boot = t.conn === "rj45" ? t.stroke : "#2A2D31";
@@ -5356,8 +5364,8 @@ function PartPicture({ d, maxW, maxH }) {
   const uid = `cat-${d.id}`, inst = { uid, catId: d.id };
   const W = geom.W, H = d.free ? geom.H : TH;
   // room for what stands out: latch hooks, the ID badge, the maker's name
-  const own = isEpSpec(d) || isAm(d);
-  const [l, t, r, b] = d.free ? [5, 5, own ? 5 : 13, 18] : [5, d.idSwitch ? 28 : 11, 5, 12];
+  const own = isEpSpec(d) || isAm(d) || isAx(d);
+  const [l, t, r, b] = d.free ? [5 + (geom.over || 0), 5, own ? 5 : 13, 18] : [5, d.idSwitch ? 28 : 11, 5, 12];
   const w = W + l + r, h = H + t + b, k = Math.min(maxW / w, maxH / h, 2.4);
   const layout = { pos: { [uid]: { x: 0, y: 0, d, geom, inst, ri: 0, free: !!d.free } } };
   const P = d.free ? FreeCompG : TerminalG;
@@ -5881,7 +5889,7 @@ function FreeCompG({ inst, layout, selected, wireMode, pending, moving = false, 
           <rect x="0" y={H - 30} width={W} height="30" rx="3" fill="url(#psbody)" stroke={M.hEdge} strokeWidth="0.7" />
         </g>
       );
-      case "drive": return (
+      case "drive": if (isAx(d)) return <DriveFace d={d} sim={sim} running={animate} />; return (
         <g>
           <rect x="0" y="0" width={W} height={H} rx="4" fill="#3A3F45" stroke="#1E2126" strokeWidth="1" />
           {Array.from({ length: 7 }).map((_, i) => (
@@ -6226,7 +6234,7 @@ function FreeCompG({ inst, layout, selected, wireMode, pending, moving = false, 
       {face}
       {/* manufacturer wordmark badge on the right side (brand color); the
           to-scale EtherCAT Box faces print it themselves */}
-      {!isEpSpec(d) && !isAm(d) && <g transform={`translate(${W + 5}, ${H})`}>
+      {!isEpSpec(d) && !isAm(d) && !isAx(d) && <g transform={`translate(${W + 5}, ${H})`}>
         <text x="0" y="0" fill={brandColor} fontSize="7" fontWeight="800" fontFamily="system-ui"
           transform="rotate(-90)" style={{ letterSpacing: "0.4px" }}>{brand.name}</text>
       </g>}

@@ -359,7 +359,7 @@ yourself instead of only troubleshooting someone else's.
 
 **The scale problem this has to solve first.** Today's canvas is
 schematic, not physical. Rail terminals are drawn at 4.4 px/mm, but free
-devices are stylised: an AX5103 is 92 px wide (real 92 mm), while an
+devices are stylised: an AX5103 is 147 px wide (real 92 mm), while an
 EP2338 is 84 px wide (real 30 mm). An enclosure can't be drawn to scale
 around that. So:
 
@@ -586,7 +586,7 @@ in the catalog (12 mm, 8- and 16-point, from beckhoff.com). Still to add:
 | 7b | Missed parts from beckhoff.com (board 08) | 268 | EK9000, EK1100-0008, EKM1101, EL6689, EL1862, EL9222-9482, ED9410, EM7004 |
 | 8 | Power supplies (in the app, board 09) | 28 | PS1011-2410-0000, PS2001-2420-1001, PS3031-2440-0000, PS9711-2410-0000 |
 | 9 | EtherCAT Box IP67 (in the app; board 10 shows the first 16) | 331 | EP1008-0001, EP2809-0021, EP7211-0034, EP7402-0057, EQ2339-0022 |
-| 10 | Drives and motors (motors in the app, board 11) | 41 | AM8011 to AM8074, AM8111 to AM8142; still to draw: AX5103, AX5203, AX8100, AX8108, AX8206 |
+| 10 | Drives and motors (in the app; board 11 shows the motors) | 75 | AM8011 to AM8074, AM8111 to AM8142; AX1000 (10), AX5000 (16), AX8000 (13) |
 | 11 | IPCs, panels, switches | 25 | C6015, C6030, C6920, CP2915, CU2008 |
 | 12 | K-bus (legacy) | 13 | BK1120, KL1104, KL2408, KL3054, KL9100 |
 

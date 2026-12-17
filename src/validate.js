@@ -96,7 +96,7 @@ const WIRE_RULES = [
 // network cables and the medium each carries, from the cable list itself
 const NET_WIRE = Object.fromEntries(WIRES.filter((w) => w.net).map((w) => [w.id, w.net]));
 // port kind → media
-const PORT_KIND = { rj45: "eth", m12net: "eth", m8net: "eth", m8p: "eth", b23: "eth", b17: "eth", fo: "fo", oct: "oct", usb: "usb", hdmi: "hdmi", dp: "dp", dvi: "dvi", dsub: "bus", dnet: "bus" };
+const PORT_KIND = { rj45: "eth", m12net: "eth", m8net: "eth", m8p: "eth", b23: "eth", b17: "eth", axb: "eth", fo: "fo", oct: "oct", usb: "usb", hdmi: "hdmi", dp: "dp", dvi: "dvi", dsub: "bus", dnet: "bus" };
 const VIDEO = new Set(["hdmi", "dp", "dvi"]);
 const MEDIA_NAME = { eth: "Ethernet/EtherCAT", fo: "fiber-optic", oct: "OCT motor", usb: "USB", hdmi: "HDMI", dp: "DisplayPort", dvi: "DVI", bus: "fieldbus" };
 
@@ -112,6 +112,7 @@ export function validateWires(wires, resolve) {
     const net = NET_WIRE[w.type];
     if (ma || mb) {
       if (!ma !== !mb) { tag("media port wired to an electrical clamp point"); return; }
+      if ((A.port === "axb") !== (B.port === "axb")) { tag("the AX bridge only joins AX8000 modules side by side; there is no socket for a cable"); return; }
       if (ma !== mb) {
         if (VIDEO.has(ma) && VIDEO.has(mb)) { tag(`${MEDIA_NAME[ma]} to ${MEDIA_NAME[mb]} — adapter/converter needed`, "warn"); return; }
         tag(`incompatible port types (${MEDIA_NAME[ma]} vs ${MEDIA_NAME[mb]})`); return;

@@ -19,6 +19,7 @@
  * outside the drawing, so a station still talks EtherCAT before its field
  * wiring is done. Field power (Up) is never assumed — outputs need it wired. */
 
+import { axJoined, isAx } from "../model/drives.js";
 import { railPointRole, freeSlaveChannels, ioChannels } from "./station.js";
 
 const NO_NET = new Set(["eth", "fo", "usb", "hdmi", "dp", "dvi", "oct"]);
@@ -63,6 +64,16 @@ export function buildCircuit(doc, byId, pos, wireById, station) {
   const groups = [];         // { id, feeder }
 
   for (const w of doc.wires) {
+    // besides EtherCAT, an AX bridge joins 24 V, GND, PE and the DC link
+    if (w.type === "axb") {
+      const A = pos[w.a.uid]?.geom.pts || [], B = pos[w.b.uid]?.geom.pts || [];
+      A.forEach((p, i) => {
+        const j = p.br ? B.findIndex((q) => q.br === p.br) : -1; if (j < 0) return;
+        const a = P(w.a.uid, i), b = P(w.b.uid, j);
+        wired.add(a); wired.add(b); links.push([a, b, w.id]);
+      });
+      continue;
+    }
     if (NO_NET.has(wireById[w.type]?.net)) continue;
     const a = P(w.a.uid, w.a.pt), b = P(w.b.uid, w.b.pt);
     wired.add(a); wired.add(b);
@@ -305,7 +316,15 @@ export function buildCircuit(doc, byId, pos, wireById, station) {
           else if (c.r === "ai") aiNode[key] = node;
         });
         break;
-      case "ipc": case "panel": case "drive":
+      case "drive": if (isAx(d)) {
+        axJoined(d).forEach(([x, y]) => links.push([at(x), at(y)]));
+        // the AX1000 makes its 24 V from the mains and lends some to the I/O
+        pts.forEach((p, i) => { if (p.own) fixed.push({ node: P(uid, i), v: p.own }); });
+        const p = pts.findIndex((q) => q.sup === "+"), n = pts.findIndex((q) => q.sup === "-");
+        if (p >= 0) pins(uid, p, n);
+        break;
+      } // other makers' drives: falls through
+      case "ipc": case "panel":
         pins(uid, idx(pts, "24V"), idx(pts, "0V"));
         break;
       default: break;

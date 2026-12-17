@@ -69,4 +69,8 @@ EK1914, EK1960, EL1904, EL1918, EL2904, EL2911, EL2912, EL6910 and EL6930 are Tw
 
 All 331 EP / EPP / EQ / ER / ERP / EPX boxes of the beckhoff.com EtherCAT Box overview are in (`src/model/epbox-parts.js`).
 
-**Not compared with the catalog yet:** EJ plug-in modules, the AX5000 / AX8000 drive range, AS stepper motors, AMP / AMI distributed servo drives, linear motors, and the CU junction and media converter range.
+## Servo drives AX1000, AX5000, AX8000 (2026-12-16)
+
+All 39 free-standing devices are in (`src/model/drives.js`); contacts follow the operating instructions. Not confirmed: the contact order of the power strips on AX5160 to AX5193, the fourth contact of X02 on AX8525 / AX8540, and the output socket type of AX8831 / AX8832. The AX57xx / AX58xx option cards are not separate parts. The old placeholder AX8100 does not exist at Beckhoff; saved designs open it as AX8620.
+
+**Not compared with the catalog yet:** EJ plug-in modules, AS stepper motors, AMP / AMI distributed servo drives, linear motors, and the CU junction and media converter range.

@@ -18,6 +18,7 @@ import { ELXM, ELXM_GROUPS } from "./catalog-elxm.js";
 import { moreFaces, FACE_GROUPS } from "./catalog-more-faces.js";
 import { PINOUTS, HD_FIX } from "./catalog-pinouts.js";
 import { amCatalog, motorLayout } from "./model/motors.js";
+import { axCatalog, axSeries } from "./model/drives.js";
 import { epCatalog } from "./model/epbox-parts.js";
 // TwinSAFE clamp roles (Beckhoff manuals, 2026): clk = the clock (test-pulse)
 // output that feeds a safe input's contact, "Input x+"; the safe input itself
@@ -551,11 +552,7 @@ export const CATALOG = [
   { id: "CP6606", name: "Panel PC 7\" ARM",       fn: "pnl", free: true, kind: "panel", fw: 150, fh: 112, io: null, ch: 0, w: 0, ebus: 0, eth: 2, usb: 1, video: [], desc: "Built-in ARM PC, Ethernet + USB" },
   { id: "CP2216", name: "Panel PC 15.6\"",        fn: "pnl", free: true, kind: "panel", fw: 230, fh: 160, io: null, ch: 0, w: 0, ebus: 0, eth: 2, usb: 2, video: ["DP"], desc: "Built-in Intel PC, multi-touch" },
   // --- Servo Drives (AX series, cabinet mount) ---
-  { id: "AX5103", name: "Servo Drive 1-Ch 3A",    fn: "drv", free: true, kind: "drive", fw: 92, fh: 210, motion: true, io: null, ch: 1, w: 0, ebus: 0, desc: "AX5000, 1-channel, 3 A, EtherCAT in/out, 100-480 V AC" },
-  { id: "AX5203", name: "Servo Drive 2-Ch 3A",    fn: "drv", free: true, kind: "drive", fw: 92, fh: 210, motion: true, io: null, ch: 2, w: 0, ebus: 0, desc: "AX5000, 2-channel, 2×3 A, EtherCAT in/out" },
-  { id: "AX8100", name: "AX8000 Supply Module",   fn: "drv", free: true, kind: "drive", fw: 80, fh: 210, motion: true, io: null, ch: 0, w: 0, ebus: 0, desc: "Multi-axis supply module, feeds DC link to axis modules" },
-  { id: "AX8108", name: "AX8000 Axis Module 8A",  fn: "drv", free: true, kind: "drive", fw: 70, fh: 210, motion: true, io: null, ch: 1, w: 0, ebus: 0, desc: "1-axis module, 8 A, OCT" },
-  { id: "AX8206", name: "AX8000 2-Axis Module 6A", fn: "drv", free: true, kind: "drive", fw: 70, fh: 210, motion: true, io: null, ch: 2, w: 0, ebus: 0, desc: "2-axis module, 2×6 A, OCT" },
+  ...axCatalog(), // AX1000, AX5000 and AX8000
   ...amCatalog(), // AM8000 and AM8100 servomotors
   // --- Network infrastructure (beckhoff.com → I/O → infrastructure components) ---
   { id: "CU2008", name: "8-Port Ethernet Switch", fn: "net", free: true, kind: "switch8", fw: 160, fh: 90, io: null, ch: 0, w: 0, ebus: 0, desc: "Unmanaged Gigabit switch, DIN-rail cabinet mount" },
@@ -1086,7 +1083,10 @@ export const GROUPS = [
   { key: "epc",  title: "Beckhoff · Embedded PCs (rail)", ids: ["CX7000", "CX7031", "CX7050", "CX7051", "CX7080", "CX7291", "CX7293", "CX8010", "CX8030", "CX8031", "CX8050", "CX8051", "CX8080", "CX8090", "CX8091", "CX8093", "CX8095", "CX8110", "CX8180", "CX8190", "CX8191", "CX8200", "CX8210", "CX8280", "CX8290", "CX9020", "CX9240", "CX5120", "CX5130", "CX5140", "CX5230", "CX5240", "CX5330", "CX5340", "CX5620", "CX5630", "CX2033", "CX2043", "CX2042", "CX2062", "CX2072", "CX2100-0004", "CX2100-0014", "CX2100-0022", "CX2100-0024", "CX2100-0904", "CX2100-0914", "CX2500-0030", "CX2500-0031", "CX2500-0060", "CX2500-0061", "CX2500-0062", "CX2500-0070", "CX2500-1060", "CX2500-1061", "CX2500-B310", "CX2500-B510", "CX2500-M310", "CX2500-M510", "CX2500-0021", "CX2550-0010", "CX2550-0020", "CX2550-0179", "CX2550-0279"] },
   { key: "pc",   title: "Beckhoff · Industrial PCs", ids: ["C6015", "C6017", "C6025", "C6030", "C6032", "C6040", "C6650", "C6670", "C6920", "C7015"] },
   { key: "pnl",  title: "Beckhoff · Panels & Panel PCs", ids: ["CP2907", "CP2912", "CP2915", "CP6606", "CP2216"] },
-  { key: "drv",  title: "Beckhoff · Drives", ids: ["AX5103", "AX5203", "AX8100", "AX8108", "AX8206"] },
+  { key: "drv1", title: "Beckhoff · Servo Drives AX1000", ids: [] },
+  { key: "drv5", title: "Beckhoff · Servo Drives AX5000", ids: [] },
+  { key: "drv8", title: "Beckhoff · Servo Drives AX8000", ids: [] },
+  { key: "drv",  title: "Beckhoff · Other Drives (ETG directory)", ids: [] },
   { key: "mtr",  title: "Beckhoff · Servomotors", ids: [] },
   { key: "iobox", title: "IP67 I/O Boxes & IO-Link", ids: ["EP1008-0001", "EP1018-0001", "EP1809-0021", "EP2008-0002", "EP2338-0001", "EP2809-0021", "EP3174-0002", "EP3182-1002", "EP4174-0002", "EP5151-0002", "EP6224-2022", "EP7041-0002", "EP7211-0034", "EP7402-0057", "EPP2334-0061", "EQ2339-0022", "MURR-MVK", "MURR-CUBE67", "BALLUFF-BNI", "FESTO-CPX-AP", "TURCK-TBEN", "IFM-AL1350"] },
   { key: "sens", title: "Sensors", ids: ["BANNER-QS18", "BANNER-Q4X", "BANNER-DF", "BALLUFF-BES", "BALLUFF-BOS", "BALLUFF-BIS", "BALLUFF-BMF", "BALLUFF-BTL", "BALLUFF-BNS", "SMC-ISE30", "FESTO-SDE", "LEUZE-HRT", "LEUZE-DCR", "SICK-W4", "SICK-WTB", "SICK-DT35", "SICK-UM30", "SICK-CLV", "SICK-DFS60", "TURCK-BI", "TURCK-NI", "TURCK-PS", "TURCK-RU", "IFM-IG", "IFM-PN", "IFM-SM", "IFM-OGD", "IFM-TN", "OMRON-E3Z", "ADC-PROSENSE-PROX", "ADC-PROSENSE-TMP"] },
@@ -1165,7 +1165,7 @@ GROUPS.forEach((g) => { if (FACE_GROUPS[g.key]) g.ids.push(...FACE_GROUPS[g.key]
   CATALOG.forEach((d) => {
     if (listed.has(d.id)) return;
     let key;
-    if (["motor", "drive", "linaxis"].includes(d.kind)) key = d.brand !== "beckhoff" ? "drv3" : d.kind === "motor" ? "mtr" : "drv";
+    if (["motor", "drive", "linaxis"].includes(d.kind)) key = d.brand !== "beckhoff" ? "drv3" : d.kind === "motor" ? "mtr" : { AX1: "drv1", AX5: "drv5", AX8: "drv8" }[axSeries(d.id)] || "drv";
     // a generic box is switchgear unless it says otherwise — safety devices and
     // network kit (gateways, media converters, interface cards) file properly
     else if (d.kind === "box") key = d.safety ? "safe" : d.fn === "net" ? "net" : "sw";

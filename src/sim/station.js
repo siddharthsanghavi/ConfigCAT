@@ -83,7 +83,7 @@ export function freeSlaveChannels(d, pts) {
 }
 
 // a box without EtherCAT (EP9208-1035) is no slave, nor is a PROFINET coupler box
-export const isSlaveKind = (d) => (d.kind === "epbox" && !d.passive && !d.fbc) || d.kind === "drive" || (d.kind === "valvebank" && d.netport);
+export const isSlaveKind = (d) => (d.kind === "epbox" && !d.passive && !d.fbc) || (d.kind === "drive" && !d.passive) || (d.kind === "valvebank" && d.netport);
 
 /**
  * Build the EtherCAT view of a design.

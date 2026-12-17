@@ -47,8 +47,10 @@ and exporting documentation. Deliverable: **`Sids-EtherCAT-Configurator.html`**
   vendors (drives, I/O systems, sensors, gateways, FSoE safety, valve
   manifolds, panels), each linking to its ethercat.org product page.
   Directory parts sit in the same company folders as the curated ones —
-  Beckhoff's *Drives & Motors* holds AX5103 and AX8000 side by side,
-  *Servomotors* the AM8000 and AM8100. The
+  Beckhoff's drives are sorted into *Servo Drives AX1000*, *AX5000* and
+  *AX8000* (39 parts, drawn to scale with the plugs of the underside
+  folded down; AX8000 modules pass 24 V, DC link and EtherCAT on over the
+  AX bridge), *Servomotors* holds the AM8000 and AM8100. The
   **SRC** filter switches between all parts / curated catalog only / ETG
   directory only, and search matches part number, name, **manufacturer**
   and **device type** ("servo drive", "gateway", "lenze"). Generated from the ETG

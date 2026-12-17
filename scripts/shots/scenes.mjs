@@ -26,12 +26,12 @@ export const CELL = {
   ],
   free: [
     { uid: "f1", catId: "SOURCE-DC24", x: 392, y: 610 },
-    { uid: "f2", catId: "AX5103", x: 486, y: 480 },
-    { uid: "f3", catId: "AM8031", x: 690, y: 488 },            // its cable drops at x = 985
+    { uid: "f2", catId: "AX5103", x: 474, y: 440 },
+    { uid: "f3", catId: "AM8031", x: 708, y: 488 },            // its cable drops at x = 985
     { uid: "f4", catId: "BANNER-QS18", x: 1012, y: 578 },
     { uid: "f6", catId: "EATON-M22-ESTOP", x: 1070, y: 594 },
     { uid: "f7", catId: "BANNER-TL50", x: 1136, y: 560 },
-    { uid: "f8", catId: "EP2338-0001", x: 600, y: 412 },
+    { uid: "f8", catId: "EP2338-0001", x: 628, y: 412 },
     { uid: "f9", catId: "SMC-EX600", x: 1010, y: 60 },         // above, right of rail 1
   ],
   wires: [],
@@ -44,8 +44,8 @@ export const CELL_WIRES = [
   [["f1", "+"], ["u20", "24V"]],
   [["f1", M], ["u20", "0V"]],
   [["u11", "OUT"], ["u20", "X1"]],       // EtherCAT: station 1 -> station 2 ->
-  [["u20", "X2"], ["f2", "X1"]],         //   servo drive -> IP67 box -> valve terminal
-  [["f2", "X2"], ["f8", "X40"]],
+  [["u20", "X2"], ["f2", "X04"]],         //   servo drive -> IP67 box -> valve terminal
+  [["f2", "X05"], ["f8", "X40"]],
   [["f8", "X41"], ["f9", "X1"]],
   [["f2", "OCT"], ["f3", "OCT"]],        // one-cable motor connection
   [["f4", "BK"], ["u21", "1"]],          // sensor -> digital input
@@ -113,8 +113,42 @@ const LIBRARY = Object.fromEntries([
     [rail("r1", ["EK1100", "EL3004", "EL4004", "EL9011"], "x", 1)]),
 ]);
 
+// ---- servo drives: an AX8000 row on its bridge, an AX5000 and an AX1000 ------------
+const DRIVES = {
+  name: "Servo drives",
+  rails: [rail("r1", ["EK1100", "EL1008", "EL9011"], "v", 1)],
+  free: [
+    { uid: "d0", catId: "SOURCE-DC24", x: 60, y: 720 },
+    { uid: "d1", catId: "AX8620", x: 240, y: 440 },
+    { uid: "d2", catId: "AX8108", x: 360, y: 440 },
+    { uid: "d3", catId: "AX8206", x: 480, y: 440 },
+    { uid: "d4", catId: "AX5203", x: 660, y: 440 },
+    { uid: "d5", catId: "AX1203-1101-0000", x: 870, y: 440 },
+    { uid: "d6", catId: "AM8031", x: 1040, y: 560 },
+  ],
+  wires: [],
+};
+const DRIVE_WIRES = [
+  [["d0", "+"], ["d1", "24V"]], [["d0", M], ["d1", "0V"]],
+  [["v1", "X2"], ["d1", "X04"]],
+  [["d1", "AX-Bridge OUT"], ["d2", "AX-Bridge IN"]], [["d2", "AX-Bridge OUT"], ["d3", "AX-Bridge IN"]],
+  [["d1", "X05"], ["d4", "X04"]], [["d4", "X05"], ["d5", "X04"]],
+  [["d3", "OCT2"], ["d6", "OCT"]],
+];
+
 // ---- the scenes ------------------------------------------------------------------------
 export const SCENES = [
+  {
+    name: "drives",
+    doc: DRIVES,
+    viewport: { width: 1860, height: 1200 },
+    steps: [
+      { wires: DRIVE_WIRES },
+      { expect: { wires: DRIVE_WIRES.length } },
+      { shot: { name: "drives", region: "canvas",
+        caption: "Servo drives: AX8000 modules joined by the AX bridge, an AX5000 and an AX1000, with their undersides folded down" } },
+    ],
+  },
   {
     name: "hero",
     doc: CELL,

@@ -22,7 +22,7 @@ import { resolveId } from "./bom.js";
 import { ioChannels, freeSlaveChannels, isSlaveKind } from "../sim/station.js";
 
 const NET = new Set(["eth", "fo"]);
-const PLUGS = new Set(["rj45", "m12net", "m8net", "m8p", "b23", "b17", "fo"]);
+const PLUGS = new Set(["rj45", "m12net", "m8net", "m8p", "b23", "b17", "axb", "fo"]);
 const DIR = { di: "Input", ai: "Input", do: "Output", ao: "Output" };
 
 /* ---- names of the process objects ------------------------------------ */
@@ -68,6 +68,7 @@ export function processObject(id, r, n, inputs = 0) {
 export function plugName(d, p, k) {
   if (d.ext || d.junction) return `${p.label === "OUT" ? "X1" : p.label} OUT`;
   if (d.kind === "switch8" || d.kind === "conv" || d.kind === "ipc" || d.cx) return p.label;
+  if (p.port === "axb") return p.label;
   const plug = d.kind === "drive" && d.brand === "beckhoff" ? ["X04", "X05"][k] || p.label : p.label;
   return `${plug} ${k ? "OUT" : "IN"}`;
 }

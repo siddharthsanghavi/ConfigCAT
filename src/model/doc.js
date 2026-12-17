@@ -81,7 +81,9 @@ const RENAMED = { EL7222: "EL7211-0010",
   // power supplies before the beckhoff.com check (2026-12-12): nearest real part
   "PS1011-2401": "PS1111-2402-0002", "PS1011-2405": "PS1021-2405-0000", "PS1011-2410": "PS1011-2410-0000",
   "PS1021-2420": "PS1011-2420-0000", "PS2001-4810": "PS2001-4810-0000", "PS3011-2410": "PS2031-2410-0000",
-  "PS3021-2420": "PS3031-2420-0001", "PS3021-2440": "PS3031-2440-0000" };
+  "PS3021-2420": "PS3031-2420-0001", "PS3021-2440": "PS3031-2440-0000",
+  // there is no AX8100: the 20 A supply module is the AX8620 (2026-12-16)
+  AX8100: "AX8620" };
 export function sanitizeDoc(raw) {
   // a file from a newer version still loads; what this version does not
   // know about is dropped below
@@ -92,7 +94,7 @@ export function sanitizeDoc(raw) {
       .map((it) => (it && RENAMED[it.catId] ? { ...it, catId: RENAMED[it.catId] } : it))
       .filter((it) => it && it.uid && byId[it.catId]),
   }));
-  const free = (Array.isArray(raw.free) ? raw.free : []).filter(
+  const free = (Array.isArray(raw.free) ? raw.free : []).map((f) => (f && RENAMED[f.catId] ? { ...f, catId: RENAMED[f.catId] } : f)).filter(
     (f) => f && f.uid && byId[f.catId]?.free && Number.isFinite(f.x) && Number.isFinite(f.y)
   );
   const uids = new Set();

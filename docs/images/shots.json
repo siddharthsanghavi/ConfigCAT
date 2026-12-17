@@ -2,11 +2,19 @@
   "scale": 2,
   "shots": [
     {
+      "scene": "drives",
+      "file": "docs/images/drives.png",
+      "width": 2632,
+      "height": 2072,
+      "kb": 705,
+      "caption": "Servo drives: AX8000 modules joined by the AX bridge, an AX5000 and an AX1000, with their undersides folded down"
+    },
+    {
       "scene": "hero",
       "file": "docs/images/hero.png",
       "width": 3680,
       "height": 2000,
-      "kb": 1302,
+      "kb": 1410,
       "caption": "A wired two-station cell: TwinSAFE group, EtherCAT chained through a servo drive, IP67 box and valve terminal"
     },
     {
@@ -14,7 +22,7 @@
       "file": "docs/images/wiring.png",
       "width": 3080,
       "height": 790,
-      "kb": 433,
+      "kb": 475,
       "caption": "Wire tool mid-connection — press two points and the right cable is chosen for you"
     },
     {
@@ -38,7 +46,7 @@
       "file": "docs/images/panel.png",
       "width": 1608,
       "height": 1492,
-      "kb": 65,
+      "kb": 61,
       "caption": "Panel view: the rails to scale on a Rittal AX mounting plate with wiring ducts and glands, and the door with its operators"
     },
     {
@@ -54,7 +62,7 @@
       "file": "docs/images/diagram.png",
       "width": 3871,
       "height": 1192,
-      "kb": 398,
+      "kb": 397,
       "caption": "Electrical connection diagram, exportable as PDF with a cable schedule"
     },
     {
@@ -62,7 +70,7 @@
       "file": "docs/images/simulate.png",
       "width": 3680,
       "height": 2520,
-      "kb": 1503,
+      "kb": 1587,
       "caption": "Simulate: a TwinCAT master runs the I/O check program; the sensor lights its input LED, the stack light follows the output"
     },
     {
@@ -70,7 +78,7 @@
       "file": "docs/images/ladder.png",
       "width": 3680,
       "height": 2520,
-      "kb": 1502,
+      "kb": 1586,
       "caption": "Ladder MAIN: the photo-eye's input energises rung 0 (green lamp on) and opens rung 1 (red lamp off); power flow is drawn live"
     },
     {
@@ -78,7 +86,7 @@
       "file": "docs/images/fbd.png",
       "width": 3680,
       "height": 2520,
-      "kb": 1520,
+      "kb": 1604,
       "caption": "FBD MAIN: the photo-eye input drives the green lamp directly and the red lamp through a NOT; live values on the wires"
     },
     {
@@ -86,7 +94,7 @@
       "file": "docs/images/sfc.png",
       "width": 3680,
       "height": 2520,
-      "kb": 1493,
+      "kb": 1577,
       "caption": "SFC MAIN: the photo-eye moves the chart from Idle (red lamp) to PartSeen (green lamp); the active step is highlighted live"
     },
     {
@@ -94,7 +102,7 @@
       "file": "docs/images/faults.png",
       "width": 3680,
       "height": 2520,
-      "kb": 1552,
+      "kb": 1636,
       "caption": "Fault injection: the photo-eye is stuck on, so its input reads 1 with nothing in front of it; output 2 is forced on from the canvas (right-click), so the amber lamp lights"
     },
     {
@@ -102,7 +110,7 @@
       "file": "docs/images/trace.png",
       "width": 3680,
       "height": 2520,
-      "kb": 1387,
+      "kb": 1505,
       "caption": "Signal trace: click the photo-eye's output and its conductor lights up through to the EL1008 input, with the process-image address and tag"
     },
     {
@@ -182,7 +190,7 @@
       "file": "docs/images/machine.png",
       "width": 1004,
       "height": 548,
-      "kb": 26,
+      "kb": 25,
       "caption": "Bench 2's conveyor: the belt runs on the K1 contactor, parts block the photo-eyes as they pass, and the Y1 pusher kicks each one off at the end"
     },
     {
@@ -190,7 +198,7 @@
       "file": "docs/images/meter.png",
       "width": 3680,
       "height": 2520,
-      "kb": 1499,
+      "kb": 1579,
       "caption": "Multimeter: probes on the EK1100's Up supply read 24 V DC; the panel also logs a live-dead-live test"
     },
     {
@@ -198,7 +206,7 @@
       "file": "docs/images/scope.png",
       "width": 3680,
       "height": 2520,
-      "kb": 1407,
+      "kb": 1486,
       "caption": "Oscilloscope: CH1 on the photo-eye's output while it sees, loses and sees its target"
     },
     {
@@ -206,7 +214,7 @@
       "file": "docs/images/cable-move.png",
       "width": 2112,
       "height": 1738,
-      "kb": 915,
+      "kb": 1000,
       "caption": "Moving a cable: pick a plug up off its port; the free ports it fits are ringed and the plug snaps in"
     },
     {
@@ -214,7 +222,7 @@
       "file": "docs/images/catalogue-overview.png",
       "width": 3200,
       "height": 2000,
-      "kb": 513,
+      "kb": 514,
       "caption": "Catalogue: every category with a picture"
     },
     {
@@ -222,7 +230,7 @@
       "file": "docs/images/catalogue.png",
       "width": 3200,
       "height": 2000,
-      "kb": 687,
+      "kb": 689,
       "caption": "Catalogue page: parts with picture and short description"
     },
     {
@@ -230,7 +238,7 @@
       "file": "docs/images/catalogue-part.png",
       "width": 3200,
       "height": 2000,
-      "kb": 469,
+      "kb": 471,
       "caption": "One part: large picture, data, connections"
     },
     {
@@ -246,7 +254,7 @@
       "file": "docs/images/search.png",
       "width": 488,
       "height": 1040,
-      "kb": 65,
+      "kb": 64,
       "caption": "One company folder holds curated parts and ETG-directory parts side by side"
     },
     {
@@ -270,7 +278,7 @@
       "file": "docs/images/projects.png",
       "width": 1312,
       "height": 694,
-      "kb": 114,
+      "kb": 113,
       "caption": "Named projects saved in the browser, plus JSON save and import"
     },
     {
