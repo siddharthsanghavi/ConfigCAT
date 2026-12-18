@@ -13,6 +13,17 @@ function Moving({ m, on, tripped }) {
   const seq = Array.from({ length: m.n || 1 }, (_, i) => i);
   if (m.t === "carrier") return seq.map((i) => <rect key={i} x={m.x + i * (m.pitch || 0)} y={m.y + (on ? m.to : 0)} width={m.w} height={m.h} rx="0.4" fill="#4A5056" stroke="#0E1113" strokeWidth="0.25" />);
   if (m.t === "slide") return <rect x={m.x + (on ? m.to : 0)} y={m.y} width={m.w} height={m.h} rx="0.3" fill="#F2F4F5" />;
+  if (m.t === "blue") return <rect x={m.x + (on ? m.to : 0)} y={m.y} width={m.w} height={m.h} rx="0.5" fill={m.fill} stroke="#0E1113" strokeWidth="0.2" />;
+  // a push-button that stays in; its edge shows while it is out
+  if (m.t === "press") {
+    return (
+      <>
+        <rect x={m.x} y={m.y} width={m.w} height={m.h} rx="0.6" fill={m.edge} stroke="#0E1113" strokeWidth="0.3" />
+        <rect x={m.x} y={m.y} width={m.w} height={m.h - (on === !!m.off ? 2.4 : 0)} rx="0.6" fill={m.fill} stroke="#0E1113" strokeWidth="0.3" />
+        <text x={m.x + m.w / 2} y={m.y + 8} fontSize="4.4" textAnchor="middle" fill="#F2F4F5">{m.mark}</text>
+      </>
+    );
+  }
   // up is on
   if (m.t === "toggle") return seq.map((i) => (
     <g key={i} transform={`translate(${m.x + i * m.pitch} ${m.y + (on ? 0 : m.to)})`}>
@@ -28,7 +39,7 @@ function Moving({ m, on, tripped }) {
     <>
       <g transform={`translate(${m.x} ${m.y}) rotate(${turn}) scale(${m.len || 1})`}>
         <path d={m.d || HANDLE} fill={m.fill || "#2B3034"} stroke="#0E1113" strokeWidth="0.3" />
-        <path d={m.mark || "M-11.6 0h3.6"} fill="none" stroke={m.mark ? "#A9B4BD" : "#F2F4F5"} strokeWidth={m.mark ? 0.4 : 0.7} />
+        <path d={m.mark || "M-11.6 0h3.6"} fill={m.markFill || "none"} stroke={m.mark ? "#A9B4BD" : "#F2F4F5"} strokeWidth={m.mark ? 0.4 : 0.7} />
       </g>
       {m.sign && <text x={m.x + (on ? nx : ox)} y={m.y + (on ? ny : oy)} fontSize={size} fontWeight="700" textAnchor="middle" fill="#F2F4F5">{on ? "I" : "O"}</text>}
     </>

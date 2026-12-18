@@ -63,8 +63,10 @@ Phases 1 to 7 cover all 327 parts.
 - **Phase 1, Eaton: done 2026-12-18.** 14 entries became 11 drawn parts
   (`src/model/gear-eaton.js`): three duplicates are now variants of DILM and
   FAZ. EMS became its successor EMS2.
-- **Phase 1, still to do:** Schneider (9), AutomationDirect (5),
-  Phoenix Contact (3), Omron (1), WAGO (1).
+- **Phase 1, Schneider: done 2026-12-18.** 9 drawn parts
+  (`src/model/gear-schneider.js`). TeSys K is the DC-coil version LP1K.
+- **Phase 1, still to do:** AutomationDirect (5), Phoenix Contact (3),
+  Omron (1), WAGO (1).
 - **Known limits:** the 3RA24 star step is not simulated, and some terminals
   that sit on a part's ends are folded out; the catalogue page says which.
 

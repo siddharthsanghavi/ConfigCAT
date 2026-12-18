@@ -8,9 +8,10 @@
  * Saved projects point at connection points by index: never reorder the
  * slots, add new ones at the end. */
 import { EATON_GEAR } from "./gear-eaton.js";
+import { SCHNEIDER_GEAR } from "./gear-schneider.js";
 import { SIEMENS_GEAR } from "./gear-siemens.js";
 
-export const GEAR = { ...SIEMENS_GEAR, ...EATON_GEAR };
+export const GEAR = { ...SIEMENS_GEAR, ...EATON_GEAR, ...SCHNEIDER_GEAR };
 export const isGear = (d) => !!d && !!GEAR[d.id];
 
 /* the entry of a part, with what its chosen variant changes */

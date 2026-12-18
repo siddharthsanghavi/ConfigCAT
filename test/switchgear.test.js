@@ -28,7 +28,7 @@ describe("switchgear drawn to scale", () => {
       const l = labels(d.id), poles = d.poles || 3;
       if (d.kind === "breaker") expect(l.slice(0, 2 * poles), d.id).toEqual(poles === 1 ? ["L", "T"] : Array.from({ length: 2 * poles }, (_, i) => `${i % 2 ? "T" : "L"}${(i >> 1) + 1}`));
       else if (d.kind === "disconnect") expect(l.slice(0, 6), d.id).toEqual(["L1", "L2", "L3", "T1", "T2", "T3"]);
-      else { expect(l.slice(2, 8), d.id).toEqual(["L1", "L2", "L3", "T1", "T2", "T3"]); expect(l[1], d.id).toBe("A2"); }
+      else { expect(l.slice(2, 8), d.id).toEqual(["L1", "L2", "L3", "T1", "T2", "T3"]); expect(l[1], d.id).toBe(d.id === "SCHNEIDER-ATS" ? "COM" : "A2"); }
     });
   });
   // every part in every housing its variants bring
@@ -141,6 +141,10 @@ describe("starters in Simulate", () => {
     expect(bench("SIEMENS-3RW55", n)().on).toBe(false);
     expect(bench("SIEMENS-3RW55", [...n, ["DI1", "x", "L+"]])().on).toBe(true);
     expect(bench("SIEMENS-3RW55", [["A1", "m", "L1"], ["DI1", "x", "L+"]])().on).toBe(false);
+  });
+  it("the Altistart runs from LI2, fed by its own 24 V output", () => {
+    expect(bench("SCHNEIDER-ATS", mains)().on).toBe(false);
+    expect(bench("SCHNEIDER-ATS", [...mains, ["LI2", "x", "LI+"]])().lv("T1")).toEqual(["L"]);
   });
   it("a tripped starter opens its motor contacts and reports it", () => {
     for (const [id, start] of [["SIEMENS-3RM1", "IN1"], ["SIEMENS-3RA6", "A1"], ["EATON-EMS", "ON"]]) {
