@@ -7,6 +7,7 @@
 import React, { useMemo, useRef, useState } from "react";
 import { ENCLOSURES, enclosureById, panelLayout, smallestFit, P } from "./model/enclosures.js";
 import { DOOR_KINDS, PLATE_KINDS, GLAND_SIZES } from "./model/panels.js";
+import { partOf } from "./model/switchgear.js";
 import { RITTAL_ACC } from "./model/accessories.js";
 export { DOOR_KINDS };
 
@@ -25,7 +26,7 @@ export default function PanelView({ rails, wires, free = [], pos, byId, fnColor,
   const svgRef = useRef(null);
   // cabinet devices on this panel's plate; drawn at a schematic size (the
   // catalog has no mm outlines for them), in a band under the last duct
-  const cab = free.map((f) => ({ f, d: byId[f.catId] })).filter((x) => x.d && PLATE_KINDS.has(x.d.kind));
+  const cab = free.map((f) => ({ f, d: partOf(byId[f.catId], f) })).filter((x) => x.d && PLATE_KINDS.has(x.d.kind));
   const onPlate = plateOf ? cab.filter((x) => plateOf[x.f.uid] === pid) : [];
   const devSize = (d) => ({ w: Math.max(18, Math.round((d.fw || 60) * 0.5)), h: Math.max(30, Math.round((d.fh || 80) * 0.5)) });
   const bandExtra = onPlate.length ? Math.max(...onPlate.map((x) => devSize(x.d).h)) + 2 * P.GAP : 0;

@@ -20,7 +20,7 @@
  * wiring is done. Field power (Up) is never assumed — outputs need it wired. */
 
 import { axJoined, isAx } from "../model/drives.js";
-import { gearJoined } from "../model/switchgear.js";
+import { gearJoined, gearSim } from "../model/switchgear.js";
 import { railPointRole, freeSlaveChannels, ioChannels } from "./station.js";
 
 const NO_NET = new Set(["eth", "fo", "usb", "hdmi", "dp", "dvi", "oct"]);
@@ -246,11 +246,34 @@ export function buildCircuit(doc, byId, pos, wireById, station) {
         switches.push({ uid, a: at("11"), b: at("14"), closed: (st) => !!st.coil[uid] });
         switches.push({ uid, a: at("11"), b: at("12"), closed: (st) => !st.coil[uid] });
         break;
-      case "contactor":
-        coils.push({ uid, a: at("A1"), b: at("A2") });
-        ["1", "2", "3"].forEach((n) => switches.push({ uid, a: at(`L${n}`), b: at(`T${n}`), closed: (st) => !!st.coil[uid] }));
-        if (has("13")) switches.push({ uid, a: at("13"), b: at("14"), closed: (st) => !!st.coil[uid] });
+      case "contactor": {
+        const g = gearSim(d), on = (st) => !!st.coil[uid] && !st.act[uid], on2 = (st) => !!st.coil[`${uid}#2`];
+        // a starter with its own supply runs from a start input
+        coils.push({ uid, a: at(g.start || "A1"), b: at(g.ref || "A2"), also: g.supply && !g.ac ? [at(g.supply[0]), at(g.supply[1])] : null,
+          mains: g.ac && g.supply.some((l) => isWired(uid, idx(pts, l))) ? g.supply.map((l) => at(l)) : null });
+        if (g.supply && !g.ac && !g.supply.some((l) => isWired(uid, idx(pts, l)))) {
+          fixed.push({ node: at(g.supply[0]), v: "p24", ext: true }); fixed.push({ node: at(g.supply[1]), v: "gnd", ext: true });
+        }
+        Object.entries(g.own || {}).forEach(([l, v]) => fixed.push({ node: at(l), v }));
+        ["1", "2", "3"].forEach((n) => switches.push({ uid, a: at(`L${n}`), b: at(`T${n}`), closed: on }));
+        // auxiliary contacts by their standard numbers: x3/x4 close with the
+        // coil, x1/x2 open; 95–98 report a trip
+        pts.forEach(({ label: l }) => {
+          const m = /^([1-8])([13])$/.exec(l); if (!m) return;
+          const to = m[1] + (m[2] === "1" ? "2" : "4"); if (!has(to)) return;
+          switches.push({ uid, a: at(l), b: at(to), closed: m[2] === "3" ? on : (st) => !on(st) });
+        });
+        if (has("95") && has("96")) switches.push({ uid, a: at("95"), b: at("96"), closed: (st) => !st.act[uid] });
+        if (has("98")) switches.push({ uid, a: at(has("97") ? "97" : "95"), b: at("98"), closed: (st) => !!st.act[uid] });
+        // extra switching paths of assemblies: [from, to, when]
+        (g.paths || []).forEach(([a, b, when]) => switches.push({ uid, a: at(a), b: at(b), closed: when === "coil2" ? on2 : when === "rest" ? (st) => !on(st) : on }));
+        // a second coil, each coil fed through the other contactor's NC contact
+        if (g.coil2) {
+          coils[coils.length - 1].block = `${uid}#2`;
+          coils.push({ uid, key: `${uid}#2`, a: at(g.coil2), b: at("A2"), block: uid });
+        }
         break;
+      }
       // a tripped overload relay opens its NC contact; the motor current
       // itself goes on until the contactor drops out
       case "overload":
@@ -365,9 +388,13 @@ export function solveCircuit(cir, st, prevCoil = {}) {
       res.newOverloads.forEach((k) => overload.add(k));
     }
     // coils settle?
-    const next = {};
-    for (const c of cir.coils) next[c.uid] = res.on(c.a, c.b);
-    const changed = cir.coils.some((c) => !!next[c.uid] !== !!coil[c.uid]);
+    const next = {}, k = (c) => c.key || c.uid;
+    for (const c of cir.coils) {
+      next[k(c)] = res.on(c.a, c.b) && (!c.also || res.on(...c.also)) && (!c.mains || (res.level(c.mains[0]) === "L" && res.level(c.mains[1]) === "N"))
+        // interlock: the coil that is in keeps the other one out
+        && !(c.block && (next[c.block] || coil[c.block]));
+    }
+    const changed = cir.coils.some((c) => !!next[k(c)] !== !!coil[k(c)]);
     coil = next;
     if (!changed) break;
   }

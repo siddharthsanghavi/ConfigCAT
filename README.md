@@ -60,6 +60,10 @@ junction drop line, and devices that are not on the network.<br><br>
 **Motor starter** — a Siemens breaker, contactor and overload relay drawn to scale, running in Simulate.
 
 <img src="docs/images/starter.png" alt="Siemens 3RV2 breaker, 3RT2 contactor and 3RU2 overload relay wired as a motor starter">
+
+**More starters** — 21 Siemens contactors, starters, breakers and switches are drawn to scale. Auxiliary contacts, the reversing interlock, start inputs and fault contacts work in Simulate.
+
+<img src="docs/images/starters.png" alt="Siemens miniature breaker, reversing assembly, soft starter, S2 contactor and main switch">
 </td>
 </tr>
 </table>

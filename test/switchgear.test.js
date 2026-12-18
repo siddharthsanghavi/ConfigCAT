@@ -4,7 +4,8 @@ import { describe, it, expect } from "vitest";
 import { CATALOG } from "../src/catalog.js";
 import { freeGeom } from "../src/model/geom.js";
 import { resolveId } from "../src/model/bom.js";
-import { GEAR, isGear } from "../src/model/switchgear.js";
+import { GEAR, isGear, partOf } from "../src/model/switchgear.js";
+import { sanitizeDoc } from "../src/model/doc.js";
 import { provenance, specs } from "../src/model/catalogue.js";
 import { buildCircuit, solveCircuit } from "../src/sim/electrical.js";
 import { wireById } from "../src/model/wires.js";
@@ -21,18 +22,45 @@ describe("switchgear drawn to scale", () => {
     expect(labels("SIEMENS-3RV2011")).toEqual(["L1", "T1", "L2", "T2", "L3", "T3"]);
     expect(labels("SIEMENS-3RU21")).toEqual(["95", "96", "97", "98", "T1", "T2", "T3", "A2", "14/22", "L1", "L2", "L3", "14/22 pin", "A2 pin"]);
   });
-  it.each(gear.map((d) => [d.id, d]))("%s: size and points", (_, d) => {
+  it("old contactors, breakers and switches keep their first points", () => {
+    // wires point at them by index, so these must not move
+    gear.filter((d) => d.kind !== "overload").forEach((d) => {
+      const l = labels(d.id), poles = d.poles || 3;
+      if (d.kind === "breaker") expect(l.slice(0, 2 * poles), d.id).toEqual(poles === 1 ? ["L", "T"] : Array.from({ length: 2 * poles }, (_, i) => `${i % 2 ? "T" : "L"}${(i >> 1) + 1}`));
+      else if (d.kind === "disconnect") expect(l.slice(0, 6), d.id).toEqual(["L1", "L2", "L3", "T1", "T2", "T3"]);
+      else { expect(l.slice(2, 8), d.id).toEqual(["L1", "L2", "L3", "T1", "T2", "T3"]); expect(l[1], d.id).toBe("A2"); }
+    });
+  });
+  // every part in every housing its variants bring
+  const all = gear.flatMap((d) => [d, ...Object.keys(GEAR[d.id].by || {}).map((v) => partOf(d, { variant: v }))]);
+  it.each(all.map((d) => [d.id + (d.gv ? ` ${d.gv}` : ""), d]))("%s: size and points", (_, d) => {
     const g = freeGeom(d);
     expect([g.W, g.H]).toEqual([d.fw, d.fh]);
     expect(new Set(g.pts.map((p) => p.label)).size).toBe(g.pts.length);
     g.pts.forEach((a, i) => {
       expect(a.tip).toBeTruthy();
       expect(a.x > 0 && a.x < g.W && a.y > 0 && a.y < g.H).toBe(true);
-      g.pts.slice(i + 1).forEach((b) => expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(Math.max(a.hit.r, b.hit.r)));
+      g.pts.slice(i + 1).forEach((b) => expect(Math.hypot(a.x - b.x, a.y - b.y), `${a.label} / ${b.label}`).toBeGreaterThan(Math.max(a.hit.r, b.hit.r)));
     });
+    expect(d.variants.every((v) => v.pn && v.d)).toBe(true);
     expect(new Set(d.variants.map((v) => v.pn)).size).toBe(d.variants.length);
+    Object.keys(GEAR[d.id].by || {}).forEach((v) => expect(d.variants.map((x) => x.s)).toContain(v));
     expect(specs(d).map((r) => r[0])).toContain("Size");
-    expect(provenance(d)[0]).toMatch(/drawn to scale from Siemens' product pages/);
+    expect(provenance(d)[0]).toMatch(/^Front drawn to scale from .*('|'s) data sheets and product pages\.$/);
+  });
+  it("a variant in another housing has its own size and poles", () => {
+    const d = byId["SIEMENS-5SL6"], three = partOf(d, { variant: "3" });
+    expect(partOf(d, { variant: "3" })).toBe(three);
+    expect(partOf(d, {})).toBe(d);
+    expect(three.poles).toBe(3);
+    expect(freeGeom(three).pts.map((p) => p.label)).toEqual(["L1", "T1", "L2", "T2", "L3", "T3"]);
+    expect(three.fw).toBeCloseTo(3 * d.fw, 1);
+  });
+  it("opens projects made with entries that were merged or replaced", () => {
+    const old = { "SIEMENS-3RT": "SIEMENS-3RT2015", "SIEMENS-3RV": "SIEMENS-3RV2011", "SIEMENS-3RW": "SIEMENS-3RW30", "SIEMENS-3RW44": "SIEMENS-3RW55", "SIEMENS-3NP": "SIEMENS-3NP1", "SIEMENS-3NP1-BASE": "SIEMENS-3NP1" };
+    const doc = sanitizeDoc({ rails: [], wires: [], free: Object.keys(old).map((catId, i) => ({ uid: `f${i}`, catId, x: 0, y: 0 })) });
+    expect(doc.free.map((f) => f.catId)).toEqual(Object.values(old));
+    Object.values(old).forEach((id) => expect(byId[id]).toBeTruthy());
   });
   it("lists the order number of the chosen variant", () => {
     const d = byId["SIEMENS-3RT2015"];
@@ -62,5 +90,61 @@ describe("switchgear drawn to scale", () => {
     expect(run({})).toEqual([true, "p24", "float", "L"]);
     expect(run({ f: true })).toEqual([false, "float", "p24", "float"]);
     expect(run({ q: true })).toEqual([true, "p24", "float", "float"]);
+  });
+});
+
+/* one part with 24 V DC and mains beside it; wires: [part point, source, source point] */
+function bench(id, wires, variant) {
+  const d = partOf(byId[id], { variant });
+  const parts = { x: d, s: byId["SOURCE-DC24"], m: byId["SOURCE-3P400"] };
+  const free = Object.entries(parts).map(([uid, p]) => ({ uid, catId: p.id, x: 0, y: 0 }));
+  const pos = Object.fromEntries(Object.entries(parts).map(([uid, p]) => [uid, { d: p, geom: freeGeom(p), free: true }]));
+  const at = (uid, lb) => { const pt = pos[uid].geom.pts.findIndex((p) => p.label === lb); if (pt < 0) throw new Error(`${uid} has no ${lb}`); return { uid, pt }; };
+  const doc = { rails: [], free, wires: wires.map(([a, u, b], i) => ({ id: `w${i}`, type: "rd", a: at("x", a), b: at(u, b) })) };
+  const cir = buildCircuit(doc, byId, pos, wireById);
+  return (act = {}) => {
+    const r = solveCircuit(cir, { act, outputs: new Map() });
+    return { on: !!r.coil.x, on2: !!r.coil["x#2"], lv: (...l) => l.map((q) => r.level(`x:${at("x", q).pt}`)) };
+  };
+}
+const M = "−", mains = [["L1", "m", "L1"], ["L2", "m", "L2"], ["L3", "m", "L3"]];
+describe("starters in Simulate", () => {
+  it("auxiliary contacts follow the coil", () => {
+    const aux = [["13", "s", "+"], ["21", "s", "+"]];
+    expect(bench("SIEMENS-3RT2025", [["A1", "s", "+"], ["A2", "s", M], ...aux])().lv("14", "22")).toEqual(["p24", "float"]);
+    expect(bench("SIEMENS-3RT2025", aux)().lv("14", "22")).toEqual(["float", "p24"]);
+    expect(bench("SIEMENS-3RT1065", [["A1", "s", "+"], ["A2", "s", M], ["43", "s", "+"], ["31", "s", "+"]])().lv("44", "32")).toEqual(["p24", "float"]);
+  });
+  it("a reversing assembly runs one way at a time", () => {
+    const z = ["A2", "s", M], f = ["22/Q12", "s", "+"], r = ["22/Q11", "s", "+"];
+    const state = (w) => { const q = bench("SIEMENS-3RA23", [z, ...mains, ...w])(); return [q.on, q.on2, q.lv("T1")[0]]; };
+    expect(state([])).toEqual([false, false, "float"]);
+    expect(state([f])).toEqual([true, false, "L"]);
+    expect(state([r])).toEqual([false, true, "L"]);
+    expect(state([f, r]).slice(0, 2).filter(Boolean).length).toBe(1);
+  });
+  it("star-delta: both ends of the windings are fed", () => {
+    expect(bench("SIEMENS-3RA24", [["A1", "s", "+"], ["A2", "s", M], ...mains])().lv("T1", "T1/Q13")).toEqual(["L", "L"]);
+  });
+  it("soft starter runs from its start input and needs its supply", () => {
+    const go = ["1", "s", "+"], sup = [["A1", "s", "+"], ["A2", "s", M]];
+    expect(bench("SIEMENS-3RW30", [...sup])().on).toBe(false);
+    expect(bench("SIEMENS-3RW30", [...sup, go, ...mains])().lv("T1")).toEqual(["L"]);
+    expect(bench("SIEMENS-3RW30", [["A2", "s", M], go])().on).toBe(false);
+  });
+  it("3RW55: mains supply, start from its own 24 V", () => {
+    const n = [["A1", "m", "L1"], ["A2", "m", "N"]];
+    expect(bench("SIEMENS-3RW55", n)().on).toBe(false);
+    expect(bench("SIEMENS-3RW55", [...n, ["DI1", "x", "L+"]])().on).toBe(true);
+    expect(bench("SIEMENS-3RW55", [["A1", "m", "L1"], ["DI1", "x", "L+"]])().on).toBe(false);
+  });
+  it("a tripped starter opens its motor contacts and reports it", () => {
+    for (const [id, start] of [["SIEMENS-3RM1", "IN1"], ["SIEMENS-3RA6", "A1"]]) {
+      expect(actuatorKind(byId[id])).toBe("toggle");
+      const run = bench(id, [["A1", "s", "+"], ["A2", "s", M], ["95", "s", "+"], ...(start === "A1" ? [] : [[start, "s", "+"]]), ...mains]);
+      expect(run().lv("T1", "96", "98")).toEqual(["L", "p24", "float"]);
+      expect(run({ x: true }).lv("T1", "96", "98")).toEqual(["float", "float", "p24"]);
+    }
+    expect(actuatorKind(byId["SIEMENS-3RT2015"])).toBe(null);
   });
 });

@@ -2,6 +2,22 @@
   "scale": 2,
   "shots": [
     {
+      "scene": "starter",
+      "file": "docs/images/starter.png",
+      "width": 1912,
+      "height": 1516,
+      "kb": 347,
+      "caption": "A motor starter in Simulate: breaker, contactor and overload relay, drawn to scale"
+    },
+    {
+      "scene": "starters",
+      "file": "docs/images/starters.png",
+      "width": 2272,
+      "height": 1516,
+      "kb": 400,
+      "caption": "Reversing assembly running in reverse, soft starter, S2 contactor and main switch, drawn to scale"
+    },
+    {
       "scene": "drives",
       "file": "docs/images/drives.png",
       "width": 2632,
@@ -206,7 +222,7 @@
       "file": "docs/images/scope.png",
       "width": 3680,
       "height": 2520,
-      "kb": 1486,
+      "kb": 1487,
       "caption": "Oscilloscope: CH1 on the photo-eye's output while it sees, loses and sees its target"
     },
     {
@@ -222,7 +238,7 @@
       "file": "docs/images/catalogue-overview.png",
       "width": 3200,
       "height": 2000,
-      "kb": 514,
+      "kb": 515,
       "caption": "Catalogue: every category with a picture"
     },
     {
@@ -230,7 +246,7 @@
       "file": "docs/images/catalogue.png",
       "width": 3200,
       "height": 2000,
-      "kb": 689,
+      "kb": 690,
       "caption": "Catalogue page: parts with picture and short description"
     },
     {
@@ -238,7 +254,7 @@
       "file": "docs/images/catalogue-part.png",
       "width": 3200,
       "height": 2000,
-      "kb": 471,
+      "kb": 472,
       "caption": "One part: large picture, data, connections"
     },
     {
@@ -278,7 +294,7 @@
       "file": "docs/images/projects.png",
       "width": 1312,
       "height": 694,
-      "kb": 113,
+      "kb": 114,
       "caption": "Named projects saved in the browser, plus JSON save and import"
     },
     {

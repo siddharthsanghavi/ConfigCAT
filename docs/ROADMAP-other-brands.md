@@ -52,7 +52,18 @@ Phases 1 to 7 cover all 327 parts.
 4. **Simulate.** Auxiliary contacts and overload trip/reset work. Timers come in
    phase 2.
 5. **Pilot.** Built: Siemens 3RT2015/16/17-1BB41, 3RV2011 and 3RU2116
-   (`src/model/switchgear.js`). To be reviewed before the rest of phase 1 begins.
+   (`src/model/switchgear.js`). Approved 2026-12-18.
+
+## Status
+
+- **Phase 1, Siemens: done 2026-12-18.** All Siemens contactors, starters,
+  breakers and disconnects are drawn (`src/model/gear-siemens.js`,
+  `gear-sirius-s00.js`). General duplicates were merged, and 3RW44 (phased out)
+  became its successor 3RW55; old projects still open.
+- **Phase 1, still to do:** Eaton (14), Schneider (9), AutomationDirect (5),
+  Phoenix Contact (3), Omron (1), WAGO (1).
+- **Known limits:** the 3RA24 star step is not simulated, and some terminals
+  that sit on a part's ends are folded out; the catalogue page says which.
 
 ## Each part, step by step
 

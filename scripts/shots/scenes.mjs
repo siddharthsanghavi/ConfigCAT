@@ -156,6 +156,27 @@ const STARTER_WIRES = [
   [["g3", "14/22 pin"], ["g2", "14"]],
 ];
 
+// ---- other starters: reversing assembly, soft starter, S2 contactor ----------------------
+const STARTERS = {
+  name: "Starters",
+  rails: [rail("r1", ["EK1100", "EL1008", "EL2008", "EL9011"], "v", 1)],
+  free: [
+    { uid: "g0", catId: "SOURCE-3P400", x: 40, y: 480 },
+    { uid: "g1", catId: "SIEMENS-5SL6", variant: "3", x: 250, y: 450 },
+    { uid: "g2", catId: "SIEMENS-3RA23", x: 420, y: 470 },
+    { uid: "g3", catId: "SIEMENS-3RW30", variant: "25A", x: 650, y: 440 },
+    { uid: "g4", catId: "SIEMENS-3RT2035", x: 800, y: 440 },
+    { uid: "g5", catId: "SIEMENS-3LD", x: 960, y: 450 },
+    { uid: "g6", catId: "SOURCE-DC24", x: 300, y: 650 },
+  ],
+  wires: [],
+};
+const STARTERS_WIRES = [
+  ...["L1", "L2", "L3"].flatMap((l, i) => [[["g0", l], ["g1", l]], [["g1", `T${i + 1}`], ["g2", l]]]),
+  [["g6", "+"], ["g2", "22/Q11"]], [["g6", M], ["g2", "A2"]],
+  [["g6", "+"], ["g3", "A1"]], [["g6", M], ["g3", "A2"]], [["g3", "A1"], ["g3", "1"]],
+];
+
 // ---- the scenes ------------------------------------------------------------------------
 export const SCENES = [
   {
@@ -168,6 +189,18 @@ export const SCENES = [
       { press: "▶ Simulate" },
       { shot: { name: "starter", region: "canvas",
         caption: "A motor starter in Simulate: breaker, contactor and overload relay, drawn to scale" } },
+    ],
+  },
+  {
+    name: "starters",
+    doc: STARTERS,
+    viewport: { width: 1680, height: 1190 },
+    steps: [
+      { wires: STARTERS_WIRES },
+      { expect: { wires: STARTERS_WIRES.length } },
+      { press: "▶ Simulate" },
+      { shot: { name: "starters", region: "canvas",
+        caption: "Reversing assembly running in reverse, soft starter, S2 contactor and main switch, drawn to scale" } },
     ],
   },
   {

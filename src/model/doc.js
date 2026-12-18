@@ -83,7 +83,10 @@ const RENAMED = { EL7222: "EL7211-0010",
   "PS1021-2420": "PS1011-2420-0000", "PS2001-4810": "PS2001-4810-0000", "PS3011-2410": "PS2031-2410-0000",
   "PS3021-2420": "PS3031-2420-0001", "PS3021-2440": "PS3031-2440-0000",
   // there is no AX8100: the 20 A supply module is the AX8620 (2026-12-16)
-  AX8100: "AX8620" };
+  AX8100: "AX8620",
+  // general entries that became one drawn part, and phased-out ones (2026-12-18)
+  "SIEMENS-3RT": "SIEMENS-3RT2015", "SIEMENS-3RV": "SIEMENS-3RV2011", "SIEMENS-3RW": "SIEMENS-3RW30", "SIEMENS-3RW44": "SIEMENS-3RW55",
+  "SIEMENS-3NP": "SIEMENS-3NP1", "SIEMENS-3NP1-BASE": "SIEMENS-3NP1" };
 export function sanitizeDoc(raw) {
   // a file from a newer version still loads; what this version does not
   // know about is dropped below

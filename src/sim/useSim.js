@@ -14,6 +14,7 @@ import { loadCurrents } from "./loads.js";
 import { readMeter, meterFuseBlows } from "./meter.js";
 import { createRing } from "./clock.js";
 import { createPlc, starterProgram } from "./plc.js";
+import { canTrip } from "../model/switchgear.js";
 import { axesOf, turningMotors } from "../model/motion.js";
 
 // actuators: momentary buttons follow the pointer; everything else toggles
@@ -21,6 +22,8 @@ export const actuatorKind = (d) => {
   if (!d) return null;
   if (d.kind === "btn") return d.sel ? "toggle" : "momentary";
   if (["estop", "limit", "sensor", "curtain", "scanner", "breaker", "overload", "disconnect"].includes(d.kind)) return d.analogOut ? null : "toggle";
+  // a starter with a fault contact can be tripped by a click
+  if (d.kind === "contactor" && canTrip(d)) return "toggle";
   return null;
 };
 
@@ -286,7 +289,7 @@ function buildView({ S, Cc, sol, rd, alive, eff, ioVal, st, p, fault, pos, doc, 
     const v = { act: !!act[uid] };
     if (so) { v.powered = so.powered; v.out = so.on; }
     if (Object.keys(lit).length) v.lit = lit;
-    if (d.kind === "relay" || d.kind === "contactor") v.coil = !!sol.coil[uid];
+    if (d.kind === "relay" || d.kind === "contactor") { v.coil = !!sol.coil[uid] && !act[uid]; v.coil2 = !!sol.coil[`${uid}#2`]; }
     if (d.kind === "supplybox") { v.ok = !!sol.supplyOn[uid]; v.overload = sol.overload?.has(uid); }
     if (Cc.powerPins[uid]) v.powered = !!rd.powered[uid];
     if (d.kind === "drive" || d.kind === "epbox" || d.kind === "valvebank") v.alive = alive.has(uid);

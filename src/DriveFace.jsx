@@ -16,6 +16,7 @@ const GRAD = {
 
 export const Still = memo(function Still({ F, uid }) {
   return F.s.map((q, i) => {
+    if (q.kids) return <g key={i} transform={q.transform}><Still F={{ s: q.kids }} uid={uid} /></g>;
     if (q.text !== undefined) {
       const { text, x, y, size, fill, rot, bold, mid, end } = q;
       return (

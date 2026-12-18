@@ -88,6 +88,7 @@ export function readMeter(mode, red, black, { cir, sol, wire, kindOf = cir?.kind
       }
     }
     for (const c of cir.coils) {
+      if (c.mains) continue;
       const ra = sol.find(c.a), rb = sol.find(c.b), x = sol.find(a), y = sol.find(b);
       if ((ra === x && rb === y) || (ra === y && rb === x)) ohm = Math.min(ohm, LOAD_OHM.relay);
     }

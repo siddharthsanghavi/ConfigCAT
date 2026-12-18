@@ -26,7 +26,7 @@ import MotorFace from "./MotorFace.jsx";
 import DriveFace from "./DriveFace.jsx";
 import { isAx } from "./model/drives.js";
 import GearFace from "./GearFace.jsx";
-import { isGear } from "./model/switchgear.js";
+import { isGear, partOf } from "./model/switchgear.js";
 import { movingParts, axesOf } from "./model/motion.js";
 import HmiPanel from "./sim/HmiPanel.jsx";
 import MachinePanel from "./sim/MachinePanel.jsx";
@@ -646,8 +646,13 @@ export default function BeckhoffConfigurator() {
     }),
   })));
   // set the variant suffix on a rail item or a free component
+  // a variant with fewer poles loses the wires on the poles that go
   const setVariant = (uid, v) => update((d) => ({
     ...d,
+    wires: d.wires.filter((w) => [w.a, w.b].every((e) => {
+      const f = e.uid === uid && (d.free || []).find((x) => x.uid === uid);
+      return !f || e.pt < freeGeom(partOf(byId[f.catId], { variant: v })).pts.length;
+    })),
     rails: d.rails.map((rail) => ({ ...rail, items: rail.items.map((x) => (x.uid === uid ? { ...x, variant: v } : x)) })),
     free: (d.free || []).map((f) => (f.uid === uid ? { ...f, variant: v } : f)),
   }));
@@ -951,7 +956,7 @@ export default function BeckhoffConfigurator() {
     // free-placed components expand the canvas in both directions
     let maxH = RAIL_TOP + rails.length * (TH + RAIL_GAP);
     free.forEach((f) => {
-      const d = byId[f.catId];
+      const d = partOf(byId[f.catId], f);
       const geom = freeGeom(d);
       pos[f.uid] = { x: f.x, y: f.y, d, geom, free: true, inst: f };
       maxW = Math.max(maxW, f.x + geom.W + 90);

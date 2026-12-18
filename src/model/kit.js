@@ -17,12 +17,19 @@ export function sketch(w, h, k = GEAR_PX_PER_MM, ink = "#E6EAED") {
     text: (x, y, text, size, o = {}) => s.push({ text, x: n2(x), y: n2(y), size, fill: ink, mid: true, ...o }),
     /* a connection point; slot = its place in the saved point order */
     point: (slot, x, y, label, role, tip, r = 3.6) => P.push({ slot, x, y, r, label, role, tip }),
+    /* run draw() with every shape moved by (dx, dy) */
+    at(dx, dy, draw) { const n = s.length; draw(); s.push({ kids: s.splice(n), transform: `translate(${n2(dx)} ${n2(dy)})` }); },
     /* recessed terminal screw with a cross slot */
     screw(x, y, r = 3.7) {
       K.circle(x, y, r, "#15181B", { stroke: "#2C3A47", strokeWidth: 0.25 });
       K.circle(x, y, r * 0.74, "#A9AFB4", { stroke: "#5B6166", strokeWidth: 0.2 });
       const a = r * 0.52, b = r * 0.13;
       K.path(`M${n2(x - a)} ${n2(y - b)}h${n2(a - b)}v${n2(b - a)}h${n2(2 * b)}v${n2(a - b)}h${n2(a - b)}v${n2(2 * b)}h${n2(b - a)}v${n2(a - b)}h${n2(-2 * b)}v${n2(b - a)}h${n2(b - a)}z`, "#3F4549");
+    },
+    /* connection lug: a flat bar with a bolt hole at (x, y) */
+    lug(x, y, lw, y0, y1, r = 3.6) {
+      K.rect(x - lw / 2, y0, lw, y1 - y0, "#C3C7CA", { rx: 0.6, stroke: "#6B7176", strokeWidth: 0.3 });
+      K.circle(x, y, r, "#3A3F44", { stroke: "#6B7176", strokeWidth: 0.3 });
     },
     /* setting dial: a dark ring, a disc and a cross slot */
     dial(x, y, r, disc = "#3F5163") {
@@ -46,3 +53,7 @@ export function sketch(w, h, k = GEAR_PX_PER_MM, ink = "#E6EAED") {
   };
   return K;
 }
+
+/* Positions read off a drawing, as mm: the part spans px0…px1 of the picture
+ * and is `mm` long in that direction. */
+export const onDrawing = (px0, px1, mm, at = 0) => (p) => at + ((p - px0) * mm) / (px1 - px0);
