@@ -86,7 +86,9 @@ const RENAMED = { EL7222: "EL7211-0010",
   AX8100: "AX8620",
   // general entries that became one drawn part, and phased-out ones (2026-12-18)
   "SIEMENS-3RT": "SIEMENS-3RT2015", "SIEMENS-3RV": "SIEMENS-3RV2011", "SIEMENS-3RW": "SIEMENS-3RW30", "SIEMENS-3RW44": "SIEMENS-3RW55",
-  "SIEMENS-3NP": "SIEMENS-3NP1", "SIEMENS-3NP1-BASE": "SIEMENS-3NP1" };
+  "SIEMENS-3NP": "SIEMENS-3NP1", "SIEMENS-3NP1-BASE": "SIEMENS-3NP1",
+  "EATON-DILM-STD": { catId: "EATON-DILM", variant: "7" }, "EATON-FAZ-B": "EATON-FAZ", "EATON-FAZ-3P": { catId: "EATON-FAZ", variant: "3" } };
+const renamed = (it) => { const to = it && RENAMED[it.catId]; return to ? (typeof to === "string" ? { ...it, catId: to } : { ...it, catId: to.catId, variant: it.variant ?? to.variant }) : it; };
 export function sanitizeDoc(raw) {
   // a file from a newer version still loads; what this version does not
   // know about is dropped below
@@ -94,10 +96,10 @@ export function sanitizeDoc(raw) {
   const rails = raw.rails.map((r, i) => ({
     id: r?.id || `r${i + 1}`,
     items: (Array.isArray(r?.items) ? r.items : [])
-      .map((it) => (it && RENAMED[it.catId] ? { ...it, catId: RENAMED[it.catId] } : it))
+      .map(renamed)
       .filter((it) => it && it.uid && byId[it.catId]),
   }));
-  const free = (Array.isArray(raw.free) ? raw.free : []).map((f) => (f && RENAMED[f.catId] ? { ...f, catId: RENAMED[f.catId] } : f)).filter(
+  const free = (Array.isArray(raw.free) ? raw.free : []).map(renamed).filter(
     (f) => f && f.uid && byId[f.catId]?.free && Number.isFinite(f.x) && Number.isFinite(f.y)
   );
   const uids = new Set();

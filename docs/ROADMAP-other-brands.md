@@ -60,7 +60,10 @@ Phases 1 to 7 cover all 327 parts.
   breakers and disconnects are drawn (`src/model/gear-siemens.js`,
   `gear-sirius-s00.js`). General duplicates were merged, and 3RW44 (phased out)
   became its successor 3RW55; old projects still open.
-- **Phase 1, still to do:** Eaton (14), Schneider (9), AutomationDirect (5),
+- **Phase 1, Eaton: done 2026-12-18.** 14 entries became 11 drawn parts
+  (`src/model/gear-eaton.js`): three duplicates are now variants of DILM and
+  FAZ. EMS became its successor EMS2.
+- **Phase 1, still to do:** Schneider (9), AutomationDirect (5),
   Phoenix Contact (3), Omron (1), WAGO (1).
 - **Known limits:** the 3RA24 star step is not simulated, and some terminals
   that sit on a part's ends are folded out; the catalogue page says which.

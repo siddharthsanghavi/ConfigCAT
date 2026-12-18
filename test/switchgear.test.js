@@ -62,6 +62,10 @@ describe("switchgear drawn to scale", () => {
     expect(doc.free.map((f) => f.catId)).toEqual(Object.values(old));
     Object.values(old).forEach((id) => expect(byId[id]).toBeTruthy());
   });
+  it("keeps the rating when an old entry became a variant", () => {
+    const free = [["EATON-FAZ-3P"], ["EATON-DILM-STD"], ["EATON-DILM-STD", "38"], ["EATON-FAZ-B", "2"]].map(([catId, variant], i) => ({ uid: `f${i}`, catId, x: 0, y: 0, ...(variant && { variant }) }));
+    expect(sanitizeDoc({ rails: [], wires: [], free }).free.map((f) => resolveId(byId[f.catId], f))).toEqual(["FAZ-C16/3", "DILM7-10(24VDC)", "DILM38-10(RDC24)", "FAZ-C16/2"]);
+  });
   it("lists the order number of the chosen variant", () => {
     const d = byId["SIEMENS-3RT2015"];
     expect(resolveId(d)).toBe("3RT2015-1BB41");
@@ -139,7 +143,7 @@ describe("starters in Simulate", () => {
     expect(bench("SIEMENS-3RW55", [["A1", "m", "L1"], ["DI1", "x", "L+"]])().on).toBe(false);
   });
   it("a tripped starter opens its motor contacts and reports it", () => {
-    for (const [id, start] of [["SIEMENS-3RM1", "IN1"], ["SIEMENS-3RA6", "A1"]]) {
+    for (const [id, start] of [["SIEMENS-3RM1", "IN1"], ["SIEMENS-3RA6", "A1"], ["EATON-EMS", "ON"]]) {
       expect(actuatorKind(byId[id])).toBe("toggle");
       const run = bench(id, [["A1", "s", "+"], ["A2", "s", M], ["95", "s", "+"], ...(start === "A1" ? [] : [[start, "s", "+"]]), ...mains]);
       expect(run().lv("T1", "96", "98")).toEqual(["L", "p24", "float"]);

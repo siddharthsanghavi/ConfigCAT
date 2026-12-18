@@ -14,6 +14,11 @@ describe("catalogue texts", () => {
       expect(provenance(d).length, d.id).toBeGreaterThan(0);
     }
   });
+  it("every listed part exists, and only once under a heading", () => {
+    const listed = GROUPS.flatMap((g) => g.ids);
+    expect(listed.filter((id) => !byId[id])).toEqual([]);
+    for (const g of GROUPS) expect(g.ids.length, g.key).toBe(new Set(g.ids).size);
+  });
   it("directory listings do not pass for checked parts", () => {
     for (const d of CATALOG.filter((x) => x.etg)) expect(provenance(d)[0]).toMatch(/generic stand-in/);
   });

@@ -182,7 +182,7 @@
       "file": "docs/images/workorder.png",
       "width": 3680,
       "height": 2200,
-      "kb": 805,
+      "kb": 808,
       "caption": "Work order WO-102: the belt won't start; the trainee has the symptom, a timer and a report form, the fault stays hidden"
     },
     {
@@ -190,7 +190,7 @@
       "file": "docs/images/loto.png",
       "width": 3680,
       "height": 2200,
-      "kb": 883,
+      "kb": 909,
       "caption": "WO-105 under lockout: Q1 opened and locked, the station is dead; next, prove dead with the meter"
     },
     {
@@ -206,7 +206,7 @@
       "file": "docs/images/machine.png",
       "width": 1004,
       "height": 548,
-      "kb": 25,
+      "kb": 26,
       "caption": "Bench 2's conveyor: the belt runs on the K1 contactor, parts block the photo-eyes as they pass, and the Y1 pusher kicks each one off at the end"
     },
     {
@@ -222,7 +222,7 @@
       "file": "docs/images/scope.png",
       "width": 3680,
       "height": 2520,
-      "kb": 1487,
+      "kb": 1486,
       "caption": "Oscilloscope: CH1 on the photo-eye's output while it sees, loses and sees its target"
     },
     {
