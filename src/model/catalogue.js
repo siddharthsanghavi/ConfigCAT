@@ -3,6 +3,7 @@
 import { EP_SPEC, isEpSpec } from "./epbox.js";
 import { isAm } from "./motors.js";
 import { axInferred, isAx } from "./drives.js";
+import { GEAR, isGear } from "./switchgear.js";
 
 const IO = { di: "digital input", do: "digital output", ai: "analog input", ao: "analog output" };
 
@@ -69,6 +70,12 @@ export function specs(d) {
   else if (!d.free && d.w) put("Width", `${d.w} mm`);
   if (d.psu && d.psuV) put("Output", `${d.psuV} V DC, ${d.psuA} A`);
   if (d.ebus) put("E-bus current", d.ebus > 0 ? `supplies ${d.ebus} mA` : `draws ${-d.ebus} mA`);
+  if (isGear(d)) {
+    const g = GEAR[d.id];
+    put("Size", `${g.mm.join(" × ")} mm (W × H × D)`);
+    g.rows.forEach(([k, v]) => put(k, v));
+    d.variants.forEach((v) => put(v.pn, v.d));
+  }
   if (d.etg) put("Device type", d.etg);
   if (d.twinsafe || d.safety) put("Safety", d.tsLogic ? "TwinSAFE, with logic" : "Safety part");
   return out;
@@ -79,6 +86,7 @@ export function provenance(d) {
   if (d.etg) return ["Entry from the EtherCAT Technology Group product guide. The picture and connections are a generic stand-in, not the maker's drawing."];
   if (isEpSpec(d)) return ["Front drawn to scale from Beckhoff's pages.", ...(EP_SPEC[d.id].inferred || []).map((t) => `Not confirmed: ${t}.`)];
   if (isAx(d)) return ["Front drawn to scale from Beckhoff's pages, with the underside and its plugs folded down below it.", ...axInferred(d).map((t) => `Not confirmed: ${t}.`)];
+  if (isGear(d)) return [`Front drawn to scale from ${GEAR[d.id].maker}' product pages.`, ...(GEAR[d.id].inferred || []).map((t) => `Not confirmed: ${t}.`)];
   if (isAm(d)) return ["Side view drawn to the manual's dimensions; shading and small details are by eye."];
   if (d.brand !== "beckhoff") return ["The picture and the electrical data are approximate. Check the maker's data sheet."];
   if (d.pinout) return ["Connections checked against Beckhoff's documentation."];

@@ -10,6 +10,9 @@ import { wireById } from "./wires.js";
 export const resolveId = (d, inst) => {
   const v = inst?.variant;
   if (!d) return "?";
+  // parts that carry the maker's order number per variant
+  // (a variant that is no longer offered keeps its old name)
+  if (d.variants?.[0]?.pn) return v ? d.variants.find((x) => x.s === v)?.pn || `${d.id}-${v}` : d.variants[0].pn;
   if (!v) return d.id;
   return /-\d{4}$/.test(d.id) ? d.id.replace(/-\d{4}$/, `-${v}`) : `${d.id}-${v}`;
 };

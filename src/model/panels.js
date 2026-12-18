@@ -15,7 +15,7 @@ export const GLAND_SIZES = ["M12", "M16", "M20", "M25", "M32", "M40"];
  * breakers, fuse boxes, busbars, drives, switches, IPCs, converters. Kept in
  * a panel's `plate` ({ uid: {x,y} } in enclosure mm) like operators on its
  * door; one in no plate and in no `off` list goes on the first panel. */
-export const PLATE_KINDS = new Set(["source", "supplybox", "relay", "contactor", "breaker", "fusebox", "busbar", "drive", "switch8", "ipc", "conv"]);
+export const PLATE_KINDS = new Set(["source", "supplybox", "relay", "contactor", "breaker", "overload", "fusebox", "busbar", "drive", "switch8", "ipc", "conv"]);
 
 export function panelsOf(doc) {
   let ps = Array.isArray(doc.panels) && doc.panels.length ? doc.panels

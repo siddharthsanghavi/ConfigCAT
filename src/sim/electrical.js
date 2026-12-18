@@ -20,6 +20,7 @@
  * wiring is done. Field power (Up) is never assumed — outputs need it wired. */
 
 import { axJoined, isAx } from "../model/drives.js";
+import { gearJoined } from "../model/switchgear.js";
 import { railPointRole, freeSlaveChannels, ioChannels } from "./station.js";
 
 const NO_NET = new Set(["eth", "fo", "usb", "hdmi", "dp", "dvi", "oct"]);
@@ -248,6 +249,14 @@ export function buildCircuit(doc, byId, pos, wireById, station) {
       case "contactor":
         coils.push({ uid, a: at("A1"), b: at("A2") });
         ["1", "2", "3"].forEach((n) => switches.push({ uid, a: at(`L${n}`), b: at(`T${n}`), closed: (st) => !!st.coil[uid] }));
+        if (has("13")) switches.push({ uid, a: at("13"), b: at("14"), closed: (st) => !!st.coil[uid] });
+        break;
+      // a tripped overload relay opens its NC contact; the motor current
+      // itself goes on until the contactor drops out
+      case "overload":
+        gearJoined(d).forEach(([x, y]) => links.push([at(x), at(y)]));
+        switches.push({ uid, a: at("95"), b: at("96"), closed: (st) => !st.act[uid] });
+        switches.push({ uid, a: at("97"), b: at("98"), closed: (st) => !!st.act[uid] });
         break;
       case "breaker": {
         const poles = d.poles || 1;

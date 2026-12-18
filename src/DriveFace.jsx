@@ -14,7 +14,7 @@ const GRAD = {
   red: ["v", [[0, "#B3121B"], [0.25, "#D2141E"], [1, "#DC1B25"]]],
 };
 
-const Still = memo(function Still({ F, uid }) {
+export const Still = memo(function Still({ F, uid }) {
   return F.s.map((q, i) => {
     if (q.text !== undefined) {
       const { text, x, y, size, fill, rot, bold, mid, end } = q;

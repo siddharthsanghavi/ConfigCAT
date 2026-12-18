@@ -1,6 +1,7 @@
 import { motorLayout } from "./motors.js";
 import { epLayout, isEpSpec } from "./epbox.js";
 import { axLayout, isAx } from "./drives.js";
+import { gearLayout, isGear } from "./switchgear.js";
 /* Device geometry, no React: housing size, where each connection point
  * sits on a face (pointGeom for rail devices, freeGeom for free-placed
  * ones) and the layout constants the faces in App.jsx draw against.
@@ -509,6 +510,7 @@ export function pointGeom(d) {
 // validation (p24/gnd/pe/ac); port marks media ports (rj45/fo/usb/dp/hdmi/dvi).
 export function freeGeom(d) {
   if (isAx(d)) return axLayout(d);
+  if (isGear(d)) return gearLayout(d);
   const W = d.fw, H = d.fh;
   const pts = [];
   const clamp = (x, y, label, role, tip) => pts.push({ x, y, label, size: 5.5, role, tip });

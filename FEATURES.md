@@ -43,6 +43,11 @@ and exporting documentation. Deliverable: **`Sids-EtherCAT-Configurator.html`**
   terminals are K-bus / 750-bus, not native EtherCAT — bridged by the coupler.)
 - Bulk expansion parts live in **`src/catalog-extended.js`** (spread into the
   catalog at load) so the core `catalog.js` stays lean.
+- **Siemens SIRIUS motor starter, drawn to scale** — 3RT2015 contactor,
+  3RV2011 breaker and 3RU2116 overload relay with their real terminals.
+  Variants carry the order number used in the bill of materials. In Simulate
+  the contactor's auxiliary contact switches with the coil, and a click trips
+  or resets the overload relay (95/96 opens, 97/98 closes).
 - **EtherCAT Technology Group directory** — 893 devices from 259 further
   vendors (drives, I/O systems, sensors, gateways, FSoE safety, valve
   manifolds, panels), each linking to its ethercat.org product page.

@@ -25,6 +25,8 @@ import { isAm } from "./model/motors.js";
 import MotorFace from "./MotorFace.jsx";
 import DriveFace from "./DriveFace.jsx";
 import { isAx } from "./model/drives.js";
+import GearFace from "./GearFace.jsx";
+import { isGear } from "./model/switchgear.js";
 import { movingParts, axesOf } from "./model/motion.js";
 import HmiPanel from "./sim/HmiPanel.jsx";
 import MachinePanel from "./sim/MachinePanel.jsx";
@@ -2192,7 +2194,7 @@ export default function BeckhoffConfigurator() {
                       value={(selLoc?.inst || selFree)?.variant || selD.variants[0].s}
                       onChange={(e) => setVariant(selected, e.target.value)}>
                       {selD.variants.map((v) => (
-                        <option key={v.s} value={v.s}>-{v.s} — {v.d}</option>
+                        <option key={v.s} value={v.s}>{v.pn || `-${v.s}`} — {v.d}</option>
                       ))}
                     </select>
                   </div>
@@ -5364,7 +5366,7 @@ function PartPicture({ d, maxW, maxH }) {
   const uid = `cat-${d.id}`, inst = { uid, catId: d.id };
   const W = geom.W, H = d.free ? geom.H : TH;
   // room for what stands out: latch hooks, the ID badge, the maker's name
-  const own = isEpSpec(d) || isAm(d) || isAx(d);
+  const own = isEpSpec(d) || isAm(d) || isAx(d) || isGear(d);
   const [l, t, r, b] = d.free ? [5 + (geom.over || 0), 5, own ? 5 : 13, 18] : [5, d.idSwitch ? 28 : 11, 5, 12];
   const w = W + l + r, h = H + t + b, k = Math.min(maxW / w, maxH / h, 2.4);
   const layout = { pos: { [uid]: { x: 0, y: 0, d, geom, inst, ri: 0, free: !!d.free } } };
@@ -5868,6 +5870,7 @@ function FreeCompG({ inst, layout, selected, wireMode, pending, moving = false, 
   const lit = sim?.lit || {};
   const glow = (c) => ({ filter: `drop-shadow(0 0 3px ${c}) drop-shadow(0 0 7px ${c})` });
   const face = (() => {
+    if (isGear(d)) return <GearFace d={d} sim={sim} />;
     switch (d.kind) {
       case "ipc": return (
         <g>
@@ -6234,7 +6237,7 @@ function FreeCompG({ inst, layout, selected, wireMode, pending, moving = false, 
       {face}
       {/* manufacturer wordmark badge on the right side (brand color); the
           to-scale EtherCAT Box faces print it themselves */}
-      {!isEpSpec(d) && !isAm(d) && !isAx(d) && <g transform={`translate(${W + 5}, ${H})`}>
+      {!isEpSpec(d) && !isAm(d) && !isAx(d) && !isGear(d) && <g transform={`translate(${W + 5}, ${H})`}>
         <text x="0" y="0" fill={brandColor} fontSize="7" fontWeight="800" fontFamily="system-ui"
           transform="rotate(-90)" style={{ letterSpacing: "0.4px" }}>{brand.name}</text>
       </g>}
@@ -6258,7 +6261,7 @@ function FreeCompG({ inst, layout, selected, wireMode, pending, moving = false, 
           );
         });
       })()}
-      <text x={W / 2} y={H + 13} fill={M.txtDim} fontSize="6" textAnchor="middle" fontFamily="ui-monospace,monospace">{d.id}</text>
+      <text x={W / 2} y={H + 13} fill={M.txtDim} fontSize="6" textAnchor="middle" fontFamily="ui-monospace,monospace">{isGear(d) ? resolveId(d, inst) : d.id}</text>
       {geom.pts.map((p, i) => {
         const isPending = pending && pending.uid === uid && pending.pt === i;
         return (

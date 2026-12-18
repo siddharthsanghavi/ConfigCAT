@@ -136,8 +136,40 @@ const DRIVE_WIRES = [
   [["d3", "OCT2"], ["d6", "OCT"]],
 ];
 
+// ---- a motor starter: breaker, contactor and overload relay ---------------------------
+const STARTER = {
+  name: "Motor starter",
+  rails: [rail("r1", ["EK1100", "EL1008", "EL2008", "EL9011"], "v", 1)],
+  free: [
+    { uid: "g0", catId: "SOURCE-3P400", x: 60, y: 520 },
+    { uid: "g1", catId: "SIEMENS-3RV2011", x: 300, y: 440 },
+    { uid: "g2", catId: "SIEMENS-3RT2015", x: 480, y: 440 },
+    { uid: "g3", catId: "SIEMENS-3RU21", x: 480, y: 590 },
+    { uid: "g4", catId: "SOURCE-DC24", x: 680, y: 620 },
+  ],
+  wires: [],
+};
+const STARTER_WIRES = [
+  ...["L1", "L2", "L3"].flatMap((l, i) => [[["g0", l], ["g1", l]], [["g1", `T${i + 1}`], ["g2", l]], [["g2", `T${i + 1}`], ["g3", l]]]),
+  [["g4", "+"], ["g3", "95"]], [["g3", "96"], ["g2", "A1"]],
+  [["g4", M], ["g3", "A2"]], [["g3", "A2 pin"], ["g2", "A2"]],
+  [["g3", "14/22 pin"], ["g2", "14"]],
+];
+
 // ---- the scenes ------------------------------------------------------------------------
 export const SCENES = [
+  {
+    name: "starter",
+    doc: STARTER,
+    viewport: { width: 1500, height: 1190 },
+    steps: [
+      { wires: STARTER_WIRES },
+      { expect: { wires: STARTER_WIRES.length } },
+      { press: "▶ Simulate" },
+      { shot: { name: "starter", region: "canvas",
+        caption: "A motor starter in Simulate: breaker, contactor and overload relay, drawn to scale" } },
+    ],
+  },
   {
     name: "drives",
     doc: DRIVES,

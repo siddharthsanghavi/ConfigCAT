@@ -56,6 +56,10 @@ junction drop line, and devices that are not on the network.<br><br>
 **Servo drives** — AX8000 modules joined by the AX bridge, an AX5000 and an AX1000, each with its underside folded down to reach the motor plugs.
 
 <img src="docs/images/drives.png" alt="AX8000, AX5000 and AX1000 servo drives wired to a motor">
+
+**Motor starter** — a Siemens breaker, contactor and overload relay drawn to scale, running in Simulate.
+
+<img src="docs/images/starter.png" alt="Siemens 3RV2 breaker, 3RT2 contactor and 3RU2 overload relay wired as a motor starter">
 </td>
 </tr>
 </table>

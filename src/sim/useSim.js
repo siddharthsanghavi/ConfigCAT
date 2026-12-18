@@ -20,7 +20,7 @@ import { axesOf, turningMotors } from "../model/motion.js";
 export const actuatorKind = (d) => {
   if (!d) return null;
   if (d.kind === "btn") return d.sel ? "toggle" : "momentary";
-  if (["estop", "limit", "sensor", "curtain", "scanner", "breaker", "disconnect"].includes(d.kind)) return d.analogOut ? null : "toggle";
+  if (["estop", "limit", "sensor", "curtain", "scanner", "breaker", "overload", "disconnect"].includes(d.kind)) return d.analogOut ? null : "toggle";
   return null;
 };
 
