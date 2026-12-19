@@ -28,7 +28,7 @@ describe("switchgear drawn to scale", () => {
       const l = labels(d.id), poles = d.poles || 3;
       if (d.kind === "breaker") expect(l.slice(0, 2 * poles), d.id).toEqual(poles === 1 ? ["L", "T"] : Array.from({ length: 2 * poles }, (_, i) => `${i % 2 ? "T" : "L"}${(i >> 1) + 1}`));
       else if (d.kind === "disconnect") expect(l.slice(0, 6), d.id).toEqual(["L1", "L2", "L3", "T1", "T2", "T3"]);
-      else { expect(l.slice(2, 8), d.id).toEqual(["L1", "L2", "L3", "T1", "T2", "T3"]); expect(l[1], d.id).toBe(d.id === "SCHNEIDER-ATS" ? "COM" : "A2"); }
+      else { expect(l.slice(2, 8), d.id).toEqual(["L1", "L2", "L3", "T1", "T2", "T3"]); expect(l[1], d.id).toBe({ "SCHNEIDER-ATS": "COM", "PHOENIX-CONTACTRON": "⊥", "PHOENIX-ELR": "⊥" }[d.id] || "A2"); }
     });
   });
   // every part in every housing its variants bring
@@ -145,6 +145,26 @@ describe("starters in Simulate", () => {
   it("the Altistart runs from LI2, fed by its own 24 V output", () => {
     expect(bench("SCHNEIDER-ATS", mains)().on).toBe(false);
     expect(bench("SCHNEIDER-ATS", [...mains, ["LI2", "x", "LI+"]])().lv("T1")).toEqual(["L"]);
+  });
+  it("Phoenix starters run from their inputs, both ways, and stop when ⊥E opens", () => {
+    const sup = [["Us", "s", "+"], ["⊥", "s", M], ...mains], e = ["⊥E", "s", M], run = (id, ...w) => bench(id, [...sup, ...w]);
+    expect(run("PHOENIX-ELR", e, ["ON", "s", "+"])().lv("T1")).toEqual(["L"]);
+    expect(run("PHOENIX-ELR", ["ON", "s", "+"])().on).toBe(false);
+    const both = (...w) => { const q = run("PHOENIX-CONTACTRON", ...w)(); return [q.on, q.on2, q.lv("T1")[0]]; };
+    expect(both(e, ["R", "s", "+"])).toEqual([true, false, "L"]);
+    expect(both(e, ["L", "s", "+"])).toEqual([false, true, "L"]);
+    expect(both(["L", "s", "+"])).toEqual([false, false, "float"]);
+    const t = run("PHOENIX-CONTACTRON", e, ["L", "s", "+"], ["96", "s", "+"]);
+    expect(t().lv("T1", "95", "97")).toEqual(["L", "p24", "float"]);
+    expect(t({ x: true }).lv("T1", "95", "97")).toEqual(["float", "float", "p24"]);
+  });
+  it("24 V breakers report their state", () => {
+    const w = bench("WAGO-787-CB", [["L", "s", "+"], ["GND 4", "s", M]]);
+    expect(w().lv("T", "Vout+ 7", "S2", "GND 8")).toEqual(["p24", "p24", "p24", "gnd"]);
+    expect(w({ x: true }).lv("T", "S2")).toEqual(["float", "float"]);
+    const c = bench("PHOENIX-CB-TM1", [["L", "s", "+"], ["11", "s", "+"]]);
+    expect(c().lv("T", "14", "12")).toEqual(["p24", "p24", "float"]);
+    expect(c({ x: true }).lv("T", "14", "12")).toEqual(["float", "float", "p24"]);
   });
   it("a tripped starter opens its motor contacts and reports it", () => {
     for (const [id, start] of [["SIEMENS-3RM1", "IN1"], ["SIEMENS-3RA6", "A1"], ["EATON-EMS", "ON"]]) {

@@ -58,7 +58,8 @@ export default memo(function GearFace({ d, sim }) {
     <g transform={`scale(${F.k})`} fontFamily="system-ui" data-part="gear" data-on={on ? "1" : "0"}>
       <Still F={F} uid="" />
       {[].concat(F.move || []).map((m, i) => <Moving key={i} m={m} on={m.second ? !!sim?.coil2 : on} tripped={tripped} />)}
-      {F.led && <circle cx={F.led[0]} cy={F.led[1]} r={F.led[2]} fill={tripped && !F.err ? "#FF4D3D" : on && !tripped ? "#A8DC3A" : "#26313B"} stroke="#11161A" strokeWidth="0.2" />}
+      {F.led && <circle cx={F.led[0]} cy={F.led[1]} r={F.led[2]} fill={tripped && !F.err ? "#FF4D3D" : on && !tripped ? F.led[3] || "#A8DC3A" : "#26313B"} stroke="#11161A" strokeWidth="0.2" />}
+      {F.led2 && sim?.coil2 && !tripped && <circle cx={F.led2[0]} cy={F.led2[1]} r={F.led2[2]} fill={F.led2[3]} stroke="#11161A" strokeWidth="0.2" />}
       {F.err && tripped && <circle cx={F.err[0]} cy={F.err[1]} r={F.err[2]} fill="#FF4D3D" stroke="#11161A" strokeWidth="0.2" />}
       {sim && F.field && field(F.field, word)}
       {sim && F.field2 && field(F.field2, sim.coil2 ? "ON" : "OFF")}

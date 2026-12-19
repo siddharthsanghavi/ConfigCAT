@@ -65,8 +65,11 @@ Phases 1 to 7 cover all 327 parts.
   FAZ. EMS became its successor EMS2.
 - **Phase 1, Schneider: done 2026-12-18.** 9 drawn parts
   (`src/model/gear-schneider.js`). TeSys K is the DC-coil version LP1K.
-- **Phase 1, still to do:** AutomationDirect (5), Phoenix Contact (3),
-  Omron (1), WAGO (1).
+- **Phase 1, the rest: done 2026-12-18.** AutomationDirect (4 parts from 5
+  entries; the two Fuji contactors are one), Phoenix Contact (3), Omron (1)
+  and WAGO (1), in `src/model/gear-more.js`. Omron has no 24 V DC coil in the
+  24 A and 50 A sizes, so J7KN now offers 10, 22, 32 and 40 A.
+- **Phase 1 is complete.** Phase 2 is next.
 - **Known limits:** the 3RA24 star step is not simulated, and some terminals
   that sit on a part's ends are folded out; the catalogue page says which.
 

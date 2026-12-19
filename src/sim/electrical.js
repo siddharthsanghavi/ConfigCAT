@@ -20,7 +20,7 @@
  * wiring is done. Field power (Up) is never assumed — outputs need it wired. */
 
 import { axJoined, isAx } from "../model/drives.js";
-import { gearJoined, gearSim } from "../model/switchgear.js";
+import { gearJoined, gearSignal, gearSim } from "../model/switchgear.js";
 import { railPointRole, freeSlaveChannels, ioChannels } from "./station.js";
 
 const NO_NET = new Set(["eth", "fo", "usb", "hdmi", "dp", "dvi", "oct"]);
@@ -247,7 +247,7 @@ export function buildCircuit(doc, byId, pos, wireById, station) {
         switches.push({ uid, a: at("11"), b: at("12"), closed: (st) => !st.coil[uid] });
         break;
       case "contactor": {
-        const g = gearSim(d), on = (st) => !!st.coil[uid] && !st.act[uid], on2 = (st) => !!st.coil[`${uid}#2`];
+        const g = gearSim(d), on = (st) => !!st.coil[uid] && !st.act[uid], on2 = (st) => !!st.coil[`${uid}#2`] && !st.act[uid];
         // a starter with its own supply runs from a start input
         coils.push({ uid, a: at(g.start || "A1"), b: at(g.ref || "A2"), also: g.supply && !g.ac ? [at(g.supply[0]), at(g.supply[1])] : null,
           mains: g.ac && g.supply.some((l) => isWired(uid, idx(pts, l))) ? g.supply.map((l) => at(l)) : null });
@@ -265,12 +265,14 @@ export function buildCircuit(doc, byId, pos, wireById, station) {
         });
         if (has("95") && has("96")) switches.push({ uid, a: at("95"), b: at("96"), closed: (st) => !st.act[uid] });
         if (has("98")) switches.push({ uid, a: at(has("97") ? "97" : "95"), b: at("98"), closed: (st) => !!st.act[uid] });
+        // a changeover fault contact with 96 in common
+        else if (has("97") && has("96")) switches.push({ uid, a: at("96"), b: at("97"), closed: (st) => !!st.act[uid] });
         // extra switching paths of assemblies: [from, to, when]
         (g.paths || []).forEach(([a, b, when]) => switches.push({ uid, a: at(a), b: at(b), closed: when === "coil2" ? on2 : when === "rest" ? (st) => !on(st) : on }));
         // a second coil, each coil fed through the other contactor's NC contact
         if (g.coil2) {
           coils[coils.length - 1].block = `${uid}#2`;
-          coils.push({ uid, key: `${uid}#2`, a: at(g.coil2), b: at("A2"), block: uid });
+          coils.push({ uid, key: `${uid}#2`, a: at(g.coil2), b: at(g.ref || "A2"), also: coils[coils.length - 1].also, block: uid });
         }
         break;
       }
@@ -284,6 +286,11 @@ export function buildCircuit(doc, byId, pos, wireById, station) {
       case "breaker": {
         const poles = d.poles || 1;
         for (let k = 0; k < poles; k++) switches.push({ uid, a: P(uid, 2 * k), b: P(uid, 2 * k + 1), closed: (st) => !st.act[uid] });
+        gearJoined(d).forEach(([x, y]) => links.push([at(x), at(y)]));
+        // signal contacts and outputs follow the switch
+        if (has("11") && has("14")) switches.push({ uid, a: at("11"), b: at("14"), closed: (st) => !st.act[uid] });
+        if (has("11") && has("12")) switches.push({ uid, a: at("11"), b: at("12"), closed: (st) => !!st.act[uid] });
+        if (gearSignal(d)) switches.push({ uid, a: at(gearSignal(d)[0]), b: at(gearSignal(d)[1]), closed: (st) => !st.act[uid] });
         break;
       }
       case "disconnect":
